@@ -1,0 +1,156 @@
+# Partiful Clone
+
+A social event-planning app: people create Events, invite Guests, collect RSVPs, and gather around Events in Communities.
+
+## People
+
+**User**:
+A person with an account (email and password). Every participant in the app is a User.
+_Avoid_: Account, member (unqualified), person
+
+**Host**:
+The User who created an Event. Exactly one per Event; cannot be removed.
+_Avoid_: Owner, creator, organizer
+
+**Cohost**:
+A User granted host powers on an Event by the Host, except deleting the Event or removing the Host.
+_Avoid_: Co-organizer, admin
+
+**Guest**:
+A User attached to an Event in any Guest Status. A Guest is always a signed-in User.
+_Avoid_: Attendee, invitee
+
+**Follow**:
+A User's subscription to another User's upcoming Public Events, shown in the Following tab. There are no Organizations; every followable account is a User.
+_Avoid_: Subscribe, friend, Org, Organization
+
+**Mutual**:
+Another User who was Going to at least one of the same Events as you.
+_Avoid_: Friend, connection
+
+## Events
+
+**Event**:
+A gathering with a title, date, location and Guests, created by a Host.
+_Avoid_: Party, invite, listing
+
+**Event Status**:
+Where an Event is in its lifecycle: Draft, Published, or Cancelled. An Event is Past once its end time (or start + 6h) has passed.
+_Avoid_: State
+
+**Visibility**:
+Whether an Event is Private (reachable only by link) or Public (discoverable in Explore, Search and Trending).
+_Avoid_: Privacy (unqualified), audience
+
+**Guest List Display**:
+Who may see an Event's guest list: all Guests, Going Guests only, or Hosts only.
+
+**Capacity**:
+The maximum number of Going spots on an Event, Plus Ones included. Unlimited by default.
+_Avoid_: Limit, max guests
+
+**Date Poll**:
+A set of candidate dates Guests vote on before the Host picks one; the Event shows "Date TBD" until then.
+_Avoid_: Vote, survey
+
+## RSVPs
+
+**Guest Status**:
+A Guest's relationship to an Event: Invited, Going, Maybe, Can't Go, Pending, Declined, or Waitlisted.
+_Avoid_: RSVP state, response
+
+**RSVP**:
+A Guest's act of choosing Going, Maybe, or Can't Go.
+_Avoid_: Reply, response
+
+**Pending**:
+A Guest Status for Users who asked to join an Event that requires approval and await a Host's decision.
+_Avoid_: Requested, awaiting
+
+**Declined**:
+A Guest Status for Users whose Pending request a Host rejected. Distinct from Can't Go, which the Guest chooses.
+
+**Waitlisted**:
+A Guest Status for Users who RSVP'd Going while the Event was at Capacity; the first Waitlisted Guest is promoted to Going when a spot opens.
+
+**Plus One**:
+An unnamed extra person a Guest brings; counts toward Capacity.
+_Avoid_: Guest of guest, +1 guest
+
+**Interested**:
+A User's star on a Public Event. Not a Guest Status; it does not make the User a Guest.
+_Avoid_: Saved, bookmarked, favorite
+
+**Questionnaire**:
+Host-defined questions a Guest answers when RSVPing.
+_Avoid_: Form, survey
+
+## Communities
+
+**Community**:
+A standing group of Users with Rooms, linked Events and shared photos. Private (join by invite) or Public (anyone can join).
+_Avoid_: Group, club, hub
+
+**Community Member**:
+A User who belongs to a Community, with a role of Owner, Admin, or Member.
+_Avoid_: Follower, subscriber
+
+**Room**:
+A topic-based chat channel inside a Community, e.g. Announcements (Admins post only) or General.
+_Avoid_: Channel, thread, chat
+
+**Linked Event**:
+An Event attached to exactly one Community, visible to its Community Members who may RSVP without a separate invite.
+
+## Discovery
+
+**Collection**:
+A curated, rule-based carousel of Public Events in one city, e.g. "NYE under $50".
+_Avoid_: Category, list, feed
+
+**Trending**:
+Public Events ranked by recent RSVPs and Interested stars over the last 7 days.
+
+## Communication
+
+**Blast**:
+A message a Host sends to all or a subset of an Event's Guests.
+_Avoid_: Broadcast, announcement
+
+**Activity Feed**:
+The chronological stream of updates, Comments and photo posts on an Event.
+_Avoid_: Wall, timeline
+
+**Notification**:
+An entry in a User's in-app inbox. Delivery is mocked; there is no push or email.
+
+## Money
+
+**Chip In**:
+A self-reported per-person cost on an Event, paid outside the app via the Host's payment handles. Never verified.
+_Avoid_: Payment, fee, split
+
+**Ticket**:
+A User's admission to a ticketed Event, obtained through a mock checkout against a Ticket Tier; grants Going.
+
+**Ticket Tier**:
+A named price and quantity of Tickets on an Event.
+_Avoid_: Ticket type, price level
+
+## Sharing
+
+**Card**:
+A lightweight shareable page with a cover, title and message, and no RSVP.
+_Avoid_: E-card, digital invite
+
+**Flyer**:
+An image of an Event's cover, title, date and QR code, rendered for sharing.
+
+## Safety
+
+**Block**:
+A User's barrier against another User: the blocked User can't see their profile, comment on their Events, or invite them.
+
+**Opt-Out**:
+A User's choice to stop receiving invites from a specific Host.
+_Avoid_: Unsubscribe, mute
