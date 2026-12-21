@@ -110,6 +110,9 @@ export const guestListPreviewSchema = z.object({
 export type GuestListPreview = z.infer<typeof guestListPreviewSchema>
 
 /** An Event as its Event page shows it to the signed-in User. */
+/** How many hours before an Event starts the scheduler sends a Personal Reminder (Remind me). */
+export const PERSONAL_REMINDER_HOURS_BEFORE = 1
+
 export const eventPageSchema = eventSchema.extend({
   link: z.string(),
   /** Only Published, non-Past Events whose RSVP Deadline has not passed accept RSVPs. */
@@ -142,6 +145,12 @@ export const eventPageSchema = eventSchema.extend({
   datePoll: datePollSchema.nullable(),
   /** Whether the viewer may invite their Mutuals: a Host or Cohost always, a Going or Maybe Guest while the Event allows Guests to invite Mutuals. */
   canViewerInviteMutuals: z.boolean(),
+  /** Whether the viewer starred the Event Interested. Never a Guest Status: it does not make them a Guest. */
+  viewerIsInterested: z.boolean(),
+  /** Whether the viewer set a Personal Reminder (Remind me) on the Event that is still to be sent. */
+  viewerHasPersonalReminder: z.boolean(),
+  /** Whether the viewer Follows the Event's Host, for the Follow button on its Host card. */
+  viewerFollowsHost: z.boolean(),
 })
 
 export type EventPage = z.infer<typeof eventPageSchema>

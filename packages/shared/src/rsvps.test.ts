@@ -77,6 +77,9 @@ describe('eventPageSchema', () => {
     viewerHasMuted: false,
     datePoll: null,
     canViewerInviteMutuals: false,
+    viewerIsInterested: false,
+    viewerHasPersonalReminder: false,
+    viewerFollowsHost: false,
   }
 
   it('accepts an Event with its link, the viewer\'s Guest Status and a Guest List Preview', () => {
@@ -103,6 +106,12 @@ describe('eventPageSchema', () => {
       winningOptionId: null,
     }
     expect(eventPageSchema.parse({ ...page, isDateTbd: true, datePoll })).toMatchObject({ isDateTbd: true, datePoll })
+  })
+
+  it('accepts a Public Event the viewer starred Interested and asked to be reminded of, whose Host they Follow', () => {
+    const extras = { visibility: 'Public', viewerIsInterested: true, viewerHasPersonalReminder: true, viewerFollowsHost: true }
+
+    expect(eventPageSchema.parse({ ...page, ...extras })).toMatchObject(extras)
   })
 
   it('accepts a viewer who is not a Guest', () => {

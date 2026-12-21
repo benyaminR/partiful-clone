@@ -225,6 +225,13 @@
       "when": 1797851498421,
       "tag": "0031_community_rooms",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797851692558,
+      "tag": "0032_interested_and_personal_reminders",
+      "breakpoints": true
     }
   ]
 }

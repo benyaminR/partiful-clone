@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /** What a Notification is about. Each later Unit adds the kinds it creates (SPEC 2.6). */
-export const NOTIFICATION_KINDS = ['Event cancellation', 'Waitlist promotion', 'Approval request', 'Approval decision', 'Cohost invite', 'Auto-Reminder', 'Comment reply', 'Event change', 'Mention', 'Blast', 'Date Poll result', 'Guest invite', 'Community invite'] as const
+export const NOTIFICATION_KINDS = ['Event cancellation', 'Waitlist promotion', 'Approval request', 'Approval decision', 'Cohost invite', 'Auto-Reminder', 'Comment reply', 'Event change', 'Mention', 'Blast', 'Date Poll result', 'Guest invite', 'Community invite', 'Personal Reminder'] as const
 
 export const notificationKindSchema = z.enum(NOTIFICATION_KINDS)
 

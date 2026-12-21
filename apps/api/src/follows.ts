@@ -26,3 +26,10 @@ export async function follow(db: Database, followerId: string, followeeId: strin
 export async function unfollow(db: Database, followerId: string, followeeId: string): Promise<void> {
   await db.delete(follows).where(and(eq(follows.followerId, followerId), eq(follows.followeeId, followeeId)))
 }
+
+/** Whether the follower Follows the followee. */
+export async function isFollowing(db: Database, followerId: string, followeeId: string): Promise<boolean> {
+  const [row] = await db.select({ followerId: follows.followerId }).from(follows)
+    .where(and(eq(follows.followerId, followerId), eq(follows.followeeId, followeeId)))
+  return row !== undefined
+}

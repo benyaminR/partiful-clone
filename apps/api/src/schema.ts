@@ -368,6 +368,30 @@ export const follows = pgTable('follows', {
   index('follows_followee_id_idx').on(table.followeeId),
 ])
 
+/** A User's Interested star on a Public Event. Never a Guest Status: it does not make the User a Guest. */
+export const interests = pgTable('interests', {
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.eventId] }),
+  index('interests_event_id_idx').on(table.eventId),
+])
+
+/**
+ * A User's Personal Reminder (Remind me) on a Public Event: the scheduler sends them one Notification
+ * `PERSONAL_REMINDER_HOURS_BEFORE` hours before it starts, and records when.
+ */
+export const personalReminders = pgTable('personal_reminders', {
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  sentAt: timestamp('sent_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.eventId] }),
+  index('personal_reminders_event_id_idx').on(table.eventId),
+])
+
 /** A Room of a Community, on one topic. Only the Owner and Admins post in one where `only_admins_post` is set, as in Announcements. */
 export const rooms = pgTable('rooms', {
   id: uuid('id').primaryKey().defaultRandom(),

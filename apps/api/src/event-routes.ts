@@ -46,14 +46,17 @@ import {
   countSpotsLeft, countSpotsTaken, decidePendingGuest, displayNameOf, guestStatusesShownTo, lockEvent, promoteWaitlist, readApprovalQueue, readGuest, readGuestList,
   readGuestListPreview, rsvp, type RsvpOutcome,
 } from './guests.ts'
+import { isFollowing } from './follows.ts'
 import { coverStorageKey, IMAGE_CONTENT_TYPES } from './images.ts'
+import { isInterested, starInterested, unstarInterested } from './interested.ts'
 import { canInviteMutuals } from './mutuals.ts'
 import { hasMuted, notify, setMute } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
+import { hasPersonalReminder, removePersonalReminder, setPersonalReminder } from './personal-reminders.ts'
 import { photoStorageKey } from './photo-album.ts'
 import { checkAnswers, readQuestionnaire, readQuestionnaireResponses, readViewerAnswers, saveQuestionnaire, toQuestionnaireCsv } from './questionnaire.ts'
 import { haveRsvpsClosed, type RsvpSettings, readRsvpSettings, saveRsvpOptions } from './rsvp-options.ts'
-import { eventCohosts, events, follows, guests, photos, users } from './schema.ts'
+import { eventCohosts, events, follows, guests, interests, photos, users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
 import { type CheckoutOutcome, checkOutTickets, countTicketsOf, readTicketTiers, type SaveTicketTiersOutcome, saveTicketTiers } from './tickets.ts'
 
@@ -177,6 +180,8 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
   registerCohostRoutes(app, db, requireSignedInUser)
   registerCoverRoutes(app, db, objectStorage, requireSignedInUser)
   registerHomeRoutes(app, db, requireSignedInUser)
+  registerInterestedRoutes(app, db, clock, requireSignedInUser)
+  registerPersonalReminderRoutes(app, db, clock, requireSignedInUser)
   registerUpcomingPublicEventRoutes(app, db, requireSignedInUser)
 }
 
@@ -840,6 +845,21 @@ function registerHomeRoutes(app: FastifyInstance, db: Database, requireSignedInU
     }
   })
 
+  app.get('/home/interested', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    return {
+      events: await selectHomeEvents(db, user, and(
+        eq(events.status, 'Published'),
+        eq(events.visibility, 'Public'),
+        isNotPast,
+        exists(db.select({ eventId: interests.eventId }).from(interests)
+          .where(and(eq(interests.userId, user.id), eq(interests.eventId, events.id)))),
+      )),
+    }
+  })
+
   app.get('/home/past', async (request, reply) => {
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
@@ -850,6 +870,67 @@ function registerHomeRoutes(app: FastifyInstance, db: Database, requireSignedInU
     return { events: past.map((row) => toEvent(row, user)) }
   })
 }
+
+/** Star a Public Event Interested, or take the star off. Never a Guest Status: it does not make the User a Guest. */
+function registerInterestedRoutes(app: FastifyInstance, db: Database, clock: () => Date, requireSignedInUser: RequireSignedInUser): void {
+  app.put<{ Params: { id: string } }>('/events/:id/interested', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (!isPublishedPublic(event)) {
+      return reply.code(409).send({ error: 'not_public', message: 'Only a Published Public Event can be starred Interested' } satisfies ApiError)
+    }
+
+    await starInterested(db, event.id, user.id)
+    return toEventPage(db, event, user, clock())
+  })
+
+  app.delete<{ Params: { id: string } }>('/events/:id/interested', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+
+    await unstarInterested(db, event.id, user.id)
+    return toEventPage(db, event, user, clock())
+  })
+}
+
+/** Set a Personal Reminder (Remind me) on a Public Event, or remove it. */
+function registerPersonalReminderRoutes(app: FastifyInstance, db: Database, clock: () => Date, requireSignedInUser: RequireSignedInUser): void {
+  app.put<{ Params: { id: string } }>('/events/:id/personal-reminder', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (!isPublishedPublic(event)) {
+      return reply.code(409).send({ error: 'not_public', message: 'Only a Published Public Event can remind you' } satisfies ApiError)
+    }
+    if (new Date(event.startsAt) <= clock()) {
+      return reply.code(409).send({ error: 'event_started', message: 'This Event has already started' } satisfies ApiError)
+    }
+
+    await setPersonalReminder(db, event.id, user.id)
+    return toEventPage(db, event, user, clock())
+  })
+
+  app.delete<{ Params: { id: string } }>('/events/:id/personal-reminder', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+
+    await removePersonalReminder(db, event.id, user.id)
+    return toEventPage(db, event, user, clock())
+  })
+}
+
+const isPublishedPublic = (event: Event): boolean => event.status === 'Published' && event.visibility === 'Public'
 
 /** The upcoming Public Events a User hosts, shown on their profile. */
 function registerUpcomingPublicEventRoutes(app: FastifyInstance, db: Database, requireSignedInUser: RequireSignedInUser): void {
@@ -980,6 +1061,9 @@ async function toEventPage(db: Database, event: Event, viewer: SessionUser, now:
     viewerHasMuted: await hasMuted(db, event.id, viewer.id),
     datePoll: await readDatePoll(db, event.id, viewer.id),
     canViewerInviteMutuals: canInviteMutuals(event, guest?.status ?? null, rsvpSettings.rsvpOptions.allowsGuestsToInviteMutuals),
+    viewerIsInterested: await isInterested(db, event.id, viewer.id),
+    viewerHasPersonalReminder: await hasPersonalReminder(db, event.id, viewer.id),
+    viewerFollowsHost: await isFollowing(db, viewer.id, event.host.id),
   }
 }
 
