@@ -16,9 +16,20 @@ const fakeNominatim: typeof fetch = async (input, init) => {
 }
 
 const NOMINATIM_PROSPECT_PARK = [
-  { place_id: 1, lat: '40.6602', lon: '-73.9690', display_name: 'Prospect Park, Brooklyn, New York, United States', type: 'park' },
-  { place_id: 2, lat: '40.6505', lon: '-73.9496', display_name: 'Prospect Park South, Brooklyn, New York, United States', type: 'suburb' },
+  {
+    place_id: 1, lat: '40.6602', lon: '-73.9690', display_name: 'Prospect Park, Brooklyn, New York, United States', type: 'park',
+    address: { park: 'Prospect Park', borough: 'Brooklyn', city: 'City of New York', state: 'New York', country: 'United States' },
+  },
+  {
+    place_id: 2, lat: '40.6505', lon: '-73.9496', display_name: 'Prospect Park South, Brooklyn, New York, United States', type: 'suburb',
+    address: { suburb: 'Prospect Park South', state: 'New York', country: 'United States' },
+  },
 ]
+
+const NOMINATIM_HAMM_TOWN_HALL = [{
+  place_id: 3, lat: '51.6806', lon: '7.8150', display_name: 'Rathaus, Hamm, Nordrhein-Westfalen, Deutschland', type: 'townhall',
+  address: { amenity: 'Rathaus', town: 'Hamm', state: 'Nordrhein-Westfalen', country: 'Deutschland' },
+}]
 
 const nominatim = readConfig().nominatim
 const { sql } = createDatabase(inject('databaseUrl'))
@@ -58,9 +69,20 @@ describe('GET /location-suggestions', () => {
     expect(answer.statusCode).toBe(200)
     expect(answer.json()).toEqual({
       suggestions: [
-        { label: 'Prospect Park, Brooklyn, New York, United States', latitude: 40.6602, longitude: -73.969 },
-        { label: 'Prospect Park South, Brooklyn, New York, United States', latitude: 40.6505, longitude: -73.9496 },
+        { label: 'Prospect Park, Brooklyn, New York, United States', latitude: 40.6602, longitude: -73.969, city: 'City of New York' },
+        { label: 'Prospect Park South, Brooklyn, New York, United States', latitude: 40.6505, longitude: -73.9496, city: null },
       ],
+    })
+  })
+
+  it('takes a Location Suggestion\'s city from the town or village when Nominatim names no city', async () => {
+    const host = await signUpUser()
+    nominatimAnswer = () => Response.json(NOMINATIM_HAMM_TOWN_HALL)
+
+    const answer = await suggestLocations(host.headers, `Rathaus Hamm ${randomUUID()}`)
+
+    expect(answer.json()).toEqual({
+      suggestions: [{ label: 'Rathaus, Hamm, Nordrhein-Westfalen, Deutschland', latitude: 51.6806, longitude: 7.815, city: 'Hamm' }],
     })
   })
 
@@ -74,6 +96,7 @@ describe('GET /location-suggestions', () => {
     expect(`${url.origin}${url.pathname}`).toBe('https://nominatim.openstreetmap.org/search')
     expect(url.searchParams.get('q')).toMatch(/^Prospect Park /)
     expect(url.searchParams.get('format')).toBe('jsonv2')
+    expect(url.searchParams.get('addressdetails')).toBe('1')
     expect(headers.get('user-agent')).toBe(nominatim.userAgent)
     expect(nominatim.userAgent).toMatch(/^partiful-clone\/\S+ \(.+\)$/)
   })

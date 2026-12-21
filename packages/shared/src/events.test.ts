@@ -57,6 +57,7 @@ describe('eventSchema', () => {
       timezone: 'America/New_York',
       locationText: null,
       locationCoordinates: null,
+      locationCity: null,
       description: null,
       titleFont: 'Classic',
       theme: 'Midnight',
@@ -67,6 +68,9 @@ describe('eventSchema', () => {
       capacity: null,
       waitlistEnabled: false,
       plusOneLimit: 0,
+      visibility: 'Private',
+      guestListDisplay: 'All Guests',
+      isAddressHiddenUntilGoing: false,
     }
     expect(eventSchema.parse(event)).toEqual(event)
   })

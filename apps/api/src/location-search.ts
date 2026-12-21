@@ -44,7 +44,7 @@ export function createNominatimLocationSearch(
 
   async function ask(query: string): Promise<NominatimMatch[]> {
     const url = new URL(settings.searchUrl)
-    url.search = new URLSearchParams({ q: query, format: 'jsonv2', limit: String(SUGGESTION_LIMIT) }).toString()
+    url.search = new URLSearchParams({ q: query, format: 'jsonv2', addressdetails: '1', limit: String(SUGGESTION_LIMIT) }).toString()
     await waitForTurn()
     try {
       const answer = await fetcher(url, { headers: { 'user-agent': settings.userAgent, accept: 'application/json' } })
@@ -61,7 +61,12 @@ export function createNominatimLocationSearch(
       const known = answered.get(key)
       if (known !== undefined) return known
 
-      const suggestions = (await ask(query)).map((match) => ({ label: match.display_name, latitude: Number(match.lat), longitude: Number(match.lon) }))
+      const suggestions = (await ask(query)).map((match) => ({
+        label: match.display_name,
+        latitude: Number(match.lat),
+        longitude: Number(match.lon),
+        city: match.address?.city ?? match.address?.town ?? match.address?.village ?? null,
+      }))
       answered.set(key, suggestions)
       const [oldest] = answered.keys()
       if (answered.size > ANSWERED_LIMIT && oldest !== undefined) answered.delete(oldest)
@@ -75,4 +80,6 @@ interface NominatimMatch {
   display_name: string
   lat: string
   lon: string
+  /** Present because the search asks for `addressdetails`. A place names the city, town or village it lies in, if any. */
+  address?: { city?: string, town?: string, village?: string }
 }

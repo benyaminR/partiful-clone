@@ -7,6 +7,9 @@ import { useEvent } from './use-event'
 /** Where each built section of the Event Settings menu opens. */
 const SECTION_PATHS: Partial<Record<EventSettingsSection, (eventId: string) => string>> = {
   'RSVP Options': (eventId) => `/e/${eventId}/rsvp-options`,
+  // Visibility and Guest List Display are set together, on one screen (SPEC 3.3, "Audience/Privacy & Display").
+  'Audience/Privacy': (eventId) => `/e/${eventId}/display-and-privacy`,
+  'Display & Privacy': (eventId) => `/e/${eventId}/display-and-privacy`,
   'Help/Support': (eventId) => `/e/${eventId}/help-support`,
 }
 

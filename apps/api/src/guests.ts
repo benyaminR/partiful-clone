@@ -1,5 +1,5 @@
 import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm'
-import { GUEST_STATUSES, type GuestListPreview, type GuestStatus, type RsvpRequest } from '@partiful-clone/shared'
+import { GUEST_STATUSES, type Event, type GuestList, type GuestListDisplay, type GuestListPreview, type GuestStatus, type RsvpRequest } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
 import { notify, type Transaction } from './notifications.ts'
 import { events, guests, users } from './schema.ts'
@@ -99,8 +99,32 @@ export async function readGuest(db: Database | Transaction, eventId: string, use
   return guest ?? null
 }
 
-/** The Event's Guest counts per Guest Status, and its first Going then Maybe Guests, earliest RSVP first. */
-export async function readGuestListPreview(db: Database, eventId: string): Promise<GuestListPreview> {
+/** The Guest Statuses whose Guests the viewer may see on the Event's guest list: every one for its Hosts, else per its Guest List Display. */
+export function guestStatusesShownTo({ viewerRole, guestListDisplay }: Pick<Event, 'viewerRole' | 'guestListDisplay'>): readonly GuestStatus[] {
+  if (viewerRole !== null) return GUEST_STATUSES
+  return GUEST_STATUSES_SHOWN[guestListDisplay]
+}
+
+/** Pending and Declined Guests are for Hosts only, whatever the Guest List Display. */
+const GUEST_STATUSES_SHOWN: Record<GuestListDisplay, readonly GuestStatus[]> = {
+  'All Guests': ['Invited', 'Going', 'Maybe', 'Can\'t Go', 'Waitlisted'],
+  'Going only': ['Going'],
+  'Hosts only': [],
+}
+
+/** The Event's Guests in `shownStatuses`, by Guest Status, earliest RSVP first. */
+export async function readGuestList(db: Database, eventId: string, shownStatuses: readonly GuestStatus[]): Promise<GuestList> {
+  if (shownStatuses.length === 0) return { guests: [] }
+  const rows = await db.select({ id: users.id, email: users.email, guestStatus: guests.status, plusOnes: guests.plusOnes })
+    .from(guests)
+    .innerJoin(users, eq(users.id, guests.userId))
+    .where(and(eq(guests.eventId, eventId), inArray(guests.status, [...shownStatuses])))
+    .orderBy(asc(guests.status), asc(guests.statusChangedAt), asc(guests.id))
+  return { guests: rows.map(({ email, ...guest }) => ({ ...guest, displayName: displayNameOf(email) })) }
+}
+
+/** The Event's Guest counts per Guest Status, and its first Going then Maybe Guests in `shownStatuses`, earliest RSVP first. */
+export async function readGuestListPreview(db: Database, eventId: string, shownStatuses: readonly GuestStatus[]): Promise<GuestListPreview> {
   const rows = await db.select({ status: guests.status, guests: count() }).from(guests).where(eq(guests.eventId, eventId)).groupBy(guests.status)
   const counts = Object.fromEntries(GUEST_STATUSES.map((status) => [status, 0])) as Record<GuestStatus, number>
   for (const row of rows) counts[row.status] = row.guests
@@ -108,7 +132,7 @@ export async function readGuestListPreview(db: Database, eventId: string): Promi
   const stacked = await db.select({ id: users.id, email: users.email })
     .from(guests)
     .innerJoin(users, eq(users.id, guests.userId))
-    .where(and(eq(guests.eventId, eventId), inArray(guests.status, ['Going', 'Maybe'])))
+    .where(and(eq(guests.eventId, eventId), inArray(guests.status, (['Going', 'Maybe'] as const).filter((status) => shownStatuses.includes(status)))))
     .orderBy(sql`${guests.status} = 'Maybe'`, asc(guests.statusChangedAt), asc(guests.id))
     .limit(AVATAR_STACK_SIZE)
   return { counts, guests: stacked.map(({ id, email }) => ({ id, displayName: displayNameOf(email) })) }

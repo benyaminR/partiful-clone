@@ -1,7 +1,7 @@
 import type { LocationSuggestion } from '@partiful-clone/shared'
 import { LOCATION_SEARCH_DELAY_MS, createDebouncedLocationSearch } from './debounced-location-search'
 
-const prospectPark: LocationSuggestion = { label: 'Prospect Park, Brooklyn', latitude: 40.6602, longitude: -73.969 }
+const prospectPark: LocationSuggestion = { label: 'Prospect Park, Brooklyn', latitude: 40.6602, longitude: -73.969, city: 'City of New York' }
 
 beforeEach(() => jest.useFakeTimers())
 afterEach(() => jest.useRealTimers())

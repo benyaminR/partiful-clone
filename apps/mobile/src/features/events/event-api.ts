@@ -2,10 +2,13 @@ import {
   apiErrorSchema,
   eventPageSchema,
   eventSchema,
+  guestListSchema,
   homeEventsResponseSchema,
   type CreateEventRequest,
+  type DisplayAndPrivacyRequest,
   type Event,
   type EventPage,
+  type GuestList,
   type PosterId,
   type RsvpOptionsRequest,
   type RsvpRequest,
@@ -79,6 +82,20 @@ export const saveRsvpOptions = (apiUrl: string, eventId: string, request: RsvpOp
   requestEventPage(fetcher, `${apiUrl}/events/${eventId}/rsvp-options`, {
     method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request),
   })
+
+/** Saves a Host's or Cohost's Visibility, Guest List Display and hidden address for the Event and gives the updated Event page. */
+export const saveDisplayAndPrivacy = (apiUrl: string, eventId: string, request: DisplayAndPrivacyRequest, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}/display-and-privacy`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request),
+  })
+
+/** The Event's Guests the signed-in User may see per its Guest List Display. */
+export async function fetchGuestList(apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<GuestList>> {
+  const result = await requestJson(fetcher, `${apiUrl}/events/${eventId}/guests`, { method: 'GET' })
+  if (!result.isOk) return result
+  const parsed = guestListSchema.safeParse(result.json)
+  return parsed.success ? { isOk: true, guests: parsed.data.guests } : { isOk: false, message: UNEXPECTED }
+}
 
 /** A Home tab the API lists: Next Up, Invites, Hosting or Past. */
 export type HomeTab = 'next-up' | 'invites' | 'hosting' | 'past'

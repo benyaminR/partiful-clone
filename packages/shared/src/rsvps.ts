@@ -58,7 +58,17 @@ export const guestSchema = z.object({
 
 export type Guest = z.infer<typeof guestSchema>
 
-/** How many Guests an Event has in each Guest Status, and the first Going and Maybe Guests for the avatar stack. */
+/** `GET /events/:id/guests`: the Event's Guests the viewer may see per its Guest List Display, by Guest Status, earliest RSVP first. */
+export const guestListSchema = z.object({
+  guests: z.array(guestSchema.extend({
+    guestStatus: guestStatusSchema,
+    plusOnes: z.number().int().nonnegative(),
+  })),
+})
+
+export type GuestList = z.infer<typeof guestListSchema>
+
+/** How many Guests an Event has in each Guest Status, and the first Going and Maybe Guests the viewer may see per the Guest List Display, for the avatar stack. */
 export const guestListPreviewSchema = z.object({
   counts: z.record(guestStatusSchema, z.number().int().nonnegative()),
   guests: z.array(guestSchema),

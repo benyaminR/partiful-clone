@@ -1,4 +1,7 @@
-import { cancelEvent, createEvent, deleteEvent, fetchEvent, fetchHomeEvents, pickPoster, publishEvent, rsvp, saveRsvpOptions, updateEvent, uploadCover } from './event-api'
+import {
+  cancelEvent, createEvent, deleteEvent, fetchEvent, fetchGuestList, fetchHomeEvents, pickPoster, publishEvent, rsvp, saveDisplayAndPrivacy, saveRsvpOptions, updateEvent,
+  uploadCover,
+} from './event-api'
 
 const event = {
   id: '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
@@ -9,6 +12,7 @@ const event = {
   timezone: 'America/New_York',
   locationText: 'Ada\'s place, Brooklyn',
   locationCoordinates: null,
+  locationCity: null,
   description: null,
   titleFont: 'Classic',
   theme: 'Midnight',
@@ -19,6 +23,9 @@ const event = {
   capacity: null,
   waitlistEnabled: false,
   plusOneLimit: 2,
+  visibility: 'Private',
+  guestListDisplay: 'All Guests',
+  isAddressHiddenUntilGoing: false,
 }
 
 const eventPage = {
@@ -204,6 +211,38 @@ describe('saveRsvpOptions', () => {
 
     await expect(saveRsvpOptions('http://api', event.id, { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null }, api.fetcher))
       .resolves.toEqual({ isOk: false, message: 'Only the Event\'s Hosts can do this' })
+  })
+})
+
+describe('saveDisplayAndPrivacy', () => {
+  it('puts the Visibility, Guest List Display and hidden address to the Event and gives the updated Event page', async () => {
+    const displayAndPrivacy = { visibility: 'Public', guestListDisplay: 'Going only', isAddressHiddenUntilGoing: true } as const
+    const api = respondWith(200, { ...eventPage, ...displayAndPrivacy })
+
+    await expect(saveDisplayAndPrivacy('http://api', event.id, displayAndPrivacy, api.fetcher))
+      .resolves.toEqual({ isOk: true, event: { ...eventPage, ...displayAndPrivacy } })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/display-and-privacy`, method: 'PUT', body: displayAndPrivacy }])
+  })
+
+  it('gives the API\'s message when the viewer is not a Host', async () => {
+    const api = respondWith(403, { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' })
+
+    await expect(saveDisplayAndPrivacy('http://api', event.id, { visibility: 'Private', guestListDisplay: 'All Guests', isAddressHiddenUntilGoing: false }, api.fetcher))
+      .resolves.toEqual({ isOk: false, message: 'Only the Event\'s Hosts can do this' })
+  })
+})
+
+describe('fetchGuestList', () => {
+  it('gets the Event\'s Guests the viewer may see', async () => {
+    const guests = [{ id: '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'grace', guestStatus: 'Going', plusOnes: 1 }]
+    const api = respondWith(200, { guests })
+
+    await expect(fetchGuestList('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true, guests })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/guests`, method: 'GET', body: undefined }])
+  })
+
+  it('says the server is unreachable when the request fails', async () => {
+    await expect(fetchGuestList('http://api', event.id, failing)).resolves.toEqual({ isOk: false, message: 'Can\'t reach the server. Try again.' })
   })
 })
 

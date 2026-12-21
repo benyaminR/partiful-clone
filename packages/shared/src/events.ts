@@ -88,6 +88,34 @@ export const capacitySchema = z.number({ error: 'Capacity must be at least 1, or
 export const plusOneLimitSchema = z.number().int({ error: 'The Plus One limit must be 0 or more' })
   .min(0, { error: 'The Plus One limit must be 0 or more' })
 
+/** Whether an Event is reachable only by its link, or discoverable in Explore, Search and Trending. */
+export const VISIBILITIES = ['Private', 'Public'] as const
+
+export const visibilitySchema = z.enum(VISIBILITIES, { error: 'Choose Private or Public' })
+
+export type Visibility = z.infer<typeof visibilitySchema>
+
+/** Who may see an Event's guest list besides its Hosts: every Guest, Going Guests only, or no one. */
+export const GUEST_LIST_DISPLAYS = ['All Guests', 'Going only', 'Hosts only'] as const
+
+export const guestListDisplaySchema = z.enum(GUEST_LIST_DISPLAYS, { error: 'Choose All Guests, Going only or Hosts only' })
+
+export type GuestListDisplay = z.infer<typeof guestListDisplaySchema>
+
+/** An Event's Visibility, Guest List Display and whether its address shows only its city until the viewer is Going. */
+export const displayAndPrivacySchema = z.object({
+  visibility: visibilitySchema,
+  guestListDisplay: guestListDisplaySchema,
+  isAddressHiddenUntilGoing: z.boolean(),
+})
+
+export type DisplayAndPrivacy = z.infer<typeof displayAndPrivacySchema>
+
+/** `PUT /events/:id/display-and-privacy`: a Host's or Cohost's Visibility, Guest List Display and hidden address for the Event. */
+export const displayAndPrivacyRequestSchema = displayAndPrivacySchema
+
+export type DisplayAndPrivacyRequest = z.input<typeof displayAndPrivacyRequestSchema>
+
 /** `POST /events`: a new Event, created as a Draft. */
 export const createEventRequestSchema = z.object({
   title: z.string().trim().min(1, { error: 'Give your Event a title' }).max(200, { error: 'The title is too long' }),
@@ -97,6 +125,8 @@ export const createEventRequestSchema = z.object({
   locationText: optionalTextSchema,
   /** Only when the Host picked a Location Suggestion; a free-text location has none. */
   locationCoordinates: locationCoordinatesSchema.optional(),
+  /** The city of the Location Suggestion the Host picked, shown instead of the location while it is hidden until Going. */
+  locationCity: optionalTextSchema,
   description: optionalTextSchema,
   titleFont: titleFontSchema.default(DEFAULT_TITLE_FONT),
   theme: themeSchema.default(DEFAULT_THEME),
@@ -115,6 +145,9 @@ export const createEventRequestSchema = z.object({
 }).refine((event) => event.locationCoordinates === undefined || event.locationText !== undefined, {
   error: 'Coordinates need a location',
   path: ['locationCoordinates'],
+}).refine((event) => event.locationCity === undefined || event.locationText !== undefined, {
+  error: 'A city needs a location',
+  path: ['locationCity'],
 })
 
 export type CreateEventRequest = z.input<typeof createEventRequestSchema>
@@ -146,9 +179,12 @@ export const eventSchema = z.object({
   startsAt: z.iso.datetime(),
   endsAt: z.iso.datetime().nullable(),
   timezone: z.string(),
+  /** Only the city (`null` if there is none) while the address is hidden from the viewer until they are Going. */
   locationText: z.string().nullable(),
-  /** `null` for a free-text location. */
+  /** `null` for a free-text location, and while the address is hidden from the viewer. */
   locationCoordinates: locationCoordinatesSchema.nullable(),
+  /** `null` for a free-text location. */
+  locationCity: z.string().nullable(),
   description: z.string().nullable(),
   titleFont: titleFontSchema,
   theme: themeSchema,
@@ -162,7 +198,7 @@ export const eventSchema = z.object({
   capacity: capacitySchema,
   waitlistEnabled: z.boolean(),
   plusOneLimit: plusOneLimitSchema,
-})
+}).extend(displayAndPrivacySchema.shape)
 
 export type Event = z.infer<typeof eventSchema>
 

@@ -4,6 +4,7 @@ import { and, asc, desc, eq, exists, gt, inArray, ne, not, or, sql, type SQL } f
 import { z } from 'zod'
 import {
   createEventRequestSchema,
+  displayAndPrivacyRequestSchema,
   eventLink,
   pickPosterRequestSchema,
   rsvpOptionsRequestSchema,
@@ -19,7 +20,9 @@ import {
 } from '@partiful-clone/shared'
 import { readCustomFieldsAndSections, replaceCustomFieldsAndSections } from './custom-fields.ts'
 import type { Database } from './database.ts'
-import { countSpotsLeft, countSpotsTaken, displayNameOf, lockEvent, promoteWaitlist, readGuest, readGuestListPreview, rsvp } from './guests.ts'
+import {
+  countSpotsLeft, countSpotsTaken, displayNameOf, guestStatusesShownTo, lockEvent, promoteWaitlist, readGuest, readGuestList, readGuestListPreview, rsvp,
+} from './guests.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
 import { notify } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
@@ -94,6 +97,14 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
 
     const event = await findVisibleEvent(db, request.params.id, user)
     return event === undefined ? reply.code(404).send(EVENT_NOT_FOUND) : toEventPage(db, event, user, clock())
+  })
+
+  app.get<{ Params: { id: string } }>('/events/:id/guests', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    return event === undefined ? reply.code(404).send(EVENT_NOT_FOUND) : readGuestList(db, event.id, guestStatusesShownTo(event))
   })
 
   registerRsvpRoutes(app, db, clock, requireSignedInUser)
@@ -177,6 +188,23 @@ function registerRsvpRoutes(
 
     await saveRsvpOptions(db, event.id, parsed.data, clock())
     return toEventPage(db, event, user, clock())
+  })
+
+  app.put<{ Params: { id: string } }>('/events/:id/display-and-privacy', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    const parsed = displayAndPrivacyRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+
+    await db.update(events).set(parsed.data).where(eq(events.id, event.id))
+    return toEventPage(db, (await findEvent(db, event.id, user))!, user, clock())
   })
 
   app.post<{ Params: { id: string } }>('/events/:id/rsvp', async (request, reply) => {
@@ -287,7 +315,7 @@ function registerHomeRoutes(app: FastifyInstance, db: Database, requireSignedInU
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
 
-    const past = await selectEvents(db)
+    const past = await selectEvents(db, user)
       .where(and(eq(events.status, 'Published'), not(isNotPast), or(eq(events.hostId, user.id), isGuestOf(db, user, ['Going']))))
       .orderBy(desc(events.startsAt), desc(events.createdAt))
     return { events: past.map((row) => toEvent(row, user)) }
@@ -316,7 +344,7 @@ async function insertEvent(db: Database, hostId: string, { startsAt, endsAt, loc
  * spots Going Guests and their Plus Ones take when the new Capacity is below them.
  */
 async function updateEvent(db: Database, eventId: string, request: EventRequest): Promise<number | null> {
-  const { title, startsAt, endsAt, timezone, locationText, locationCoordinates, description, titleFont, theme, effect, capacity, waitlistEnabled, plusOneLimit, customFields, sections } = request
+  const { title, startsAt, endsAt, timezone, locationText, locationCoordinates, locationCity, description, titleFont, theme, effect, capacity, waitlistEnabled, plusOneLimit, customFields, sections } = request
   return db.transaction(async (tx) => {
     await lockEvent(tx, eventId)
     // Going Guests are never moved to the Waitlist, so Capacity can't drop below the spots they already take.
@@ -329,6 +357,7 @@ async function updateEvent(db: Database, eventId: string, request: EventRequest)
       timezone,
       locationText: locationText ?? null,
       ...toLocationColumns(locationCoordinates),
+      locationCity: locationCity ?? null,
       description: description ?? null,
       titleFont,
       theme,
@@ -369,7 +398,7 @@ const isGuestOf = (db: Database, user: SessionUser, statuses: GuestStatus[]) => 
 )
 
 const selectHomeEvents = (db: Database, viewer: SessionUser, where: SQL | undefined) =>
-  selectEvents(db).where(where).orderBy(asc(events.startsAt), asc(events.createdAt)).then((rows) => rows.map((row) => toEvent(row, viewer)))
+  selectEvents(db, viewer).where(where).orderBy(asc(events.startsAt), asc(events.createdAt)).then((rows) => rows.map((row) => toEvent(row, viewer)))
 
 async function toEventPage(db: Database, event: Event, viewer: SessionUser, now: Date): Promise<EventPage> {
   const rsvpSettings = await readRsvpSettings(db, event.id)
@@ -382,7 +411,7 @@ async function toEventPage(db: Database, event: Event, viewer: SessionUser, now:
     viewerGuestStatus: guest?.status ?? null,
     viewerPlusOnes: guest?.plusOnes ?? 0,
     spotsLeft: await countSpotsLeft(db, event),
-    guestListPreview: await readGuestListPreview(db, event.id),
+    guestListPreview: await readGuestListPreview(db, event.id, guestStatusesShownTo(event)),
     ...await readCustomFieldsAndSections(db, event.id),
   }
 }
@@ -413,16 +442,25 @@ async function requireHostedEvent(db: Database, id: string, user: SessionUser, r
 }
 
 async function findEvent(db: Database, id: string, viewer: SessionUser): Promise<Event | undefined> {
-  const [row] = await selectEvents(db).where(eq(events.id, id))
+  const [row] = await selectEvents(db, viewer).where(eq(events.id, id))
   return row === undefined ? undefined : toEvent(row, viewer)
 }
 
-const selectEvents = (db: Database) => db.select({ event: events, hostEmail: users.email })
+/** Events with their Host's email and `viewer`'s Guest Status on each. */
+const selectEvents = (db: Database, viewer: SessionUser) => db.select({ event: events, hostEmail: users.email, viewerGuestStatus: guests.status })
   .from(events)
   .innerJoin(users, eq(users.id, events.hostId))
+  .leftJoin(guests, and(eq(guests.eventId, events.id), eq(guests.userId, viewer.id)))
 
-/** The Event as `viewer` sees it. Cohosts do not exist yet, so the only host role is the Host's. */
-function toEvent({ event, hostEmail }: { event: typeof events.$inferSelect, hostEmail: string }, viewer: SessionUser): Event {
+type EventRow = { event: typeof events.$inferSelect, hostEmail: string, viewerGuestStatus: GuestStatus | null }
+
+/**
+ * The Event as `viewer` sees it: while its address is hidden until Going, a viewer who is neither a Host nor Going
+ * sees only its city. Cohosts do not exist yet, so the only host role is the Host's.
+ */
+function toEvent({ event, hostEmail, viewerGuestStatus }: EventRow, viewer: SessionUser): Event {
+  const viewerRole = event.hostId === viewer.id ? 'Host' : null
+  const isAddressHidden = event.isAddressHiddenUntilGoing && viewerRole === null && viewerGuestStatus !== 'Going'
   return {
     id: event.id,
     status: event.status,
@@ -430,20 +468,24 @@ function toEvent({ event, hostEmail }: { event: typeof events.$inferSelect, host
     startsAt: event.startsAt.toISOString(),
     endsAt: event.endsAt?.toISOString() ?? null,
     timezone: event.timezone,
-    locationText: event.locationText,
-    locationCoordinates: event.locationLatitude === null || event.locationLongitude === null
+    locationText: isAddressHidden ? event.locationCity : event.locationText,
+    locationCoordinates: isAddressHidden || event.locationLatitude === null || event.locationLongitude === null
       ? null
       : { latitude: event.locationLatitude, longitude: event.locationLongitude },
+    locationCity: event.locationCity,
     description: event.description,
     titleFont: event.titleFont,
     theme: event.theme,
     effect: event.effect,
     host: { id: event.hostId, displayName: displayNameOf(hostEmail) },
-    viewerRole: event.hostId === viewer.id ? 'Host' : null,
+    viewerRole,
     cover: toCover(event),
     capacity: event.capacity,
     waitlistEnabled: event.waitlistEnabled,
     plusOneLimit: event.plusOneLimit,
+    visibility: event.visibility,
+    guestListDisplay: event.guestListDisplay,
+    isAddressHiddenUntilGoing: event.isAddressHiddenUntilGoing,
   }
 }
 

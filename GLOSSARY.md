@@ -114,11 +114,11 @@ An Event whose Event Status is Cancelled: its Host or a Cohost called it off. It
 _Avoid_: Called off, archived
 
 **Visibility**:
-Whether an Event is Private (reachable only by link) or Public (discoverable in Explore, Search and Trending).
+Whether an Event is Private (reachable only by link, the default) or Public (discoverable in Explore, Search and Trending). A Private Event is never listed to a User who is not its Guest.
 _Avoid_: Privacy (unqualified), audience
 
 **Location Suggestion**:
-A match OpenStreetMap (Nominatim) finds for what a Host types as an Event's location: a label and its coordinates. Picking one stores the coordinates with the location; a location typed as free text has none.
+A match OpenStreetMap (Nominatim) finds for what a Host types as an Event's location: a label, its coordinates and its city (the city, town or village it lies in, if Nominatim names one). Picking one stores the coordinates and city with the location; a location typed as free text has neither.
 _Avoid_: Geocode result, place, autocomplete result
 
 **Event Link**:
@@ -130,10 +130,21 @@ The API's HTML page for an Event at `http://localhost:<port>/e/{id}`: title, dat
 _Avoid_: Landing page, web page, link preview
 
 **Guest List Preview**:
-The Event page's summary of its Guests: a count per Guest Status and a stack of Going and Maybe Guests' avatars.
+The Event page's summary of its Guests: a count per Guest Status and a stack of the Going and Maybe Guests' avatars the viewer may see per the Guest List Display.
+
+**Guest List**:
+The full list of an Event's Guests with their Guest Status and Plus Ones, opened from the Guest List Preview. Its Hosts see every Guest; everyone else sees the Guests the Guest List Display shows.
+_Avoid_: Attendee list, roster
 
 **Guest List Display**:
-Who may see an Event's guest list: all Guests, Going Guests only, or Hosts only.
+Who besides its Hosts may see an Event's Guest List: All Guests (every Guest but the Pending and Declined ones, which are for Hosts only), Going only, or Hosts only. All Guests by default.
+
+**Hide Address Until Going**:
+A Host's setting that shows an Event's location as only its city (nothing, for a free-text location) to every viewer but its Hosts and Going Guests, on the Event page, the Home tabs and the Event Preview Page.
+_Avoid_: Secret location, private address
+
+**Display & Privacy**:
+The Event Settings screen where a Host or Cohost sets the Event's Visibility, Guest List Display and Hide Address Until Going. Both the Audience/Privacy and the Display & Privacy entries of the menu open it.
 
 **Capacity**:
 The maximum number of Going spots on an Event, Plus Ones included. Unlimited by default. A Host can't lower it below the spots Going Guests already take.

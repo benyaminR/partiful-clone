@@ -62,6 +62,7 @@ describe('POST /events', () => {
       timezone: 'America/New_York',
       locationText: 'Ada\'s place, Brooklyn',
       locationCoordinates: null,
+      locationCity: null,
       description: 'Bring snacks',
       titleFont: 'Classic',
       theme: 'Midnight',
@@ -72,6 +73,9 @@ describe('POST /events', () => {
       capacity: null,
       waitlistEnabled: false,
       plusOneLimit: 0,
+      visibility: 'Private',
+      guestListDisplay: 'All Guests',
+      isAddressHiddenUntilGoing: false,
     })
   })
 
