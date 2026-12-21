@@ -2,8 +2,8 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { commentRequestSchema, type ActivityFeed, type ActivityFeedUpdate, type ApiError, type Comment, type CommentPhoto, type Event } from '@partiful-clone/shared'
 import {
-  addCommentPhoto, canComment, commentPhotoStorageKey, commentPhotoUrl, findComment, isOwnCommentPhoto, postComment, readComments, readEventChangePosts,
-  readMentionableUsers, readPhotoPosts,
+  addCommentPhoto, canComment, commentPhotoStorageKey, commentPhotoUrl, findComment, isOwnCommentPhoto, postComment, readComments, readDatePollResultPosts,
+  readEventChangePosts, readMentionableUsers, readPhotoPosts,
 } from './activity-feed.ts'
 import { readBlasts } from './blasts.ts'
 import type { Database } from './database.ts'
@@ -15,8 +15,8 @@ import type { ObjectStorage } from './object-storage.ts'
 import { readSignedInUser } from './sessions.ts'
 
 /**
- * An Event's Activity Feed: read its Comments, Photo Posts, Event Change Posts and the viewer's Blasts, post Comments and
- * replies to it with their GIFs and Comment Photos, and get them live while the Event page is open.
+ * An Event's Activity Feed: read its Comments, Photo Posts, Event Change Posts, Date Poll Result Posts and the viewer's Blasts,
+ * post Comments and replies to it with their GIFs and Comment Photos, and get them live while the Event page is open.
  */
 export function registerActivityFeedRoutes(
   app: FastifyInstance, db: Database, accessTokenSecret: string, liveUpdates: LiveUpdates, objectStorage: ObjectStorage,
@@ -44,6 +44,7 @@ export function registerActivityFeedRoutes(
       photoPosts: await readPhotoPosts(db, event.id),
       eventChangePosts: await readEventChangePosts(db, event.id),
       blasts: await readBlasts(db, event, user.id),
+      datePollResultPosts: await readDatePollResultPosts(db, event.id),
     } satisfies ActivityFeed
   })
 

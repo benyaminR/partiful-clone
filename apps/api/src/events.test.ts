@@ -77,6 +77,7 @@ describe('POST /events', () => {
       visibility: 'Private',
       guestListDisplay: 'All Guests',
       isAddressHiddenUntilGoing: false,
+      isDateTbd: false,
     })
   })
 

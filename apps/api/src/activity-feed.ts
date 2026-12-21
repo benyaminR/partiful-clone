@@ -1,15 +1,15 @@
 import { and, asc, eq, inArray, isNull, ne, notExists, or } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import {
-  describeEventChanges, giphyGifUrl, type ActivityFeed, type Comment, type Event, type EventChange, type EventChangePost, type GuestStatus,
-  type MentionableUsers, type PhotoPost,
+  describeEventChanges, giphyGifUrl, type ActivityFeed, type Comment, type DatePollResultPost, type Event, type EventChange, type EventChangePost,
+  type GuestStatus, type MentionableUsers, type PhotoPost,
 } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
 import { readManageHosts } from './cohosts.ts'
 import { displayNameOf, guestStatusesShownTo, readGuest, readGuestList } from './guests.ts'
 import { notify, type Transaction } from './notifications.ts'
 import { photoUrl } from './photo-album.ts'
-import { commentPhotos, events, feedPosts, guests, mentions, photos, users } from './schema.ts'
+import { commentPhotos, datePollOptions, events, feedPosts, guests, mentions, photos, users } from './schema.ts'
 
 /** The Guest Statuses whose Guests may comment; every other Guest and viewer reads only (SPEC 2.3). */
 const COMMENTING_GUEST_STATUSES: readonly GuestStatus[] = ['Going', 'Maybe']
@@ -193,3 +193,22 @@ export const commentPhotoStorageKey = (id: string) => `comment-photos/${id}`
 
 /** Where the API serves the Comment Photo with `id`. */
 export const commentPhotoUrl = (id: string) => `/comment-photos/${id}`
+
+/** The Event's Date Poll Result Posts, oldest first. */
+export async function readDatePollResultPosts(db: Database, eventId: string): Promise<DatePollResultPost[]> {
+  const rows = await db.select({ post: feedPosts, authorEmail: users.email, option: datePollOptions, timezone: events.timezone }).from(feedPosts)
+    .innerJoin(users, eq(users.id, feedPosts.authorId))
+    .innerJoin(datePollOptions, eq(datePollOptions.id, feedPosts.datePollOptionId))
+    .innerJoin(events, eq(events.id, feedPosts.eventId))
+    .where(and(eq(feedPosts.eventId, eventId), eq(feedPosts.kind, 'Date Poll result')))
+    .orderBy(asc(feedPosts.createdAt), asc(feedPosts.id))
+  return rows.map(({ post, authorEmail, option, timezone }) => ({
+    id: post.id,
+    kind: 'Date Poll result',
+    author: { id: post.authorId, displayName: displayNameOf(authorEmail) },
+    postedAt: post.createdAt.toISOString(),
+    startsAt: option.startsAt.toISOString(),
+    endsAt: option.endsAt?.toISOString() ?? null,
+    timezone,
+  }))
+}

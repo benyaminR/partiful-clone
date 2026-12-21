@@ -1,6 +1,6 @@
 import type { ChipIn, Question, TicketTiersRequest } from '@partiful-clone/shared'
 import {
-  addCohost, approveGuest, cancelEvent, cloneEvent, checkOutTickets, createEvent, declineGuest, deleteEvent, exportQuestionnaireResponses, fetchApprovalQueue, fetchAutoReminders, fetchEvent,
+  addCohost, approveGuest, cancelEvent, pickDatePollWinner, removeDatePoll, saveDatePoll, saveDatePollVotes, cloneEvent, checkOutTickets, createEvent, declineGuest, deleteEvent, exportQuestionnaireResponses, fetchApprovalQueue, fetchAutoReminders, fetchEvent,
   fetchGuestList, fetchHomeEvents, fetchManageHosts, fetchPaidGuests, fetchQuestionnaireResponses, openCohostLink, pickPoster, publishEvent, removeCohost, rsvp, saveAutoReminders,
   saveChipIn, saveDisplayAndPrivacy, saveQuestionnaire, saveRsvpOptions, saveTicketTiers, setCohostLink, setMute, setPaidFlag, updateEvent, uploadCover,
 } from './event-api'
@@ -29,6 +29,7 @@ const event = {
   visibility: 'Private',
   guestListDisplay: 'All Guests',
   isAddressHiddenUntilGoing: false,
+  isDateTbd: false,
 }
 
 const eventPage = {
@@ -53,6 +54,7 @@ const eventPage = {
   ticketTiers: [],
   viewerTicketCount: 0,
   viewerHasMuted: false,
+  datePoll: null,
 }
 
 /** A fetch that answers `status` with `body`, and records each request. */
@@ -195,6 +197,54 @@ describe('setMute', () => {
     const api = respondWith(409, { error: 'not_a_guest', message: 'RSVP to this Event first' })
 
     await expect(setMute('http://api', event.id, true, api.fetcher)).resolves.toEqual({ isOk: false, message: 'RSVP to this Event first' })
+  })
+})
+
+describe('Date Poll', () => {
+  const datePoll = {
+    options: [
+      { id: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b11', startsAt: '2027-01-23T00:00:00.000Z', endsAt: null, voteCount: 1, viewerHasVoted: true },
+      { id: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b12', startsAt: '2027-01-24T01:00:00.000Z', endsAt: null, voteCount: 0, viewerHasVoted: false },
+    ],
+    winningOptionId: null,
+  }
+  const polled = { ...eventPage, isDateTbd: true, datePoll }
+  const [friday, saturday] = datePoll.options
+
+  it('puts the Host\'s Date Poll Options and gives the Event page showing Date TBD', async () => {
+    const api = respondWith(200, polled)
+    const request = { options: [{ startsAt: friday!.startsAt }, { startsAt: saturday!.startsAt }] }
+
+    await expect(saveDatePoll('http://api', event.id, request, api.fetcher)).resolves.toEqual({ isOk: true, event: polled })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/date-poll`, method: 'PUT', body: request }])
+  })
+
+  it('removes the Date Poll for a fixed date', async () => {
+    const api = respondWith(200, eventPage)
+
+    await expect(removeDatePoll('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true, event: eventPage })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/date-poll`, method: 'DELETE', body: undefined }])
+  })
+
+  it('puts the viewer\'s votes on every date that works for them', async () => {
+    const api = respondWith(200, polled)
+
+    await expect(saveDatePollVotes('http://api', event.id, [friday!.id], api.fetcher)).resolves.toEqual({ isOk: true, event: polled })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/date-poll/votes`, method: 'PUT', body: { optionIds: [friday!.id] } }])
+  })
+
+  it('posts the winner the Host picks', async () => {
+    const picked = { ...polled, isDateTbd: false, datePoll: { ...datePoll, winningOptionId: saturday!.id } }
+    const api = respondWith(200, picked)
+
+    await expect(pickDatePollWinner('http://api', event.id, saturday!.id, api.fetcher)).resolves.toEqual({ isOk: true, event: picked })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/date-poll/winner`, method: 'POST', body: { optionId: saturday!.id } }])
+  })
+
+  it('gives the API\'s message once the Date Poll is closed', async () => {
+    const api = respondWith(409, { error: 'date_poll_closed', message: 'The Host already picked the date' })
+
+    await expect(saveDatePollVotes('http://api', event.id, [], api.fetcher)).resolves.toEqual({ isOk: false, message: 'The Host already picked the date' })
   })
 })
 

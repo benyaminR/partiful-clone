@@ -1,6 +1,6 @@
 import { moreMenuEntries } from './more-menu-entries'
 
-const hostView = { viewerRole: 'Host', status: 'Published', viewerGuestStatus: null, viewerHasMuted: false } as const
+const hostView = { viewerRole: 'Host', status: 'Published', viewerGuestStatus: null, viewerHasMuted: false, isDateTbd: false } as const
 
 describe('moreMenuEntries', () => {
   it('gives the Host of a Published Event every entry, Delete Event last', () => {
@@ -36,5 +36,10 @@ describe('moreMenuEntries', () => {
 
   it('gives a viewer who is not a Guest Add to calendar only', () => {
     expect(moreMenuEntries({ ...hostView, viewerRole: null, viewerGuestStatus: null })).toEqual(['Add to calendar'])
+  })
+
+  it('offers no Add to calendar while the Event shows "Date TBD"', () => {
+    expect(moreMenuEntries({ ...hostView, isDateTbd: true })).not.toContain('Add to calendar')
+    expect(moreMenuEntries({ ...hostView, viewerRole: null, viewerGuestStatus: 'Going', isDateTbd: true })).toEqual(['Mute Event'])
   })
 })

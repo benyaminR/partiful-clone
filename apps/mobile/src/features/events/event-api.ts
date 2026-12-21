@@ -15,6 +15,9 @@ import {
   type ChipInRequest,
   type CohostLinkRequest,
   type CreateEventRequest,
+  type DatePollRequest,
+  type DatePollVotesRequest,
+  type DatePollWinnerRequest,
   type DisplayAndPrivacyRequest,
   type Event,
   type EventPage,
@@ -65,6 +68,26 @@ export const cloneEvent = (apiUrl: string, eventId: string, fetcher: typeof fetc
 export const setMute = (apiUrl: string, eventId: string, isMuted: boolean, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
   requestEventPage(fetcher, `${apiUrl}/events/${eventId}/mute`, {
     method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ isMuted } satisfies MuteRequest),
+  })
+
+/** Polls the Guests on the Host's Date Poll Options instead of a fixed date, replacing earlier ones and their votes. Hosts and Cohosts only. */
+export const saveDatePoll = (apiUrl: string, eventId: string, request: DatePollRequest, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}/date-poll`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request) })
+
+/** Removes the Event's Date Poll before a winner is picked, so it keeps a fixed date. Hosts and Cohosts only. */
+export const removeDatePoll = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}/date-poll`, { method: 'DELETE' })
+
+/** Votes for every Date Poll Option in `optionIds`, replacing the viewer's earlier votes. */
+export const saveDatePollVotes = (apiUrl: string, eventId: string, optionIds: string[], fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}/date-poll/votes`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ optionIds } satisfies DatePollVotesRequest),
+  })
+
+/** Picks the Date Poll's winner, which sets the Event's date, posts it to the Activity Feed and notifies the Guests. Hosts and Cohosts only. */
+export const pickDatePollWinner = (apiUrl: string, eventId: string, optionId: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}/date-poll/winner`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ optionId } satisfies DatePollWinnerRequest),
   })
 
 /** Deletes the Event and everything on it. Only its Host may. */

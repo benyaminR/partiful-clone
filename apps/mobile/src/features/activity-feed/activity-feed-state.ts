@@ -1,13 +1,14 @@
-import type { ActivityFeed, Comment, CommentWithReplies, EventChangePost } from '@partiful-clone/shared'
+import type { ActivityFeed, Comment, CommentWithReplies, DatePollResultPost, EventChangePost } from '@partiful-clone/shared'
 
-/** One entry of the Activity Feed as the Event page shows it: a Comment with its replies, or an Event Change Post. */
-export type FeedEntry = { kind: 'Comment', comment: CommentWithReplies } | { kind: 'Event change', post: EventChangePost }
+/** One entry of the Activity Feed as the Event page shows it: a Comment with its replies, an Event Change Post or a Date Poll Result Post. */
+export type FeedEntry = { kind: 'Comment', comment: CommentWithReplies } | { kind: 'Event change', post: EventChangePost } | { kind: 'Date Poll result', post: DatePollResultPost }
 
-/** The feed's Comments and Event Change Posts in one chronological list, oldest first (SPEC 3.4). */
+/** The feed's Comments, Event Change Posts and Date Poll Result Posts in one chronological list, oldest first (SPEC 3.4). */
 export function chronologicalFeed(feed: ActivityFeed): FeedEntry[] {
-  const entries = [
+  const entries: { at: number, entry: FeedEntry }[] = [
     ...feed.comments.map((comment) => ({ at: Date.parse(comment.createdAt), entry: { kind: 'Comment', comment } as const })),
     ...feed.eventChangePosts.map((post) => ({ at: Date.parse(post.postedAt), entry: { kind: 'Event change', post } as const })),
+    ...feed.datePollResultPosts.map((post) => ({ at: Date.parse(post.postedAt), entry: { kind: 'Date Poll result', post } as const })),
   ]
   // A stable sort keeps each list's own order for posts made at the same instant.
   return entries.sort((a, b) => a.at - b.at).map(({ entry }) => entry)

@@ -76,6 +76,7 @@ describe('eventSchema', () => {
       visibility: 'Private',
       guestListDisplay: 'All Guests',
       isAddressHiddenUntilGoing: false,
+      isDateTbd: false,
     }
     expect(eventSchema.parse(event)).toEqual(event)
   })

@@ -8,6 +8,9 @@ import {
   chipInRequestSchema,
   cohostLinkRequestSchema,
   createEventRequestSchema,
+  datePollRequestSchema,
+  datePollVotesRequestSchema,
+  datePollWinnerRequestSchema,
   displayAndPrivacyRequestSchema,
   eventLink,
   muteRequestSchema,
@@ -37,6 +40,7 @@ import { cloneEvent } from './clone.ts'
 import { addCohost, findEventOfCohostLink, joinAsCohost, readManageHosts, removeCohost, setCohostLink } from './cohosts.ts'
 import { readCustomFieldsAndSections, replaceCustomFieldsAndSections } from './custom-fields.ts'
 import type { Database } from './database.ts'
+import { isEventDateTbd, pickDatePollWinner, readDatePoll, removeDatePoll, saveDatePoll, saveDatePollVotes, type VoteOutcome } from './date-poll.ts'
 import {
   countSpotsLeft, countSpotsTaken, decidePendingGuest, displayNameOf, guestStatusesShownTo, lockEvent, promoteWaitlist, readApprovalQueue, readGuest, readGuestList,
   readGuestListPreview, rsvp, type RsvpOutcome,
@@ -164,6 +168,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
   registerQuestionnaireRoutes(app, db, clock, requireSignedInUser)
   registerTicketRoutes(app, db, clock, requireSignedInUser)
   registerAutoReminderRoutes(app, db, requireSignedInUser)
+  registerDatePollRoutes(app, db, clock, requireSignedInUser)
 
   registerCancelAndDeleteRoutes(app, db, objectStorage, requireSignedInUser)
   registerGuestApprovalRoutes(app, db, requireSignedInUser)
@@ -607,6 +612,92 @@ function registerAutoReminderRoutes(app: FastifyInstance, db: Database, requireS
   })
 }
 
+/**
+ * An Event's Date Poll: its Hosts set the Date Poll Options (or remove them for a fixed date), whoever can see a Published Event votes on those that work for them,
+ * and a Host picks the winner, which sets the Event's date and closes the Date Poll.
+ */
+function registerDatePollRoutes(app: FastifyInstance, db: Database, clock: () => Date, requireSignedInUser: RequireSignedInUser): void {
+  app.put<{ Params: { id: string } }>('/events/:id/date-poll', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    const parsed = datePollRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+
+    const outcome = await saveDatePoll(db, event.id, parsed.data)
+    if (outcome.kind === 'Winner picked') return reply.code(409).send(DATE_POLL_CLOSED)
+    return toEventPage(db, (await findEvent(db, event.id, user))!, user, clock())
+  })
+
+  app.delete<{ Params: { id: string } }>('/events/:id/date-poll', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    const outcome = await removeDatePoll(db, event.id)
+    if (outcome.kind === 'Winner picked') return reply.code(409).send(DATE_POLL_CLOSED)
+    return toEventPage(db, (await findEvent(db, event.id, user))!, user, clock())
+  })
+
+  app.post<{ Params: { id: string } }>('/events/:id/date-poll/winner', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    const parsed = datePollWinnerRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+
+    const outcome = await pickDatePollWinner(db, event, parsed.data.optionId, user.id)
+    switch (outcome.kind) {
+      case 'Date Poll Option not found': return reply.code(404).send(DATE_POLL_OPTION_NOT_FOUND)
+      case 'Winner picked': return reply.code(409).send(DATE_POLL_CLOSED)
+      case 'Picked': return toEventPage(db, (await findEvent(db, event.id, user))!, user, clock())
+    }
+  })
+
+  app.put<{ Params: { id: string } }>('/events/:id/date-poll/votes', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    const parsed = datePollVotesRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+
+    if (event.status !== 'Published') {
+      return reply.code(409).send({ error: 'not_published', message: 'Guests vote once the Event is published' } satisfies ApiError)
+    }
+
+    return replyToVotes(await saveDatePollVotes(db, event.id, user.id, parsed.data.optionIds), event, user, reply)
+  })
+
+  /** The reply to a viewer's votes: the Event page once they are saved, or why they were refused. */
+  async function replyToVotes(outcome: VoteOutcome, event: Event, user: SessionUser, reply: FastifyReply) {
+    switch (outcome.kind) {
+      case 'No Date Poll': return reply.code(409).send(NO_DATE_POLL)
+      case 'Winner picked': return reply.code(409).send(DATE_POLL_CLOSED)
+      case 'Date Poll Option not found': return reply.code(400).send(DATE_POLL_OPTION_NOT_FOUND)
+      case 'Saved': return toEventPage(db, event, user, clock())
+    }
+  }
+}
+
 /** The Approval Queue of an Event that requires Guest Approval, and its Hosts' decisions on Pending Guests. */
 function registerGuestApprovalRoutes(app: FastifyInstance, db: Database, requireSignedInUser: RequireSignedInUser): void {
   app.get<{ Params: { id: string } }>('/events/:id/approval-queue', async (request, reply) => {
@@ -855,6 +946,7 @@ async function toEventPage(db: Database, event: Event, viewer: SessionUser, now:
     ticketTiers: await readTicketTiers(db, event.id),
     viewerTicketCount: await countTicketsOf(db, event.id, viewer.id),
     viewerHasMuted: await hasMuted(db, event.id, viewer.id),
+    datePoll: await readDatePoll(db, event.id, viewer.id),
   }
 }
 
@@ -862,6 +954,10 @@ export const EVENT_NOT_FOUND: ApiError = { error: 'event_not_found', message: 'T
 
 const QUESTIONNAIRE_INCOMPLETE: ApiError = { error: 'questionnaire_incomplete', message: 'Answer every required question' }
 const TICKET_TIER_NOT_FOUND: ApiError = { error: 'ticket_tier_not_found', message: 'This Ticket Tier does not exist' }
+
+const NO_DATE_POLL: ApiError = { error: 'no_date_poll', message: 'This Event has a fixed date' }
+const DATE_POLL_CLOSED: ApiError = { error: 'date_poll_closed', message: 'The Host already picked the date' }
+const DATE_POLL_OPTION_NOT_FOUND: ApiError = { error: 'date_poll_option_not_found', message: 'This date is not one of the Date Poll\'s' }
 
 const NOT_A_HOST: ApiError = { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' }
 
@@ -888,9 +984,9 @@ async function findEvent(db: Database, id: string, viewer: SessionUser): Promise
   return row === undefined ? undefined : toEvent(row, viewer)
 }
 
-/** Events with their Host's email, whether `viewer` is a Cohost of each, and `viewer`'s Guest Status on each. */
+/** Events with their Host's email, whether `viewer` is a Cohost of each, `viewer`'s Guest Status on each, and whether each shows "Date TBD". */
 const selectEvents = (db: Database, viewer: SessionUser) => db.select({
-  event: events, hostEmail: users.email, isViewerCohost: isCohostOf(db, viewer), viewerGuestStatus: guests.status,
+  event: events, hostEmail: users.email, isViewerCohost: isCohostOf(db, viewer), viewerGuestStatus: guests.status, isDateTbd: isEventDateTbd(db),
 })
   .from(events)
   .innerJoin(users, eq(users.id, events.hostId))
@@ -902,13 +998,13 @@ const isCohostOf = (db: Database, user: SessionUser) => exists(
     .where(and(eq(eventCohosts.eventId, events.id), eq(eventCohosts.userId, user.id))),
 ).mapWith(Boolean)
 
-type EventRow = { event: typeof events.$inferSelect, hostEmail: string, isViewerCohost: boolean, viewerGuestStatus: GuestStatus | null }
+type EventRow = { event: typeof events.$inferSelect, hostEmail: string, isViewerCohost: boolean, viewerGuestStatus: GuestStatus | null, isDateTbd: boolean }
 
 /**
  * The Event as `viewer` sees it: while its address is hidden until Going, a viewer who is neither a Host, a Cohost
  * nor Going sees only its city.
  */
-function toEvent({ event, hostEmail, isViewerCohost, viewerGuestStatus }: EventRow, viewer: SessionUser): Event {
+function toEvent({ event, hostEmail, isViewerCohost, viewerGuestStatus, isDateTbd }: EventRow, viewer: SessionUser): Event {
   const viewerRole = event.hostId === viewer.id ? 'Host' : isViewerCohost ? 'Cohost' : null
   const isAddressHidden = event.isAddressHiddenUntilGoing && viewerRole === null && viewerGuestStatus !== 'Going'
   return {
@@ -937,6 +1033,7 @@ function toEvent({ event, hostEmail, isViewerCohost, viewerGuestStatus }: EventR
     visibility: event.visibility,
     guestListDisplay: event.guestListDisplay,
     isAddressHiddenUntilGoing: event.isAddressHiddenUntilGoing,
+    isDateTbd,
   }
 }
 
