@@ -5,6 +5,7 @@ import { CoverImage } from '@/features/covers/cover-image'
 import { eventTimeLabel } from '@/features/events/date-poll-input'
 import { eventStyles } from '@/features/events/event-styles'
 import type { ExploreLocation } from './explore-location'
+import { ExploreMap } from './explore-map'
 import { useExplore } from './use-explore'
 
 /**
@@ -24,6 +25,7 @@ export function ExploreScreen() {
           {carousels.collections.map((collection) => (
             <Carousel key={collection.id} testID={`explore-collection-${collection.title}`} title={collection.title} results={collection.events} />
           ))}
+          <ExploreMap city={carousels.city} results={carousels.trending} />
           <Carousel testID="explore-trending" title="Trending" results={carousels.trending} />
         </>
       )}
