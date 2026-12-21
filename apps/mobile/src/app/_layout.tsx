@@ -50,6 +50,7 @@ function RootNavigator() {
         <Stack.Screen name="e/[id]/guests" options={{ headerShown: true, title: 'Guest List', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/questionnaire" options={{ headerShown: true, title: 'Questionnaire', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/questionnaire-responses" options={{ headerShown: true, title: 'Questionnaire responses', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="e/[id]/flyer" options={{ headerShown: true, title: 'Flyer', headerBackTitle: 'Back' }} />
         <Stack.Screen name="edit-profile" options={{ headerShown: true, title: 'Edit profile' }} />
         <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications', headerBackTitle: 'Back' }} />
       </Stack.Protected>

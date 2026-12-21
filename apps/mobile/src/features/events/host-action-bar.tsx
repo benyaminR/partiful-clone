@@ -56,7 +56,7 @@ export function HostActionBar({ event, onCancel, onChange }: { event: EventPage,
 }
 
 /**
- * The More menu: Event Settings, Clone Event, View questionnaire responses, Add to calendar, Mute Event (or Unmute Event),
+ * The More menu: Event Settings, Clone Event, View questionnaire responses, Make Flyer, Add to calendar, Mute Event (or Unmute Event),
  * and Cancel Event and Delete Event, each confirmed first; each viewer gets the entries `moreMenuEntries` gives them.
  */
 export function MoreMenu({ event, isOpen, onClose, onCancel, onChange }: {
@@ -137,10 +137,16 @@ export function MoreMenu({ event, isOpen, onClose, onCancel, onChange }: {
     router.push(`/e/${event.id}/questionnaire-responses`)
   }
 
+  function openFlyer() {
+    onClose()
+    router.push(`/e/${event.id}/flyer`)
+  }
+
   const actions: Record<MoreMenuEntry, () => void> = {
     'Event Settings': openEventSettings,
     'Clone Event': confirmClone,
     'View questionnaire responses': openQuestionnaireResponses,
+    'Make Flyer': openFlyer,
     'Add to calendar': chooseCalendar,
     'Mute Event': () => void changeMute(true),
     'Unmute Event': () => void changeMute(false),

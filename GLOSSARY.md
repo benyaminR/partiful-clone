@@ -367,7 +367,7 @@ A lightweight shareable page with a cover, title and message, and no RSVP.
 _Avoid_: E-card, digital invite
 
 **Flyer**:
-An image of an Event's cover, title, date and QR code, rendered for sharing.
+An image of an Event's Cover, title, date and a QR code of its Event Link, rendered for sharing or saving to photos.
 
 ## Safety
 
