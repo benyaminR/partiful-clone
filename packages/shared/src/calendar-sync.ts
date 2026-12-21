@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /**
- * The API path of a User's Calendar Sync Feed: the `.ics` that Google Calendar, iCal and Outlook subscribe to.
+ * The API path of a User's Calendar Sync Feed: the `.ics` that Google Calendar, iCal and Outlook add and fetch again.
  * Its secret token is the only proof of whose feed it is, so calendar apps fetch it without signing in.
  */
 export const calendarSyncFeedPath = (token: string): string => `/calendar-sync/${token}/calendar.ics`

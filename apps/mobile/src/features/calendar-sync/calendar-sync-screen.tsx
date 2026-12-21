@@ -4,11 +4,11 @@ import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native'
 import { authStyles } from '@/features/auth/auth-styles'
 import { useSession } from '@/features/auth/session-provider'
 import { API_URL } from '@/features/health/api-url'
-import { calendarSubscriptionUrl, calendarSyncFeedUrl, readCalendarSync, regenerateCalendarSync, type CalendarSyncResult } from './calendar-sync-api'
+import { calendarAppUrl, calendarSyncFeedUrl, readCalendarSync, regenerateCalendarSync, type CalendarSyncResult } from './calendar-sync-api'
 
 /**
  * Settings → Calendar Sync: the signed-in User's Calendar Sync Feed URL, the Events they are Going to or Hosting,
- * with Copy link, Subscribe (opens the device's calendar app) and Regenerate URL, which ends the old URL.
+ * with Open in calendar app, Copy link and Regenerate URL, which ends the old URL.
  */
 export function CalendarSyncScreen() {
   const { signedInFetch } = useSession()
@@ -38,10 +38,10 @@ export function CalendarSyncScreen() {
     setIsCopied(true)
   }
 
-  async function subscribe() {
+  async function openInCalendarApp() {
     if (feedUrl === undefined) return
     try {
-      await Linking.openURL(calendarSubscriptionUrl(feedUrl))
+      await Linking.openURL(calendarAppUrl(feedUrl))
     } catch {
       Alert.alert('Couldn\'t open your calendar app', 'Copy the link and add it in your calendar app instead.')
     }
@@ -57,7 +57,7 @@ export function CalendarSyncScreen() {
   function confirmRegenerate() {
     Alert.alert(
       'Regenerate URL?',
-      'Calendars subscribed to the current URL stop updating. Subscribe again with the new one.',
+      'Calendars using the current URL stop updating. Add the new one to them again.',
       [{ text: 'Cancel', style: 'cancel' }, { text: 'Regenerate', style: 'destructive', onPress: regenerate }],
     )
   }
@@ -65,13 +65,13 @@ export function CalendarSyncScreen() {
   return (
     <View style={styles.screen}>
       <Text style={styles.explanation}>
-        Subscribe to this URL in Google Calendar, iCal or Outlook to see the Events you are Going to or Hosting. It updates as your RSVPs change.
+        Add this URL to Google Calendar, iCal or Outlook to see the Events you are Going to or Hosting. It updates as your RSVPs change.
       </Text>
       <Text style={styles.explanation}>Keep it private: anyone with the URL sees these Events.</Text>
       {feedUrl !== undefined && <Text testID="calendar-sync-feed-url" selectable style={styles.feedUrl}>{feedUrl}</Text>}
       {message !== undefined && <Text testID="calendar-sync-error" style={authStyles.error}>{message}</Text>}
-      <Pressable testID="calendar-sync-subscribe" accessibilityRole="button" disabled={feedUrl === undefined} style={[authStyles.primaryButton, feedUrl === undefined && authStyles.disabled]} onPress={subscribe}>
-        <Text style={authStyles.primaryButtonText}>Subscribe</Text>
+      <Pressable testID="calendar-sync-open-in-calendar-app" accessibilityRole="button" disabled={feedUrl === undefined} style={[authStyles.primaryButton, feedUrl === undefined && authStyles.disabled]} onPress={openInCalendarApp}>
+        <Text style={authStyles.primaryButtonText}>Open in calendar app</Text>
       </Pressable>
       <Pressable testID="calendar-sync-copy-link" accessibilityRole="button" disabled={feedUrl === undefined} style={[authStyles.secondaryButton, styles.outlined, feedUrl === undefined && authStyles.disabled]} onPress={copyLink}>
         <Text style={authStyles.secondaryButtonText}>{isCopied ? 'Link copied' : 'Copy link'}</Text>

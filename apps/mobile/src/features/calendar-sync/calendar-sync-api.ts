@@ -14,11 +14,11 @@ export const readCalendarSync = (signedInFetch: SignedInFetch): Promise<Calendar
 export const regenerateCalendarSync = (signedInFetch: SignedInFetch): Promise<CalendarSyncResult> =>
   requestCalendarSync(() => signedInFetch('/me/calendar-sync/regenerate', { method: 'POST' }))
 
-/** The URL of the User's Calendar Sync Feed, which Google Calendar, iCal and Outlook subscribe to. */
+/** The URL of the User's Calendar Sync Feed, which Google Calendar, iCal and Outlook add and fetch again. */
 export const calendarSyncFeedUrl = (apiUrl: string, feedPath: string): string => `${apiUrl}${feedPath}`
 
-/** The feed URL under the `webcal` scheme, which opens the device's calendar app to subscribe to it. */
-export const calendarSubscriptionUrl = (feedUrl: string): string => feedUrl.replace(/^https?:\/\//, 'webcal://')
+/** The feed URL under the `webcal` scheme, which opens the feed in the device's calendar app. */
+export const calendarAppUrl = (feedUrl: string): string => feedUrl.replace(/^https?:\/\//, 'webcal://')
 
 async function requestCalendarSync(send: () => Promise<Response>): Promise<CalendarSyncResult> {
   let answer: Response

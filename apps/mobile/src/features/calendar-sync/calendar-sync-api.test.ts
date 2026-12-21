@@ -1,5 +1,5 @@
 import type { SignedInFetch } from '@/features/auth/signed-in-fetch'
-import { calendarSubscriptionUrl, calendarSyncFeedUrl, readCalendarSync, regenerateCalendarSync } from './calendar-sync-api'
+import { calendarAppUrl, calendarSyncFeedUrl, readCalendarSync, regenerateCalendarSync } from './calendar-sync-api'
 
 const feedPath = '/calendar-sync/k3y-T0ken_x/calendar.ics'
 
@@ -56,9 +56,9 @@ describe('calendarSyncFeedUrl', () => {
   })
 })
 
-describe('calendarSubscriptionUrl', () => {
-  it('is the feed URL with the webcal scheme, which opens the device\'s calendar app to subscribe', () => {
-    expect(calendarSubscriptionUrl('http://localhost:4000/calendar-sync/k3y-T0ken_x/calendar.ics')).toBe('webcal://localhost:4000/calendar-sync/k3y-T0ken_x/calendar.ics')
-    expect(calendarSubscriptionUrl('https://api.example.com/calendar-sync/k3y-T0ken_x/calendar.ics')).toBe('webcal://api.example.com/calendar-sync/k3y-T0ken_x/calendar.ics')
+describe('calendarAppUrl', () => {
+  it('is the feed URL with the webcal scheme, which opens the feed in the device\'s calendar app', () => {
+    expect(calendarAppUrl('http://localhost:4000/calendar-sync/k3y-T0ken_x/calendar.ics')).toBe('webcal://localhost:4000/calendar-sync/k3y-T0ken_x/calendar.ics')
+    expect(calendarAppUrl('https://api.example.com/calendar-sync/k3y-T0ken_x/calendar.ics')).toBe('webcal://api.example.com/calendar-sync/k3y-T0ken_x/calendar.ics')
   })
 })

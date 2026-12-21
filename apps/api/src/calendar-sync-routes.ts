@@ -9,7 +9,7 @@ import { readSignedInUser } from './sessions.ts'
 
 /**
  * Calendar Sync: the signed-in User's personal Calendar Sync Feed, an `.ics` of the Events they are Going to or
- * Hosting that Google Calendar, iCal and Outlook subscribe to. Its URL holds a secret token, which they may regenerate.
+ * Hosting that Google Calendar, iCal and Outlook add and fetch again. Its URL holds a secret token, which they may regenerate.
  */
 export function registerCalendarSyncRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string): void {
   const requireSignedInUser = async (request: FastifyRequest, reply: FastifyReply): Promise<SessionUser | undefined> => {

@@ -68,7 +68,7 @@ describe('GET /me/calendar-sync', () => {
 })
 
 describe('GET /calendar-sync/:token/calendar.ics (Calendar Sync Feed)', () => {
-  it('answers an iCalendar file without a signed-in User, so Google Calendar, iCal and Outlook can subscribe to it', async () => {
+  it('answers an iCalendar file without a signed-in User, so Google Calendar, iCal and Outlook can fetch it', async () => {
     const ada = await signUpUser()
     const { feedPath } = await readCalendarSync(ada.headers)
 
@@ -135,7 +135,7 @@ describe('GET /calendar-sync/:token/calendar.ics (Calendar Sync Feed)', () => {
     expect(eventIdsIn((await downloadFeed((await readCalendarSync(ada.headers)).feedPath)).body)).toEqual([])
   })
 
-  it('keeps a Cancelled Event, marked cancelled, so subscribed calendars drop it', async () => {
+  it('keeps a Cancelled Event, marked cancelled, so calendars holding it drop it', async () => {
     const ada = await signUpUser()
     const id = await createEvent(ada.headers)
     await app.inject({ method: 'POST', url: `/events/${id}/cancel`, headers: ada.headers })

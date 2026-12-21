@@ -19,7 +19,7 @@ export function renderCalendarFile(event: CalendarFileEvent, now: Date): string 
 
 /**
  * A User's Calendar Sync Feed: an iCalendar file with one VEVENT per Event they are Going to or Hosting, which
- * Google Calendar, iCal and Outlook subscribe to and fetch again to pick up changes. Its User may see every address.
+ * Google Calendar, iCal and Outlook add and fetch again to pick up changes. Its User may see every address.
  */
 export function renderCalendarSyncFeed(events: readonly CalendarFileEvent[], now: Date): string {
   return renderCalendar('Calendar Sync Feed', events.map((event) => eventLines(event, event.locationText, now)))

@@ -121,8 +121,8 @@ An Event's `.ics` file, served by the API at `/e/{id}/calendar.ics` to anyone ho
 _Avoid_: Calendar export, invite file
 
 **Calendar Sync Feed**:
-A User's personal `.ics` of the Events they are Going to or Hosting (as Host or Cohost), never a Draft, which Google Calendar, iCal and Outlook subscribe to and which follows their RSVPs. A Cancelled Event stays in it marked cancelled, and it shows every address in full. Served by the API at `/calendar-sync/{token}/calendar.ics`, whose secret token is the only proof of whose feed it is; Settings → Calendar Sync shows the URL and can regenerate it, which ends the old URL.
-_Avoid_: Calendar export, iCal feed, calendar subscription link
+A User's personal `.ics` of the Events they are Going to or Hosting (as Host or Cohost), never a Draft, which Google Calendar, iCal and Outlook add and fetch again, so it follows their RSVPs. A Cancelled Event stays in it marked cancelled, and it shows every address in full. Served by the API at `/calendar-sync/{token}/calendar.ics`, whose secret token is the only proof of whose feed it is; Settings → Calendar Sync shows the URL and can regenerate it, which ends the old URL.
+_Avoid_: iCal feed, calendar subscription, subscribe (for adding it)
 
 **Next Up**:
 The Home tab listing the upcoming Published Events where the viewer is Going, Maybe, Host or Cohost.
