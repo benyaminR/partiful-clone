@@ -32,6 +32,7 @@ import {
   type GuestStatus,
   type LocationCoordinates,
   type SessionUser,
+  type UpcomingPublicEvents,
 } from '@partiful-clone/shared'
 import { commentPhotoStorageKey, postEventChange, readCommentPhotoIds } from './activity-feed.ts'
 import { readAutoReminders, saveAutoReminders } from './auto-reminders.ts'
@@ -52,7 +53,7 @@ import type { ObjectStorage } from './object-storage.ts'
 import { photoStorageKey } from './photo-album.ts'
 import { checkAnswers, readQuestionnaire, readQuestionnaireResponses, readViewerAnswers, saveQuestionnaire, toQuestionnaireCsv } from './questionnaire.ts'
 import { haveRsvpsClosed, type RsvpSettings, readRsvpSettings, saveRsvpOptions } from './rsvp-options.ts'
-import { eventCohosts, events, guests, photos, users } from './schema.ts'
+import { eventCohosts, events, follows, guests, photos, users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
 import { type CheckoutOutcome, checkOutTickets, countTicketsOf, readTicketTiers, type SaveTicketTiersOutcome, saveTicketTiers } from './tickets.ts'
 
@@ -176,6 +177,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
   registerCohostRoutes(app, db, requireSignedInUser)
   registerCoverRoutes(app, db, objectStorage, requireSignedInUser)
   registerHomeRoutes(app, db, requireSignedInUser)
+  registerUpcomingPublicEventRoutes(app, db, requireSignedInUser)
 }
 
 /** Why an RSVP with more Plus Ones than the Event's Plus One limit was rejected. */
@@ -823,6 +825,21 @@ function registerHomeRoutes(app: FastifyInstance, db: Database, requireSignedInU
     return { events: await selectHomeEvents(db, user, and(eq(events.status, 'Published'), isNotPast, isGuestOf(db, user, ['Invited']))) }
   })
 
+  app.get('/home/following', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    return {
+      events: await selectHomeEvents(db, user, and(
+        eq(events.status, 'Published'),
+        eq(events.visibility, 'Public'),
+        isNotPast,
+        exists(db.select({ followeeId: follows.followeeId }).from(follows)
+          .where(and(eq(follows.followerId, user.id), eq(follows.followeeId, events.hostId)))),
+      )),
+    }
+  })
+
   app.get('/home/past', async (request, reply) => {
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
@@ -831,6 +848,20 @@ function registerHomeRoutes(app: FastifyInstance, db: Database, requireSignedInU
       .where(and(eq(events.status, 'Published'), not(isNotPast), or(eq(events.hostId, user.id), isGuestOf(db, user, ['Going']))))
       .orderBy(desc(events.startsAt), desc(events.createdAt))
     return { events: past.map((row) => toEvent(row, user)) }
+  })
+}
+
+/** The upcoming Public Events a User hosts, shown on their profile. */
+function registerUpcomingPublicEventRoutes(app: FastifyInstance, db: Database, requireSignedInUser: RequireSignedInUser): void {
+  app.get<{ Params: { id: string } }>('/users/:id/events', async (request, reply) => {
+    const viewer = await requireSignedInUser(request.headers.authorization, reply)
+    if (viewer === undefined) return reply
+
+    const [host] = UUID.test(request.params.id) ? await db.select({ id: users.id }).from(users).where(eq(users.id, request.params.id)) : []
+    if (host === undefined) return reply.code(404).send({ error: 'user_not_found', message: 'This User does not exist' } satisfies ApiError)
+    return {
+      events: await selectHomeEvents(db, viewer, and(eq(events.hostId, host.id), eq(events.status, 'Published'), eq(events.visibility, 'Public'), isNotPast)),
+    } satisfies UpcomingPublicEvents
   })
 }
 

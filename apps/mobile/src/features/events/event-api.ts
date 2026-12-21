@@ -261,8 +261,8 @@ export async function exportQuestionnaireResponses(apiUrl: string, eventId: stri
   return { isOk: false, message: error.success ? error.data.message : UNEXPECTED }
 }
 
-/** A Home tab the API lists: Next Up, Invites, Hosting or Past. */
-export type HomeTab = 'next-up' | 'invites' | 'hosting' | 'past'
+/** A Home tab the API lists: Next Up, Invites, Hosting, Following or Past. */
+export type HomeTab = 'next-up' | 'invites' | 'hosting' | 'following' | 'past'
 
 /** The Events of a Home tab: soonest first, or most recent first for Past. */
 export async function fetchHomeEvents(apiUrl: string, tab: HomeTab, fetcher: typeof fetch): Promise<EventApiResult<{ events: Event[] }>> {

@@ -1,4 +1,8 @@
 import { z } from 'zod'
+import { LINK_SCHEME, eventSchema } from './events.ts'
+
+/** The deep link that opens a User's profile in the app, e.g. `partiful-clone://u/{id}` (ADR-0005). */
+export const profileLink = (userId: string): string => `${LINK_SCHEME}://u/${userId}`
 
 /** The longest first or last name a User may have. */
 export const MAX_NAME_LENGTH = 60
@@ -54,7 +58,10 @@ export const birthdayMonthDaySchema = z.object({
 
 export type BirthdayMonthDay = z.infer<typeof birthdayMonthDaySchema>
 
-/** `GET /users/:id`: a User's profile as other Users see it, with no birthday year, phone number or email. */
+/**
+ * `GET /users/:id`: a User's profile as other Users see it, with no birthday year, phone number or email, and its
+ * Followers. `PUT` and `DELETE /users/:id/follow` answer it too, after the viewer Follows or unfollows the User.
+ */
 export const userProfileSchema = z.object({
   id: z.uuid(),
   firstName: z.string().nullable(),
@@ -62,6 +69,21 @@ export const userProfileSchema = z.object({
   avatarUrl: z.string().nullable(),
   birthday: birthdayMonthDaySchema.nullable(),
   joinedAt: z.iso.datetime(),
+  /** The User's Profile Link. */
+  link: z.string(),
+  /** How many Followers the User has. */
+  followerCount: z.int().nonnegative(),
+  /** How many Users the User Follows. */
+  followingCount: z.int().nonnegative(),
+  /** Whether the viewer Follows the User. */
+  viewerFollows: z.boolean(),
 })
 
 export type UserProfile = z.infer<typeof userProfileSchema>
+
+/** `GET /users/:id/events`: the upcoming Public Events a User hosts, soonest first, shown on their profile. Never a Private Event. */
+export const upcomingPublicEventsSchema = z.object({
+  events: z.array(eventSchema),
+})
+
+export type UpcomingPublicEvents = z.infer<typeof upcomingPublicEventsSchema>

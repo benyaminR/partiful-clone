@@ -86,11 +86,14 @@ export {
   MAX_NAME_LENGTH,
   birthdayMonthDaySchema,
   ownProfileSchema,
+  profileLink,
   profileUpdateRequestSchema,
+  upcomingPublicEventsSchema,
   userProfileSchema,
   type BirthdayMonthDay,
   type OwnProfile,
   type ProfileUpdateRequest,
+  type UpcomingPublicEvents,
   type UserProfile,
 } from './profile.ts'
 export {

@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { profileUpdateRequestSchema, type ApiError, type OwnProfile, type SessionUser, type UserProfile } from '@partiful-clone/shared'
+import { profileLink, profileUpdateRequestSchema, type ApiError, type OwnProfile, type SessionUser, type UserProfile } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
+import { follow, readFollowCounts, unfollow, type FollowCounts } from './follows.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
 import type { ObjectStorage } from './object-storage.ts'
 import { users } from './schema.ts'
@@ -68,15 +69,44 @@ export function registerProfileRoutes(app: FastifyInstance, db: Database, access
     return reply.type(photo.contentType).header('cache-control', 'public, max-age=31536000, immutable').send(Buffer.from(photo.body))
   })
 
+  /** The User `id`, or `undefined` after answering 404. */
+  const requireUser = async (id: string, reply: FastifyReply): Promise<UserRow | undefined> => {
+    const parsed = z.uuid().safeParse(id)
+    const [user] = parsed.success ? await db.select().from(users).where(eq(users.id, parsed.data)) : []
+    if (user === undefined) await reply.code(404).send({ error: 'user_not_found', message: 'This User does not exist' } satisfies ApiError)
+    return user
+  }
+
   app.get<{ Params: { id: string } }>('/users/:id', async (request, reply) => {
     const signedIn = await requireSignedInUser(request, reply)
     if (signedIn === undefined) return reply
 
-    const id = z.uuid().safeParse(request.params.id)
-    const [user] = id.success ? await db.select().from(users).where(eq(users.id, id.data)) : []
-    return user === undefined
-      ? reply.code(404).send({ error: 'user_not_found', message: 'This User does not exist' } satisfies ApiError)
-      : toUserProfile(user)
+    const user = await requireUser(request.params.id, reply)
+    if (user === undefined) return reply
+    return toUserProfile(user, await readFollowCounts(db, user.id, signedIn.id))
+  })
+
+  app.put<{ Params: { id: string } }>('/users/:id/follow', async (request, reply) => {
+    const signedIn = await requireSignedInUser(request, reply)
+    if (signedIn === undefined) return reply
+
+    const user = await requireUser(request.params.id, reply)
+    if (user === undefined) return reply
+    if (user.id === signedIn.id) {
+      return reply.code(400).send({ error: 'cannot_follow_yourself', message: 'You can\'t Follow yourself' } satisfies ApiError)
+    }
+    await follow(db, signedIn.id, user.id)
+    return toUserProfile(user, await readFollowCounts(db, user.id, signedIn.id))
+  })
+
+  app.delete<{ Params: { id: string } }>('/users/:id/follow', async (request, reply) => {
+    const signedIn = await requireSignedInUser(request, reply)
+    if (signedIn === undefined) return reply
+
+    const user = await requireUser(request.params.id, reply)
+    if (user === undefined) return reply
+    await unfollow(db, signedIn.id, user.id)
+    return toUserProfile(user, await readFollowCounts(db, user.id, signedIn.id))
   })
 }
 
@@ -98,8 +128,8 @@ function toOwnProfile(user: UserRow): OwnProfile {
   }
 }
 
-/** Another User's view of `user`: the birthday without its year, and no phone number or email. */
-function toUserProfile(user: UserRow): UserProfile {
+/** Another User's view of `user`: the birthday without its year, no phone number or email, and its Followers. */
+function toUserProfile(user: UserRow, followCounts: FollowCounts): UserProfile {
   const [, month, day] = user.birthday?.split('-').map(Number) ?? []
   return {
     id: user.id,
@@ -108,6 +138,8 @@ function toUserProfile(user: UserRow): UserProfile {
     avatarUrl: avatarUrl(user),
     birthday: month === undefined || day === undefined ? null : { month, day },
     joinedAt: user.createdAt.toISOString(),
+    link: profileLink(user.id),
+    ...followCounts,
   }
 }
 

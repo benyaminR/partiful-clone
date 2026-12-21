@@ -46,6 +46,7 @@ function RootNavigator() {
         <Stack.Screen name="e/[id]/manage-hosts" options={{ headerShown: true, title: 'Manage Hosts', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/auto-reminders" options={{ headerShown: true, title: 'Auto-Reminders', headerBackTitle: 'Back' }} />
         <Stack.Screen name="album/[id]" options={{ headerShown: true, title: 'Photo Album', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="u/[id]" options={{ headerShown: true, title: 'Profile', headerBackTitle: 'Back' }} />
         <Stack.Screen name="card/[id]" options={{ headerShown: true, title: 'Card', headerBackTitle: 'Back' }} />
         <Stack.Screen name="new-card" options={{ headerShown: true, title: 'New Card', headerBackTitle: 'Back' }} />
         <Stack.Screen name="cohost/[token]" options={{ headerShown: true, title: 'Cohost', headerBackTitle: 'Back' }} />

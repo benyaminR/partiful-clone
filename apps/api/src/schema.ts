@@ -314,3 +314,13 @@ export const cards = pgTable('cards', {
   coverGifId: text('cover_gif_id'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('cards_author_id_idx').on(table.authorId)])
+
+/** A Follow: `follower_id` follows `followee_id`'s upcoming Public Events. One per pair; nobody follows themselves. */
+export const follows = pgTable('follows', {
+  followerId: uuid('follower_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  followeeId: uuid('followee_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.followerId, table.followeeId] }),
+  index('follows_followee_id_idx').on(table.followeeId),
+])
