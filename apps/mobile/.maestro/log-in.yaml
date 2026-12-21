@@ -1,4 +1,4 @@
-# Logs in a seeded User. Takes ${EMAIL}; every seeded User's password is partiful-test.
+# Logs in a User from Get Started. Takes ${EMAIL}; the password is partiful-test, as for every seeded User.
 appId: dev.partifulclone.app
 ---
 - tapOn:

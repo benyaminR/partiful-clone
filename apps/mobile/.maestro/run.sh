@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the Maestro smoke flows in the booted iOS Simulator against the seeded local stack.
-# Expects: `pnpm dev` (stack + API) and `pnpm seed` done, and the app installed in the Simulator
-# (`pnpm mobile`, press `i`, then keep Metro running).
+# Expects: `pnpm dev` (stack + API) and `pnpm seed` done, and a development build of the app in the
+# Simulator (`pnpm --filter ./apps/mobile exec expo run:ios`, keeping its Metro running).
 set -euo pipefail
 cd "$(dirname "$0")"
 

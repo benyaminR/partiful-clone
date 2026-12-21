@@ -1,7 +1,9 @@
-# Create a Community → chat in a Room. Needs the seeded local stack (`pnpm seed`): logs in as ada.
+# Create a Community → post a Room Message in a Room. Needs the seeded local stack (`pnpm seed`): logs in as ada.
 appId: dev.partifulclone.app
 ---
-- runScript: scripts/unique-user.js
+- runScript: scripts/run-values.js
+# The Session lives in the Keychain, which clearState keeps.
+- clearKeychain
 - launchApp:
     clearState: true
 - runFlow:
@@ -9,11 +11,15 @@ appId: dev.partifulclone.app
     env:
       EMAIL: ada@partiful-clone.test
 - tapOn: Profile
+# Each run adds a Community to ada's list, which pushes the button down.
+- scrollUntilVisible:
+    element:
+      id: profile-create-community
 - tapOn:
     id: profile-create-community
 - tapOn:
     id: create-community-name
-- inputText: Maestro Club ${output.startDate}
+- inputText: ${output.communityName}
 - hideKeyboard
 - tapOn:
     id: create-community-submit

@@ -1,8 +1,10 @@
-# Sign up → create and publish an Event → a second User RSVPs via its link → comment → Host Blast.
+# Sign up → create and publish an Event → a second User RSVPs via its Event Link → Comment → Host Blast.
 # Needs the seeded local stack (`pnpm seed`): the second User is the seeded grace@partiful-clone.test.
 appId: dev.partifulclone.app
 ---
-- runScript: scripts/unique-user.js
+- runScript: scripts/run-values.js
+# The Session lives in the Keychain, which clearState keeps.
+- clearKeychain
 - launchApp:
     clearState: true
 
@@ -36,13 +38,24 @@ appId: dev.partifulclone.app
 - tapOn:
     id: first-event-prompt-accept
 
-# Create and publish an Event.
+# Create and publish an Event. The cover and pickers fill the top of the editor, so scroll to each field.
+- scrollUntilVisible:
+    element:
+      id: event-title
 - tapOn:
     id: event-title
 - inputText: ${output.title}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: event-start-date
 - tapOn:
     id: event-start-date
 - inputText: ${output.startDate}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: event-start-time
 - tapOn:
     id: event-start-time
 - inputText: ${output.startTime}
@@ -55,10 +68,13 @@ appId: dev.partifulclone.app
 - assertVisible:
     id: event-page
 - assertVisible: ${output.title}
+- scrollUntilVisible:
+    element:
+      id: event-page-link
 - copyTextFrom:
     id: event-page-link
 
-# A second User opens the Event link and RSVPs Going.
+# A second User opens the Event Link and RSVPs Going.
 - runFlow: log-out.yaml
 - runFlow:
     file: log-in.yaml
@@ -66,6 +82,9 @@ appId: dev.partifulclone.app
       EMAIL: grace@partiful-clone.test
 - openLink: ${maestro.copiedText}
 - assertVisible: ${output.title}
+- scrollUntilVisible:
+    element:
+      id: rsvp-going
 - tapOn:
     id: rsvp-going
 
@@ -76,6 +95,11 @@ appId: dev.partifulclone.app
 - tapOn:
     id: comment-input
 - inputText: See you there
+# The Event page does not move above the keyboard.
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: comment-post
 - tapOn:
     id: comment-post
 - assertVisible: See you there
