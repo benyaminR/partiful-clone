@@ -73,6 +73,18 @@ _Avoid_: Skin, template
 An animated overlay played over an Event's page (Confetti, Snow, Hearts, Sparkles, Bubbles, Stars), or None, the default.
 _Avoid_: Animation (as a name)
 
+**Custom Field**:
+A line of text a Host adds to an Event, with an icon from the icon picker and an optional URL, shown on the Event page in the order the Host put it.
+_Avoid_: Attribute, tag, extra field
+
+**Quick Chip**:
+A button of the Event editor (+ Link, + Playlist, + Registry, + Dress code, + Food situation) that adds a preset Custom Field for the Host to fill in.
+_Avoid_: Shortcut, preset button, chip (unqualified)
+
+**Event Section**:
+A titled piece of extra text under an Event's description, added with + New section and reorderable.
+_Avoid_: Paragraph, text block
+
 **Hosting**:
 The Home tab listing the Events where the viewer is Host or Cohost, Drafts included.
 _Avoid_: My events, organizing

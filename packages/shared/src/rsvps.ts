@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { customFieldResponseSchema, eventSectionSchema } from './custom-fields.ts'
 import { eventSchema } from './events.ts'
 
 /** A Guest's relationship to an Event. */
@@ -41,6 +42,10 @@ export const eventPageSchema = eventSchema.extend({
   acceptsRsvps: z.boolean(),
   viewerGuestStatus: guestStatusSchema.nullable(),
   guestListPreview: guestListPreviewSchema,
+  /** In the order the Host put them. */
+  customFields: z.array(customFieldResponseSchema),
+  /** In the order the Host put them. */
+  sections: z.array(eventSectionSchema),
 })
 
 export type EventPage = z.infer<typeof eventPageSchema>

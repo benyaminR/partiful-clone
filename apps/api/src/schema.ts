@@ -1,7 +1,9 @@
 // The database schema (Drizzle). Tables are added by the tickets that need them;
 // run `pnpm db:generate` after a change to write the migration into ./drizzle.
-import { DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, NOTIFICATION_KINDS, type Effect, type Theme, type TitleFont } from '@partiful-clone/shared'
-import { date, doublePrecision, index, pgEnum, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+import {
+  DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, NOTIFICATION_KINDS, type CustomFieldIcon, type Effect, type Theme, type TitleFont,
+} from '@partiful-clone/shared'
+import { date, doublePrecision, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -83,3 +85,20 @@ export const notifications = pgTable('notifications', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   readAt: timestamp('read_at', { withTimezone: true }),
 }, (table) => [index('notifications_user_id_created_at_idx').on(table.userId, table.createdAt)])
+
+/** A Custom Field of an Event: text with an icon and an optional URL, shown at `position` among the Event's Custom Fields. */
+export const eventCustomFields = pgTable('event_custom_fields', {
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+  label: text('label').notNull(),
+  icon: text('icon').$type<CustomFieldIcon>().notNull(),
+  url: text('url'),
+}, (table) => [primaryKey({ columns: [table.eventId, table.position] })])
+
+/** An Event Section: a titled piece of extra text, shown at `position` among the Event's Event Sections. */
+export const eventSections = pgTable('event_sections', {
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+  title: text('title').notNull(),
+  body: text('body').notNull(),
+}, (table) => [primaryKey({ columns: [table.eventId, table.position] })])

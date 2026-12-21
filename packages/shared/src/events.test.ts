@@ -10,7 +10,7 @@ describe('createEventRequestSchema', () => {
 
   it('accepts a title, a start date/time and a timezone, with no end, location or description', () => {
     expect(createEventRequestSchema.parse(valid)).toEqual({
-      ...valid, startsAt: '2027-01-16T00:00:00.000Z', titleFont: 'Classic', theme: 'Midnight', effect: 'None',
+      ...valid, startsAt: '2027-01-16T00:00:00.000Z', titleFont: 'Classic', theme: 'Midnight', effect: 'None', customFields: [], sections: [],
     })
   })
 
@@ -93,7 +93,7 @@ describe('updateEventRequestSchema', () => {
 
   it('accepts the edited details, normalised like a new Event', () => {
     expect(updateEventRequestSchema.parse({ ...valid, locationText: ' ' })).toEqual({
-      ...valid, startsAt: '2027-01-16T01:00:00.000Z', titleFont: 'Classic', theme: 'Midnight', effect: 'None',
+      ...valid, startsAt: '2027-01-16T01:00:00.000Z', titleFont: 'Classic', theme: 'Midnight', effect: 'None', customFields: [], sections: [],
     })
   })
 

@@ -1,7 +1,8 @@
 import {
-  createEventRequestSchema, type CreateEventRequest, type Effect, type Event, type LocationCoordinates, type LocationSuggestion, type Theme, type TitleFont,
+  createEventRequestSchema, type CreateEventRequest, type Effect, type Event, type EventPage, type LocationCoordinates, type LocationSuggestion, type Theme, type TitleFont,
 } from '@partiful-clone/shared'
 import type { InputReading } from '@/features/auth/auth-input'
+import type { CustomFieldInput, EventSectionInput } from './custom-fields-input'
 import { zonedTimeToUtc } from './zoned-time'
 
 /** What the Event editor's fields hold. Dates are `YYYY-MM-DD`, times `HH:MM`, both in `timezone`. */
@@ -21,6 +22,10 @@ export interface EventEditorInput {
   titleFont: TitleFont
   theme: Theme
   effect: Effect
+  /** In the order the Event page shows them. */
+  customFields: CustomFieldInput[]
+  /** In the order the Event page shows them. */
+  sections: EventSectionInput[]
 }
 
 /** The editor's fields checked against the API's contract: the request to send, or the first problem to show. */
@@ -39,9 +44,12 @@ export function readEventEditorInput(input: EventEditorInput): InputReading<Crea
     titleFont: input.titleFont,
     theme: input.theme,
     effect: input.effect,
+    customFields: input.customFields,
+    sections: input.sections,
   })
   if (!parsed.success) return { isValid: false, message: parsed.error.issues[0]?.message ?? 'Check your Event' }
-  return { isValid: true, request: withoutUndefined(parsed.data) }
+  const { customFields, ...details } = parsed.data
+  return { isValid: true, request: { ...withoutUndefined(details), customFields: customFields.map(withoutUndefined) } }
 }
 
 /** The editor's date and time fields as UTC instants, the way an Event holds them, or the first problem to show. */
@@ -68,7 +76,7 @@ export function readEventEditorTime(
 
 /** The editor's fields filled with an Event's details, so its Host can edit them. */
 export function toEventEditorInput(
-  event: Pick<Event, 'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'locationCoordinates' | 'description' | 'titleFont' | 'theme' | 'effect'>,
+  event: Pick<EventPage, 'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'locationCoordinates' | 'description' | 'titleFont' | 'theme' | 'effect' | 'customFields' | 'sections'>,
 ): EventEditorInput {
   const start = toWallClock(event.startsAt, event.timezone)
   const end = event.endsAt === null ? undefined : toWallClock(event.endsAt, event.timezone)
@@ -85,6 +93,8 @@ export function toEventEditorInput(
     titleFont: event.titleFont,
     theme: event.theme,
     effect: event.effect,
+    customFields: event.customFields.map(({ label, icon, url }) => ({ label, icon, url: url ?? '' })),
+    sections: event.sections.map(({ title, body }) => ({ title, body })),
   }
 }
 

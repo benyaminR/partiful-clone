@@ -16,6 +16,7 @@ import {
   type LocationCoordinates,
   type SessionUser,
 } from '@partiful-clone/shared'
+import { readCustomFieldsAndSections, replaceCustomFieldsAndSections } from './custom-fields.ts'
 import type { Database } from './database.ts'
 import { displayNameOf, readGuestListPreview, readGuestStatus, rsvp } from './guests.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
@@ -44,15 +45,8 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
       return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
     }
 
-    const { startsAt, endsAt, locationCoordinates, ...details } = parsed.data
-    const [created] = await db.insert(events).values({
-      ...details,
-      ...toLocationColumns(locationCoordinates),
-      hostId: user.id,
-      startsAt: new Date(startsAt),
-      endsAt: endsAt === undefined ? undefined : new Date(endsAt),
-    }).returning({ id: events.id })
-    return reply.code(201).send(await findEvent(db, created!.id, user))
+    const createdId = await insertEvent(db, user.id, parsed.data)
+    return reply.code(201).send(await findEvent(db, createdId, user))
   })
 
   app.post<{ Params: { id: string } }>('/events/:id/publish', async (request, reply) => {
@@ -82,19 +76,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
       return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
     }
 
-    const { title, startsAt, endsAt, timezone, locationText, locationCoordinates, description, titleFont, theme, effect } = parsed.data
-    await db.update(events).set({
-      title,
-      startsAt: new Date(startsAt),
-      endsAt: endsAt === undefined ? null : new Date(endsAt),
-      timezone,
-      locationText: locationText ?? null,
-      ...toLocationColumns(locationCoordinates),
-      description: description ?? null,
-      titleFont,
-      theme,
-      effect,
-    }).where(eq(events.id, event.id))
+    await updateEvent(db, event.id, parsed.data)
     return findEvent(db, event.id, user)
   })
 
@@ -179,16 +161,6 @@ function registerCancelAndDeleteRoutes(app: FastifyInstance, db: Database, objec
 
 /** Set an Event's Cover to a Poster or an uploaded image, and serve uploaded Covers. */
 function registerCoverRoutes(app: FastifyInstance, db: Database, objectStorage: ObjectStorage, requireSignedInUser: RequireSignedInUser): void {
-  /** The Event `id` if `user` hosts it, or `undefined` after answering 404. */
-  async function requireHostedEvent(id: string, user: SessionUser, reply: FastifyReply): Promise<Event | undefined> {
-    const event = await findVisibleEvent(db, id, user)
-    if (event === undefined || event.host.id !== user.id) {
-      await reply.code(404).send(EVENT_NOT_FOUND)
-      return undefined
-    }
-    return event
-  }
-
   /** Makes `cover` the Event's Cover, deleting the image of an earlier uploaded Cover. */
   async function replaceCover(eventId: string, cover: { coverPosterId: string | null, coverUploadKey: string | null }, viewer: SessionUser): Promise<Event | undefined> {
     const [previous] = await db.select({ coverUploadKey: events.coverUploadKey }).from(events).where(eq(events.id, eventId))
@@ -200,7 +172,7 @@ function registerCoverRoutes(app: FastifyInstance, db: Database, objectStorage: 
   app.put<{ Params: { id: string } }>('/events/:id/cover', async (request, reply) => {
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
-    const event = await requireHostedEvent(request.params.id, user, reply)
+    const event = await requireHostedEvent(db, request.params.id, user, reply)
     if (event === undefined) return reply
 
     const parsed = pickPosterRequestSchema.safeParse(request.body)
@@ -213,7 +185,7 @@ function registerCoverRoutes(app: FastifyInstance, db: Database, objectStorage: 
   app.put<{ Params: { id: string } }>('/events/:id/cover/upload', async (request, reply) => {
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
-    const event = await requireHostedEvent(request.params.id, user, reply)
+    const event = await requireHostedEvent(db, request.params.id, user, reply)
     if (event === undefined) return reply
 
     const contentType = request.headers['content-type']?.split(';')[0]?.trim() ?? ''
@@ -274,6 +246,43 @@ function registerHomeRoutes(app: FastifyInstance, db: Database, requireSignedInU
   })
 }
 
+type EventRequest = z.output<typeof createEventRequestSchema>
+
+/** Creates a Draft Event hosted by `hostId` with its custom fields and sections, and returns its id. */
+async function insertEvent(db: Database, hostId: string, { startsAt, endsAt, locationCoordinates, customFields, sections, ...details }: EventRequest): Promise<string> {
+  return db.transaction(async (tx) => {
+    const [created] = await tx.insert(events).values({
+      ...details,
+      ...toLocationColumns(locationCoordinates),
+      hostId,
+      startsAt: new Date(startsAt),
+      endsAt: endsAt === undefined ? undefined : new Date(endsAt),
+    }).returning({ id: events.id })
+    await replaceCustomFieldsAndSections(tx, created!.id, { customFields, sections })
+    return created!.id
+  })
+}
+
+/** Replaces the Event's details, custom fields and sections with `request`'s. */
+async function updateEvent(db: Database, eventId: string, request: EventRequest): Promise<void> {
+  const { title, startsAt, endsAt, timezone, locationText, locationCoordinates, description, titleFont, theme, effect, customFields, sections } = request
+  await db.transaction(async (tx) => {
+    await tx.update(events).set({
+      title,
+      startsAt: new Date(startsAt),
+      endsAt: endsAt === undefined ? null : new Date(endsAt),
+      timezone,
+      locationText: locationText ?? null,
+      ...toLocationColumns(locationCoordinates),
+      description: description ?? null,
+      titleFont,
+      theme,
+      effect,
+    }).where(eq(events.id, eventId))
+    await replaceCustomFieldsAndSections(tx, eventId, { customFields, sections })
+  })
+}
+
 /** How long an Event with no end is taken to last before it is Past. */
 const DEFAULT_EVENT_HOURS = 6
 
@@ -307,6 +316,7 @@ async function toEventPage(db: Database, event: Event, viewer: SessionUser): Pro
     acceptsRsvps: acceptsRsvps(event, new Date()),
     viewerGuestStatus: await readGuestStatus(db, event.id, viewer.id),
     guestListPreview: await readGuestListPreview(db, event.id),
+    ...await readCustomFieldsAndSections(db, event.id),
   }
 }
 
@@ -322,6 +332,16 @@ async function findVisibleEvent(db: Database, id: string, viewer: SessionUser): 
   if (!UUID.test(id)) return undefined
   const event = await findEvent(db, id, viewer)
   if (event === undefined || (event.status === 'Draft' && event.viewerRole === null)) return undefined
+  return event
+}
+
+/** The Event `id` if `user` hosts it, or `undefined` after answering 404. */
+async function requireHostedEvent(db: Database, id: string, user: SessionUser, reply: FastifyReply): Promise<Event | undefined> {
+  const event = await findVisibleEvent(db, id, user)
+  if (event === undefined || event.host.id !== user.id) {
+    await reply.code(404).send(EVENT_NOT_FOUND)
+    return undefined
+  }
   return event
 }
 
