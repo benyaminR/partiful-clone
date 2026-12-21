@@ -58,7 +58,7 @@ describe('eventPageSchema', () => {
     isDateTbd: false,
     link: 'partiful-clone://e/6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
     acceptsRsvps: true,
-    rsvpOptions: { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null },
+    rsvpOptions: { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null, allowsGuestsToInviteMutuals: false },
     viewerGuestStatus: 'Going',
     viewerPlusOnes: 1,
     spotsLeft: 8,
@@ -76,6 +76,7 @@ describe('eventPageSchema', () => {
     viewerTicketCount: 0,
     viewerHasMuted: false,
     datePoll: null,
+    canViewerInviteMutuals: false,
   }
 
   it('accepts an Event with its link, the viewer\'s Guest Status and a Guest List Preview', () => {
@@ -109,8 +110,13 @@ describe('eventPageSchema', () => {
   })
 
   it('accepts RSVP Options with an RSVP Deadline', () => {
-    const rsvpOptions = { isMaybeEnabled: false, rsvpButtonStyle: 'Hearts', rsvpDeadline: '2027-01-15T12:00:00.000Z' }
+    const rsvpOptions = { isMaybeEnabled: false, rsvpButtonStyle: 'Hearts', rsvpDeadline: '2027-01-15T12:00:00.000Z', allowsGuestsToInviteMutuals: false }
     expect(eventPageSchema.parse({ ...page, rsvpOptions }).rsvpOptions).toEqual(rsvpOptions)
+  })
+
+  it('accepts an Event that allows its Guests to invite Mutuals, and a viewer who may invite them', () => {
+    const rsvpOptions = { ...page.rsvpOptions, allowsGuestsToInviteMutuals: true }
+    expect(eventPageSchema.parse({ ...page, rsvpOptions, canViewerInviteMutuals: true })).toMatchObject({ rsvpOptions, canViewerInviteMutuals: true })
   })
 
   it('accepts a ticketed Event with its Ticket Tiers and the Tickets the viewer holds', () => {
@@ -137,7 +143,12 @@ describe('RSVP_BUTTON_STYLES', () => {
 describe('rsvpOptionsRequestSchema', () => {
   it('accepts RSVP Options with an RSVP Deadline, normalised to UTC', () => {
     expect(rsvpOptionsRequestSchema.parse({ isMaybeEnabled: false, rsvpButtonStyle: 'Emojis', rsvpDeadline: '2027-01-15T07:00:00-05:00' }))
-      .toEqual({ isMaybeEnabled: false, rsvpButtonStyle: 'Emojis', rsvpDeadline: '2027-01-15T12:00:00.000Z' })
+      .toEqual({ isMaybeEnabled: false, rsvpButtonStyle: 'Emojis', rsvpDeadline: '2027-01-15T12:00:00.000Z', allowsGuestsToInviteMutuals: false })
+  })
+
+  it('accepts allowing Guests to invite Mutuals, off when left out', () => {
+    expect(rsvpOptionsRequestSchema.parse({ isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null, allowsGuestsToInviteMutuals: true }).allowsGuestsToInviteMutuals).toBe(true)
+    expect(rsvpOptionsRequestSchema.parse({ isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null }).allowsGuestsToInviteMutuals).toBe(false)
   })
 
   it('accepts no RSVP Deadline', () => {

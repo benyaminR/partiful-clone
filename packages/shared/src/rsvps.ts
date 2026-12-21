@@ -37,12 +37,17 @@ export type RsvpButtonStyle = z.infer<typeof rsvpButtonStyleSchema>
 /** A new Event's RSVP Button Style. */
 export const DEFAULT_RSVP_BUTTON_STYLE: RsvpButtonStyle = 'Classic'
 
-/** An Event's RSVP Options: whether Guests are offered Maybe, the RSVP Button Style and the RSVP Deadline, if any. */
+/**
+ * An Event's RSVP Options: whether Guests are offered Maybe, the RSVP Button Style, the RSVP Deadline, if any,
+ * and Allow Guests To Invite Mutuals.
+ */
 export const rsvpOptionsSchema = z.object({
   isMaybeEnabled: z.boolean(),
   rsvpButtonStyle: rsvpButtonStyleSchema,
   /** RSVPs close once it passes; `null` when the Event accepts RSVPs until it is Past. */
   rsvpDeadline: z.iso.datetime().nullable(),
+  /** Allow Guests To Invite Mutuals: Going and Maybe Guests may invite their Mutuals too, not only Hosts and Cohosts. */
+  allowsGuestsToInviteMutuals: z.boolean(),
 })
 
 export type RsvpOptions = z.infer<typeof rsvpOptionsSchema>
@@ -52,6 +57,8 @@ export const rsvpOptionsRequestSchema = z.object({
   isMaybeEnabled: z.boolean(),
   rsvpButtonStyle: rsvpButtonStyleSchema,
   rsvpDeadline: instantSchema.nullable(),
+  /** Off when left out. */
+  allowsGuestsToInviteMutuals: z.boolean().default(false),
 })
 
 export type RsvpOptionsRequest = z.input<typeof rsvpOptionsRequestSchema>
@@ -133,6 +140,8 @@ export const eventPageSchema = eventSchema.extend({
   viewerHasMuted: z.boolean(),
   /** `null` when the Host set a fixed date instead of polling the Guests. */
   datePoll: datePollSchema.nullable(),
+  /** Whether the viewer may invite their Mutuals: a Host or Cohost always, a Going or Maybe Guest while the Event allows Guests to invite Mutuals. */
+  canViewerInviteMutuals: z.boolean(),
 })
 
 export type EventPage = z.infer<typeof eventPageSchema>

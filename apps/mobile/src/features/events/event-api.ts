@@ -7,6 +7,7 @@ import {
   guestListSchema,
   homeEventsResponseSchema,
   manageHostsSchema,
+  mutualsSchema,
   paidGuestsSchema,
   questionnaireResponsesSchema,
   type AddCohostRequest,
@@ -22,7 +23,9 @@ import {
   type Event,
   type EventPage,
   type GuestList,
+  type InviteMutualsRequest,
   type ManageHosts,
+  type Mutual,
   type MuteRequest,
   type PaidFlagRequest,
   type PaidGuest,
@@ -193,6 +196,16 @@ export const setCohostLink = (apiUrl: string, eventId: string, isEnabled: boolea
     method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ isEnabled } satisfies CohostLinkRequest),
   })
 
+/** The Invite Picker: the viewer's Mutuals who are not yet Guests of the Event. */
+export const fetchInvitePicker = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ mutuals: Mutual[] }>> =>
+  requestMutuals(fetcher, `${apiUrl}/events/${eventId}/mutuals`, { method: 'GET' })
+
+/** Makes the viewer's Mutuals Invited Guests of the Event, and gives the Mutuals left to invite. */
+export const inviteMutuals = (apiUrl: string, eventId: string, userIds: string[], fetcher: typeof fetch): Promise<EventApiResult<{ mutuals: Mutual[] }>> =>
+  requestMutuals(fetcher, `${apiUrl}/events/${eventId}/invites`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userIds } satisfies InviteMutualsRequest),
+  })
+
 /** Opens the Cohost Link with `token`, making the signed-in User a Cohost, and gives the Event. */
 export const openCohostLink = (apiUrl: string, token: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
   requestEvent(fetcher, `${apiUrl}/cohost-links/${encodeURIComponent(token)}/open`, { method: 'POST' })
@@ -297,6 +310,13 @@ async function requestManageHosts(fetcher: typeof fetch, url: string, init: Requ
   if (!result.isOk) return result
   const parsed = manageHostsSchema.safeParse(result.json)
   return parsed.success ? { isOk: true, manageHosts: parsed.data } : { isOk: false, message: UNEXPECTED }
+}
+
+async function requestMutuals(fetcher: typeof fetch, url: string, init: RequestInit): Promise<EventApiResult<{ mutuals: Mutual[] }>> {
+  const result = await requestJson(fetcher, url, init)
+  if (!result.isOk) return result
+  const parsed = mutualsSchema.safeParse(result.json)
+  return parsed.success ? { isOk: true, mutuals: parsed.data.mutuals } : { isOk: false, message: UNEXPECTED }
 }
 
 async function requestAutoReminders(fetcher: typeof fetch, url: string, init: RequestInit): Promise<EventApiResult<{ autoReminders: AutoReminders }>> {

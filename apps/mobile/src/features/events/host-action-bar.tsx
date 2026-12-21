@@ -7,7 +7,6 @@ import { useSession } from '@/features/auth/session-provider'
 import { API_URL } from '@/features/health/api-url'
 import { calendarFileUrl, deviceCalendarEvent, hasCalendarFile } from './add-to-calendar'
 import { cancelEvent, cloneEvent, deleteEvent, setMute } from './event-api'
-import { shareEvent } from './event-share-buttons'
 import { eventStyles } from './event-styles'
 import { hostActionBarEntries, pendingBadgeCount, type HostActionBarEntry } from './host-action-bar-entries'
 import { moreMenuEntries, type MoreMenuEntry } from './more-menu-entries'
@@ -28,7 +27,7 @@ export function HostActionBar({ event, onCancel, onChange }: { event: EventPage,
     Edit: () => router.push(`/e/${event.id}/edit`),
     Blast: () => router.push(`/e/${event.id}/blast`),
     Pending: () => router.push(`/e/${event.id}/approval-queue`),
-    Invite: () => shareEvent(event),
+    Invite: () => router.push(`/e/${event.id}/invite`),
     More: () => setIsMoreMenuOpen(true),
   }
 

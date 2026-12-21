@@ -46,6 +46,7 @@ import {
   readGuestListPreview, rsvp, type RsvpOutcome,
 } from './guests.ts'
 import { coverStorageKey, IMAGE_CONTENT_TYPES } from './images.ts'
+import { canInviteMutuals } from './mutuals.ts'
 import { hasMuted, notify, setMute } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
 import { photoStorageKey } from './photo-album.ts'
@@ -892,7 +893,7 @@ async function updateEvent(db: Database, eventId: string, editorId: string, requ
 export const DEFAULT_EVENT_HOURS = 6
 
 /** Whether `event` is Past at `now`: its end (or start + 6h if it has none) has passed. */
-function isPast(event: Event, now: Date): boolean {
+export function isPast(event: Pick<Event, 'startsAt' | 'endsAt'>, now: Date): boolean {
   const end = event.endsAt === null
     ? new Date(new Date(event.startsAt).getTime() + DEFAULT_EVENT_HOURS * 60 * 60 * 1000)
     : new Date(event.endsAt)
@@ -947,6 +948,7 @@ async function toEventPage(db: Database, event: Event, viewer: SessionUser, now:
     viewerTicketCount: await countTicketsOf(db, event.id, viewer.id),
     viewerHasMuted: await hasMuted(db, event.id, viewer.id),
     datePoll: await readDatePoll(db, event.id, viewer.id),
+    canViewerInviteMutuals: canInviteMutuals(event, guest?.status ?? null, rsvpSettings.rsvpOptions.allowsGuestsToInviteMutuals),
   }
 }
 

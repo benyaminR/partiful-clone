@@ -104,7 +104,7 @@ describe('POST /events/:id/clone', () => {
     await app.inject({ method: 'PUT', url: `/events/${event.id}/cover`, headers: host.headers, payload: { posterId: 'birthday-balloons' } })
     await app.inject({
       method: 'PUT', url: `/events/${event.id}/rsvp-options`, headers: host.headers,
-      payload: { isMaybeEnabled: false, rsvpButtonStyle: 'Hearts', rsvpDeadline: '2027-01-14T12:00:00Z' },
+      payload: { isMaybeEnabled: false, rsvpButtonStyle: 'Hearts', rsvpDeadline: '2027-01-14T12:00:00Z', allowsGuestsToInviteMutuals: true },
     })
     await app.inject({
       method: 'PUT', url: `/events/${event.id}/display-and-privacy`, headers: host.headers,
@@ -132,7 +132,7 @@ describe('POST /events/:id/clone', () => {
     const page = await viewEventPage(host.headers, clone.id)
     expect(page).toMatchObject({
       cover: { kind: 'Poster', posterId: 'birthday-balloons' },
-      rsvpOptions: { isMaybeEnabled: false, rsvpButtonStyle: 'Hearts', rsvpDeadline: '2027-01-14T12:00:00.000Z' },
+      rsvpOptions: { isMaybeEnabled: false, rsvpButtonStyle: 'Hearts', rsvpDeadline: '2027-01-14T12:00:00.000Z', allowsGuestsToInviteMutuals: true },
       visibility: 'Public',
       guestListDisplay: 'Going only',
       isAddressHiddenUntilGoing: true,

@@ -110,7 +110,7 @@ export function EventPageScreen() {
           <PublishButton isPublishing={isPublishing} onPress={publish} />
         )}
         <ActivityFeedSection key={activityFeedKey(event)} eventId={event.id} />
-        {event.viewerRole === null && moreMenuEntries(event).length > 0 && <GuestMoreButton event={event} onChange={setEvent} />}
+        {event.viewerRole === null && <GuestActions event={event} onChange={setEvent} />}
         <EventLinkBox event={event} />
       </ScrollView>
       <EffectOverlay effect={event.effect} />
@@ -140,7 +140,21 @@ function EventLinkBox({ event }: { event: EventPage }) {
   )
 }
 
-/** For a viewer without the Host Action Bar: the More button that opens their More menu (Add to calendar, Mute Event), unless it has no entries. */
+/** For a viewer without the Host Action Bar: Invite Mutuals, when they may invite Mutuals to the Published Event, and the More button, unless their More menu has no entries. */
+function GuestActions({ event, onChange }: { event: EventPage, onChange: (event: EventPage) => void }) {
+  return (
+    <>
+      {event.canViewerInviteMutuals && event.status === 'Published' && (
+        <Pressable testID="event-page-invite-mutuals" accessibilityRole="button" style={eventStyles.secondaryButton} onPress={() => router.push(`/e/${event.id}/invite`)}>
+          <Text style={eventStyles.secondaryButtonText}>Invite Mutuals</Text>
+        </Pressable>
+      )}
+      {moreMenuEntries(event).length > 0 && <GuestMoreButton event={event} onChange={onChange} />}
+    </>
+  )
+}
+
+/** For a viewer without the Host Action Bar: the More button that opens their More menu (Add to calendar, Mute Event). */
 function GuestMoreButton({ event, onChange }: { event: EventPage, onChange: (event: EventPage) => void }) {
   const [isOpen, setIsOpen] = useState(false)
   return (

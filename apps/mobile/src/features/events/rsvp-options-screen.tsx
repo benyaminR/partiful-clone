@@ -10,7 +10,7 @@ import { rsvpButtonLook } from './rsvp-bar'
 import { readRsvpOptionsInput, toRsvpOptionsInput, type RsvpOptionsInput } from './rsvp-options-input'
 import { useEvent } from './use-event'
 
-/** RSVP Options in the Event Settings menu: offer Maybe or not, pick the RSVP Button Style and set the RSVP Deadline. */
+/** RSVP Options in the Event Settings menu: offer Maybe or not, allow Guests to invite Mutuals, pick the RSVP Button Style and set the RSVP Deadline. */
 export function RsvpOptionsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { event, message } = useEvent(id)
@@ -69,6 +69,14 @@ function RsvpOptionsForm({ event }: { event: EventPage }) {
       <View style={eventStyles.cardRow}>
         <Text style={[eventStyles.detail, eventStyles.rowItem]}>Offer Maybe</Text>
         <Switch testID="rsvp-options-maybe" value={input.isMaybeEnabled} onValueChange={(isMaybeEnabled) => change({ isMaybeEnabled })} />
+      </View>
+
+      <View style={eventStyles.cardRow}>
+        <Text style={[eventStyles.detail, eventStyles.rowItem]}>Allow Guests to invite Mutuals</Text>
+        <Switch
+          testID="rsvp-options-guests-invite-mutuals" value={input.allowsGuestsToInviteMutuals}
+          onValueChange={(allowsGuestsToInviteMutuals) => change({ allowsGuestsToInviteMutuals })}
+        />
       </View>
 
       <Text style={eventStyles.label}>RSVP Button Style</Text>

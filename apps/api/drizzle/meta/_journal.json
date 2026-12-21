@@ -183,6 +183,13 @@
       "when": 1797849613165,
       "tag": "0025_calendar_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797849967971,
+      "tag": "0026_allow_guests_to_invite_mutuals",
+      "breakpoints": true
     }
   ]
 }

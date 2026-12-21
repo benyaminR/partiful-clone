@@ -303,3 +303,11 @@ export {
   type DatePollVotesRequest,
   type DatePollWinnerRequest,
 } from './date-poll.ts'
+export {
+  inviteMutualsRequestSchema,
+  mutualSchema,
+  mutualsSchema,
+  type InviteMutualsRequest,
+  type Mutual,
+  type Mutuals,
+} from './mutuals.ts'
