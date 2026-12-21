@@ -1,7 +1,7 @@
 // The database schema (Drizzle). Tables are added by the tickets that need them;
 // run `pnpm db:generate` after a change to write the migration into ./drizzle.
 import { DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, type Effect, type Theme, type TitleFont } from '@partiful-clone/shared'
-import { date, index, pgEnum, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+import { date, doublePrecision, index, pgEnum, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -39,6 +39,9 @@ export const events = pgTable('events', {
   endsAt: timestamp('ends_at', { withTimezone: true }),
   timezone: text('timezone').notNull(),
   locationText: text('location_text'),
+  /** Set only when the Host picked a Location Suggestion; a free-text location has no coordinates. */
+  locationLatitude: doublePrecision('location_latitude'),
+  locationLongitude: doublePrecision('location_longitude'),
   description: text('description'),
   /** The Poster from the bundled library that is the Event's Cover, if the Host picked one. */
   coverPosterId: text('cover_poster_id'),

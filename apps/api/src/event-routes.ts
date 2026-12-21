@@ -13,6 +13,7 @@ import {
   type Event,
   type EventPage,
   type GuestStatus,
+  type LocationCoordinates,
   type SessionUser,
 } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
@@ -42,9 +43,10 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
       return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
     }
 
-    const { startsAt, endsAt, ...details } = parsed.data
+    const { startsAt, endsAt, locationCoordinates, ...details } = parsed.data
     const [created] = await db.insert(events).values({
       ...details,
+      ...toLocationColumns(locationCoordinates),
       hostId: user.id,
       startsAt: new Date(startsAt),
       endsAt: endsAt === undefined ? undefined : new Date(endsAt),
@@ -79,13 +81,14 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
       return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
     }
 
-    const { title, startsAt, endsAt, timezone, locationText, description, titleFont, theme, effect } = parsed.data
+    const { title, startsAt, endsAt, timezone, locationText, locationCoordinates, description, titleFont, theme, effect } = parsed.data
     await db.update(events).set({
       title,
       startsAt: new Date(startsAt),
       endsAt: endsAt === undefined ? null : new Date(endsAt),
       timezone,
       locationText: locationText ?? null,
+      ...toLocationColumns(locationCoordinates),
       description: description ?? null,
       titleFont,
       theme,
@@ -272,6 +275,9 @@ function toEvent({ event, hostEmail }: { event: typeof events.$inferSelect, host
     endsAt: event.endsAt?.toISOString() ?? null,
     timezone: event.timezone,
     locationText: event.locationText,
+    locationCoordinates: event.locationLatitude === null || event.locationLongitude === null
+      ? null
+      : { latitude: event.locationLatitude, longitude: event.locationLongitude },
     description: event.description,
     titleFont: event.titleFont,
     theme: event.theme,
@@ -281,6 +287,12 @@ function toEvent({ event, hostEmail }: { event: typeof events.$inferSelect, host
     cover: toCover(event),
   }
 }
+
+/** The coordinates of a picked Location Suggestion as the `events` columns hold them; none for a free-text location. */
+const toLocationColumns = (coordinates: LocationCoordinates | undefined) => ({
+  locationLatitude: coordinates?.latitude ?? null,
+  locationLongitude: coordinates?.longitude ?? null,
+})
 
 function toCover({ coverPosterId, coverUploadKey }: typeof events.$inferSelect): Cover | null {
   if (coverUploadKey !== null) return { kind: 'Upload', url: `/covers/${coverUploadKey}` }

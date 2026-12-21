@@ -60,6 +60,17 @@ export {
   type UpdateEventRequest,
 } from './events.ts'
 export {
+  LOCATION_SEARCH_MIN_LENGTH,
+  locationCoordinatesSchema,
+  locationSuggestionSchema,
+  locationSuggestionsQuerySchema,
+  locationSuggestionsResponseSchema,
+  type LocationCoordinates,
+  type LocationSuggestion,
+  type LocationSuggestionsQuery,
+  type LocationSuggestionsResponse,
+} from './locations.ts'
+export {
   MAX_NAME_LENGTH,
   birthdayMonthDaySchema,
   ownProfileSchema,

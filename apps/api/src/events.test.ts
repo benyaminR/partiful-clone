@@ -61,6 +61,7 @@ describe('POST /events', () => {
       endsAt: '2027-01-16T04:30:00.000Z',
       timezone: 'America/New_York',
       locationText: 'Ada\'s place, Brooklyn',
+      locationCoordinates: null,
       description: 'Bring snacks',
       titleFont: 'Classic',
       theme: 'Midnight',

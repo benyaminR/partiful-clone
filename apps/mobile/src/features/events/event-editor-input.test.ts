@@ -1,4 +1,4 @@
-import { readEventEditorInput, readEventEditorTime, toEventEditorInput, type EventEditorInput } from './event-editor-input'
+import { pickLocationSuggestion, readEventEditorInput, readEventEditorTime, toEventEditorInput, typeLocation, type EventEditorInput } from './event-editor-input'
 
 const filled: EventEditorInput = {
   title: 'Ada\'s birthday',
@@ -8,6 +8,7 @@ const filled: EventEditorInput = {
   endTime: '',
   timezone: 'America/New_York',
   locationText: 'Ada\'s place, Brooklyn',
+  locationCoordinates: null,
   description: 'Bring snacks',
   titleFont: 'Classic',
   theme: 'Midnight',
@@ -83,6 +84,7 @@ describe('toEventEditorInput', () => {
     endsAt: '2027-01-16T04:30:00.000Z',
     timezone: 'America/New_York',
     locationText: 'Ada\'s place, Brooklyn',
+    locationCoordinates: null,
     description: 'Bring snacks',
     titleFont: 'Fancy',
     theme: 'Sunset',
@@ -98,6 +100,7 @@ describe('toEventEditorInput', () => {
       endTime: '23:30',
       timezone: 'America/New_York',
       locationText: 'Ada\'s place, Brooklyn',
+      locationCoordinates: null,
       description: 'Bring snacks',
       titleFont: 'Fancy',
       theme: 'Sunset',
@@ -115,8 +118,17 @@ describe('toEventEditorInput', () => {
   })
 
   it('gives back the same request when saved unchanged', () => {
+    const { locationCoordinates: _, ...request } = event
     const reading = readEventEditorInput(toEventEditorInput(event))
-    expect(reading).toEqual({ isValid: true, request: event })
+    expect(reading).toEqual({ isValid: true, request })
+  })
+
+  it('keeps the coordinates of the Event\'s picked location, and sends them back unchanged', () => {
+    const located = { ...event, locationText: 'Prospect Park, Brooklyn', locationCoordinates: { latitude: 40.6602, longitude: -73.969 } }
+    const input = toEventEditorInput(located)
+    expect(input.locationCoordinates).toEqual({ latitude: 40.6602, longitude: -73.969 })
+    const reading = readEventEditorInput(input)
+    expect(reading.isValid && reading.request.locationCoordinates).toEqual({ latitude: 40.6602, longitude: -73.969 })
   })
 })
 
@@ -135,5 +147,28 @@ describe('readEventEditorTime', () => {
 
   it('says what to fix when the start date is not filled in yet', () => {
     expect(readEventEditorTime({ ...filled, startDate: '' })).toEqual({ isValid: false, message: 'Enter the start date as YYYY-MM-DD' })
+  })
+})
+
+describe('location', () => {
+  const prospectPark = { label: 'Prospect Park, Brooklyn, New York, United States', latitude: 40.6602, longitude: -73.969 }
+
+  it('sends the label and coordinates of a picked Location Suggestion', () => {
+    const reading = readEventEditorInput(pickLocationSuggestion(filled, prospectPark))
+    expect(reading.isValid && reading.request).toMatchObject({
+      locationText: 'Prospect Park, Brooklyn, New York, United States',
+      locationCoordinates: { latitude: 40.6602, longitude: -73.969 },
+    })
+  })
+
+  it('sends a free-text location without coordinates', () => {
+    const reading = readEventEditorInput(typeLocation(filled, 'The big oak tree'))
+    expect(reading.isValid && reading.request.locationText).toBe('The big oak tree')
+    expect(reading.isValid && 'locationCoordinates' in reading.request).toBe(false)
+  })
+
+  it('drops the picked coordinates once the Host types over the location', () => {
+    const typedOver = typeLocation(pickLocationSuggestion(filled, prospectPark), 'Prospect Park, by the lake')
+    expect(typedOver).toMatchObject({ locationText: 'Prospect Park, by the lake', locationCoordinates: null })
   })
 })
