@@ -9,7 +9,15 @@ describe('GUEST_STATUSES', () => {
 
 describe('rsvpRequestSchema', () => {
   it.each(['Going', 'Maybe', 'Can\'t Go'])('accepts an RSVP of %s', (guestStatus) => {
-    expect(rsvpRequestSchema.parse({ guestStatus })).toEqual({ guestStatus })
+    expect(rsvpRequestSchema.parse({ guestStatus })).toEqual({ guestStatus, plusOnes: 0 })
+  })
+
+  it('accepts the Plus Ones the Guest brings', () => {
+    expect(rsvpRequestSchema.parse({ guestStatus: 'Going', plusOnes: 2 })).toEqual({ guestStatus: 'Going', plusOnes: 2 })
+  })
+
+  it.each([-1, 1.5])('rejects %j Plus Ones', (plusOnes) => {
+    expect(rsvpRequestSchema.safeParse({ guestStatus: 'Going', plusOnes }).error?.issues[0]?.message).toBe('Plus Ones must be 0 or more')
   })
 
   it.each(['Invited', 'Pending', 'Declined', 'Waitlisted', 'going', ''])('rejects %j, which a Guest cannot choose', (guestStatus) => {
@@ -34,9 +42,14 @@ describe('eventPageSchema', () => {
     host: { id: '7f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'ada' },
     viewerRole: null,
     cover: null,
+    capacity: 10,
+    waitlistEnabled: true,
+    plusOneLimit: 1,
     link: 'partiful-clone://e/6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
     acceptsRsvps: true,
     viewerGuestStatus: 'Going',
+    viewerPlusOnes: 1,
+    spotsLeft: 8,
     guestListPreview: {
       counts: { Invited: 0, Going: 1, Maybe: 0, 'Can\'t Go': 0, Pending: 0, Declined: 0, Waitlisted: 0 },
       guests: [{ id: '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'grace' }],
@@ -49,6 +62,10 @@ describe('eventPageSchema', () => {
 
   it('accepts a viewer who is not a Guest', () => {
     expect(eventPageSchema.parse({ ...page, viewerGuestStatus: null }).viewerGuestStatus).toBeNull()
+  })
+
+  it('accepts an Event with Unlimited Capacity, which has no spot count', () => {
+    expect(eventPageSchema.parse({ ...page, capacity: null, spotsLeft: null }).spotsLeft).toBeNull()
   })
 
   it('rejects counts that miss a Guest Status', () => {

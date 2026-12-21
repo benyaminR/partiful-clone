@@ -65,12 +65,12 @@ export async function uploadCover(
 export const fetchEvent = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
   requestEventPage(fetcher, `${apiUrl}/events/${eventId}`, { method: 'GET' })
 
-/** RSVPs the signed-in User to the Event and gives the updated Event page. */
-export const rsvp = (apiUrl: string, eventId: string, guestStatus: RsvpRequest['guestStatus'], fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+/** RSVPs the signed-in User to the Event, with their Plus Ones, and gives the updated Event page. */
+export const rsvp = (apiUrl: string, eventId: string, request: RsvpRequest, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
   requestEventPage(fetcher, `${apiUrl}/events/${eventId}/rsvp`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ guestStatus } satisfies RsvpRequest),
+    body: JSON.stringify(request),
   })
 
 /** A Home tab the API lists: Next Up, Invites, Hosting or Past. */

@@ -21,6 +21,10 @@ export interface EventEditorInput {
   titleFont: TitleFont
   theme: Theme
   effect: Effect
+  /** Blank means Unlimited. */
+  capacity: string
+  waitlistEnabled: boolean
+  plusOneLimit: number
 }
 
 /** The editor's fields checked against the API's contract: the request to send, or the first problem to show. */
@@ -39,6 +43,9 @@ export function readEventEditorInput(input: EventEditorInput): InputReading<Crea
     titleFont: input.titleFont,
     theme: input.theme,
     effect: input.effect,
+    capacity: readCapacity(input.capacity),
+    waitlistEnabled: input.waitlistEnabled,
+    plusOneLimit: input.plusOneLimit,
   })
   if (!parsed.success) return { isValid: false, message: parsed.error.issues[0]?.message ?? 'Check your Event' }
   return { isValid: true, request: withoutUndefined(parsed.data) }
@@ -68,7 +75,11 @@ export function readEventEditorTime(
 
 /** The editor's fields filled with an Event's details, so its Host can edit them. */
 export function toEventEditorInput(
-  event: Pick<Event, 'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'locationCoordinates' | 'description' | 'titleFont' | 'theme' | 'effect'>,
+  event: Pick<
+    Event,
+    'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'locationCoordinates' | 'description' | 'titleFont' | 'theme' | 'effect'
+    | 'capacity' | 'waitlistEnabled' | 'plusOneLimit'
+  >,
 ): EventEditorInput {
   const start = toWallClock(event.startsAt, event.timezone)
   const end = event.endsAt === null ? undefined : toWallClock(event.endsAt, event.timezone)
@@ -85,6 +96,9 @@ export function toEventEditorInput(
     titleFont: event.titleFont,
     theme: event.theme,
     effect: event.effect,
+    capacity: event.capacity === null ? '' : String(event.capacity),
+    waitlistEnabled: event.waitlistEnabled,
+    plusOneLimit: event.plusOneLimit,
   }
 }
 
@@ -104,6 +118,9 @@ function toWallClock(instant: string, timezone: string): { date: string, time: s
   const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? ''
   return { date: `${part('year')}-${part('month')}-${part('day')}`, time: `${part('hour')}:${part('minute')}` }
 }
+
+/** The Capacity field as a number, or `null` (Unlimited) when blank. Text that is no number becomes `NaN`, which the contract rejects. */
+const readCapacity = (text: string): number | null => (text.trim() === '' ? null : Number(text.trim()))
 
 function readDate(text: string): { year: number, month: number, day: number } | undefined {
   const match = text.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/)

@@ -1,7 +1,7 @@
 // The database schema (Drizzle). Tables are added by the tickets that need them;
 // run `pnpm db:generate` after a change to write the migration into ./drizzle.
 import { DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, NOTIFICATION_KINDS, type Effect, type Theme, type TitleFont } from '@partiful-clone/shared'
-import { date, doublePrecision, index, pgEnum, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+import { boolean, date, doublePrecision, index, integer, pgEnum, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -50,6 +50,10 @@ export const events = pgTable('events', {
   titleFont: text('title_font').$type<TitleFont>().notNull().default(DEFAULT_TITLE_FONT),
   theme: text('theme').$type<Theme>().notNull().default(DEFAULT_THEME),
   effect: text('effect').$type<Effect>().notNull().default(DEFAULT_EFFECT),
+  /** Going spots, Plus Ones included; `null` for Unlimited. */
+  capacity: integer('capacity'),
+  waitlistEnabled: boolean('waitlist_enabled').notNull().default(false),
+  plusOneLimit: integer('plus_one_limit').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('events_host_id_idx').on(table.hostId)])
 
@@ -61,6 +65,8 @@ export const guests = pgTable('guests', {
   eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   status: guestStatus('status').notNull(),
+  plusOnes: integer('plus_ones').notNull().default(0),
+  /** When the Guest last moved to their Guest Status: the Waitlist is promoted in this order. */
   statusChangedAt: timestamp('status_changed_at', { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [

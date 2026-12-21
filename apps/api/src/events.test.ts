@@ -69,6 +69,9 @@ describe('POST /events', () => {
       host: { id: host.user.id, displayName: emailName },
       viewerRole: 'Host',
       cover: null,
+      capacity: null,
+      waitlistEnabled: false,
+      plusOneLimit: 0,
     })
   })
 

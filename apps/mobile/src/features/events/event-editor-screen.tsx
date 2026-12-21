@@ -3,7 +3,7 @@ import {
 } from '@partiful-clone/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState, type ReactNode } from 'react'
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
 import { savePickedCover, type PickedCover } from '@/features/covers/picked-cover'
 import { CoverImage } from '@/features/covers/cover-image'
@@ -15,6 +15,7 @@ import {
   pickLocationSuggestion, readEventEditorInput, readEventEditorTime, toEventEditorInput, typeLocation, type EventEditorInput,
 } from './event-editor-input'
 import { EventHeader } from './event-header'
+import { Stepper } from './stepper'
 import { eventStyles } from './event-styles'
 import { ThemeBackground } from './theme-background'
 import { pickRandomTheme, THEME_LOOKS } from './themes'
@@ -27,7 +28,7 @@ const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 const blankInput = (): EventEditorInput => ({
   title: '', startDate: '', startTime: '', endDate: '', endTime: '', timezone: deviceTimezone(), locationText: '', locationCoordinates: null, description: '',
-  titleFont: DEFAULT_TITLE_FONT, theme: DEFAULT_THEME, effect: DEFAULT_EFFECT,
+  titleFont: DEFAULT_TITLE_FONT, theme: DEFAULT_THEME, effect: DEFAULT_EFFECT, capacity: '', waitlistEnabled: false, plusOneLimit: 0,
 })
 
 /** A button under the editor's fields: it submits the checked request, and gives a message to show if that fails. */
@@ -147,7 +148,7 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
   const pick = (picked: Partial<Pick<EventEditorInput, 'titleFont' | 'theme' | 'effect'>>) => setInput((current) => ({ ...current, ...picked }))
   const previewTime = readEventEditorTime(input)
 
-  const field = (name: 'title' | 'startDate' | 'startTime' | 'endDate' | 'endTime' | 'description') => ({
+  const field = (name: 'title' | 'startDate' | 'startTime' | 'endDate' | 'endTime' | 'description' | 'capacity') => ({
     value: input[name],
     onChangeText: (text: string) => setInput((current) => ({ ...current, [name]: text })),
   })
@@ -252,6 +253,23 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
       <TextInput
         testID="event-description" style={[eventStyles.input, eventStyles.multiline]} placeholder="Tell your Guests what to expect"
         multiline {...field('description')}
+      />
+
+      <Text style={eventStyles.label}>Capacity</Text>
+      <TextInput
+        testID="event-capacity" style={eventStyles.input} placeholder="Unlimited" keyboardType="number-pad" {...field('capacity')}
+      />
+      <Text style={eventStyles.hint}>Going spots, Plus Ones included. Leave blank for Unlimited.</Text>
+      <View style={[eventStyles.row, eventStyles.stepper]}>
+        <Text style={[eventStyles.detail, eventStyles.rowItem]}>Waitlist when full</Text>
+        <Switch
+          testID="event-waitlist" accessibilityLabel="Waitlist when full" value={input.waitlistEnabled}
+          onValueChange={(waitlistEnabled) => setInput((current) => ({ ...current, waitlistEnabled }))}
+        />
+      </View>
+      <Stepper
+        testID="event-plus-one-limit" label="Plus Ones per Guest" count={input.plusOneLimit} canDecrease={input.plusOneLimit > 0} canIncrease
+        onStep={(step) => setInput((current) => ({ ...current, plusOneLimit: Math.max(0, current.plusOneLimit + step) }))}
       />
 
       {message !== undefined && <Text testID="event-editor-error" style={eventStyles.error}>{message}</Text>}

@@ -151,8 +151,15 @@ A Guest Status for Users whose Pending request a Host rejected. Distinct from Ca
 **Waitlisted**:
 A Guest Status for Users who RSVP'd Going while the Event was at Capacity; the first Waitlisted Guest is promoted to Going when a spot opens.
 
+**Waitlist**:
+An Event's queue of Waitlisted Guests, earliest first, and the Host's toggle that turns it on. With it off, a Going RSVP beyond Capacity is turned away ("Event is full").
+_Avoid_: Queue, backlog
+
+**Waitlist promotion**:
+Moving the earliest Waitlisted Guest who fits the free Going spots, Plus Ones included, to Going, with a Notification. Happens whenever spots free up: a Going Guest drops out or brings fewer Plus Ones, or the Host raises the Capacity.
+
 **Plus One**:
-An unnamed extra person a Guest brings; counts toward Capacity.
+An unnamed extra person a Guest brings; counts toward Capacity. Each Event has a Plus One limit (0 turns Plus Ones off).
 _Avoid_: Guest of guest, +1 guest
 
 **Interested**:

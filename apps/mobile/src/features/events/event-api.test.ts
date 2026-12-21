@@ -16,6 +16,9 @@ const event = {
   host: { id: '7f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'ada' },
   viewerRole: 'Host',
   cover: null,
+  capacity: null,
+  waitlistEnabled: false,
+  plusOneLimit: 2,
 }
 
 const eventPage = {
@@ -24,6 +27,8 @@ const eventPage = {
   link: `partiful-clone://e/${event.id}`,
   acceptsRsvps: true,
   viewerGuestStatus: null,
+  viewerPlusOnes: 0,
+  spotsLeft: null,
   guestListPreview: {
     counts: { Invited: 0, Going: 1, Maybe: 0, 'Can\'t Go': 0, Pending: 0, Declined: 0, Waitlisted: 0 },
     guests: [{ id: '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'grace' }],
@@ -161,17 +166,24 @@ describe('deleteEvent', () => {
 })
 
 describe('rsvp', () => {
-  it('posts the chosen Guest Status and gives the updated Event page', async () => {
-    const api = respondWith(200, { ...eventPage, viewerGuestStatus: 'Going' })
+  it('posts the chosen Guest Status and Plus Ones and gives the updated Event page', async () => {
+    const api = respondWith(200, { ...eventPage, viewerGuestStatus: 'Going', viewerPlusOnes: 2 })
 
-    await expect(rsvp('http://api', event.id, 'Going', api.fetcher)).resolves.toEqual({ isOk: true, event: { ...eventPage, viewerGuestStatus: 'Going' } })
-    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/rsvp`, method: 'POST', body: { guestStatus: 'Going' } }])
+    await expect(rsvp('http://api', event.id, { guestStatus: 'Going', plusOnes: 2 }, api.fetcher))
+      .resolves.toEqual({ isOk: true, event: { ...eventPage, viewerGuestStatus: 'Going', viewerPlusOnes: 2 } })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/rsvp`, method: 'POST', body: { guestStatus: 'Going', plusOnes: 2 } }])
+  })
+
+  it('gives "Event is full" when a Going RSVP does not fit and the Waitlist is off', async () => {
+    const api = respondWith(409, { error: 'event_full', message: 'Event is full' })
+
+    await expect(rsvp('http://api', event.id, { guestStatus: 'Going', plusOnes: 0 }, api.fetcher)).resolves.toEqual({ isOk: false, message: 'Event is full' })
   })
 
   it('gives the API\'s message when the Event accepts no RSVPs', async () => {
     const api = respondWith(409, { error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' })
 
-    await expect(rsvp('http://api', event.id, 'Maybe', api.fetcher)).resolves.toEqual({ isOk: false, message: 'This Event isn\'t accepting RSVPs' })
+    await expect(rsvp('http://api', event.id, { guestStatus: 'Maybe', plusOnes: 0 }, api.fetcher)).resolves.toEqual({ isOk: false, message: 'This Event isn\'t accepting RSVPs' })
   })
 })
 

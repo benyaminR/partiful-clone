@@ -77,6 +77,16 @@ export type Effect = z.infer<typeof effectSchema>
 /** A new Event's Effect. */
 export const DEFAULT_EFFECT: Effect = 'None'
 
+/** An Event's Capacity: its number of Going spots, Plus Ones included, or `null` for Unlimited. */
+export const capacitySchema = z.number({ error: 'Capacity must be at least 1, or Unlimited' })
+  .int({ error: 'Capacity must be at least 1, or Unlimited' })
+  .min(1, { error: 'Capacity must be at least 1, or Unlimited' })
+  .nullable()
+
+/** How many Plus Ones each Guest of an Event may bring; 0 turns Plus Ones off. */
+export const plusOneLimitSchema = z.number().int({ error: 'The Plus One limit must be 0 or more' })
+  .min(0, { error: 'The Plus One limit must be 0 or more' })
+
 /** `POST /events`: a new Event, created as a Draft. */
 export const createEventRequestSchema = z.object({
   title: z.string().trim().min(1, { error: 'Give your Event a title' }).max(200, { error: 'The title is too long' }),
@@ -90,6 +100,10 @@ export const createEventRequestSchema = z.object({
   titleFont: titleFontSchema.default(DEFAULT_TITLE_FONT),
   theme: themeSchema.default(DEFAULT_THEME),
   effect: effectSchema.default(DEFAULT_EFFECT),
+  capacity: capacitySchema.default(null),
+  /** Whether a Going RSVP beyond Capacity becomes Waitlisted instead of being turned away. */
+  waitlistEnabled: z.boolean().default(false),
+  plusOneLimit: plusOneLimitSchema.default(0),
 }).refine((event) => event.endsAt === undefined || event.endsAt > event.startsAt, {
   error: 'The end must be after the start',
   path: ['endsAt'],
@@ -139,6 +153,10 @@ export const eventSchema = z.object({
   viewerRole: z.enum(EVENT_HOST_ROLES).nullable(),
   /** `null` until the Host picks a Poster or uploads an image. */
   cover: coverSchema.nullable(),
+  /** `null` for Unlimited. */
+  capacity: capacitySchema,
+  waitlistEnabled: z.boolean(),
+  plusOneLimit: plusOneLimitSchema,
 })
 
 export type Event = z.infer<typeof eventSchema>

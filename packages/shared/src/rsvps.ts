@@ -14,9 +14,11 @@ export const RSVP_GUEST_STATUSES = ['Going', 'Maybe', 'Can\'t Go'] as const sati
 /** `POST /events/:id/rsvp`: the signed-in User's RSVP. */
 export const rsvpRequestSchema = z.object({
   guestStatus: z.enum(RSVP_GUEST_STATUSES, { error: 'Choose Going, Maybe or Can\'t Go' }),
+  /** How many Plus Ones the Guest brings, up to the Event's Plus One limit. */
+  plusOnes: z.number().int({ error: 'Plus Ones must be 0 or more' }).min(0, { error: 'Plus Ones must be 0 or more' }).default(0),
 })
 
-export type RsvpRequest = z.infer<typeof rsvpRequestSchema>
+export type RsvpRequest = z.input<typeof rsvpRequestSchema>
 
 /** A Guest as the guest list preview shows them. */
 export const guestSchema = z.object({
@@ -40,6 +42,10 @@ export const eventPageSchema = eventSchema.extend({
   /** Only Published, non-Past Events accept RSVPs. */
   acceptsRsvps: z.boolean(),
   viewerGuestStatus: guestStatusSchema.nullable(),
+  /** The Plus Ones the viewer brings; 0 when they are not a Guest. */
+  viewerPlusOnes: z.number().int().nonnegative(),
+  /** Going spots still free, Plus Ones counted; `null` when Capacity is Unlimited. */
+  spotsLeft: z.number().int().nonnegative().nullable(),
   guestListPreview: guestListPreviewSchema,
 })
 

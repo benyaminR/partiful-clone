@@ -17,7 +17,7 @@ import {
   type SessionUser,
 } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
-import { displayNameOf, readGuestListPreview, readGuestStatus, rsvp } from './guests.ts'
+import { countSpotsLeft, displayNameOf, lockEvent, promoteWaitlist, readGuest, readGuestListPreview, rsvp } from './guests.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
 import { notify } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
@@ -82,19 +82,27 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
       return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
     }
 
-    const { title, startsAt, endsAt, timezone, locationText, locationCoordinates, description, titleFont, theme, effect } = parsed.data
-    await db.update(events).set({
-      title,
-      startsAt: new Date(startsAt),
-      endsAt: endsAt === undefined ? null : new Date(endsAt),
-      timezone,
-      locationText: locationText ?? null,
-      ...toLocationColumns(locationCoordinates),
-      description: description ?? null,
-      titleFont,
-      theme,
-      effect,
-    }).where(eq(events.id, event.id))
+    const { title, startsAt, endsAt, timezone, locationText, locationCoordinates, description, titleFont, theme, effect, capacity, waitlistEnabled, plusOneLimit } = parsed.data
+    await db.transaction(async (tx) => {
+      await lockEvent(tx, event.id)
+      const [edited] = await tx.update(events).set({
+        title,
+        startsAt: new Date(startsAt),
+        endsAt: endsAt === undefined ? null : new Date(endsAt),
+        timezone,
+        locationText: locationText ?? null,
+        ...toLocationColumns(locationCoordinates),
+        description: description ?? null,
+        titleFont,
+        theme,
+        effect,
+        capacity,
+        waitlistEnabled,
+        plusOneLimit,
+      }).where(eq(events.id, event.id)).returning()
+      // A raised (or Unlimited) Capacity frees spots for the Waitlist.
+      await promoteWaitlist(tx, edited!)
+    })
     return findEvent(db, event.id, user)
   })
 
@@ -120,7 +128,15 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
       return reply.code(409).send({ error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' } satisfies ApiError)
     }
 
-    await rsvp(db, { eventId: event.id, userId: user.id, guestStatus: parsed.data.guestStatus })
+    if (parsed.data.plusOnes > event.plusOneLimit) {
+      const message = event.plusOneLimit === 0
+        ? 'This Event allows no Plus Ones'
+        : `You can bring up to ${event.plusOneLimit} Plus ${event.plusOneLimit === 1 ? 'One' : 'Ones'}`
+      return reply.code(400).send({ error: 'too_many_plus_ones', message } satisfies ApiError)
+    }
+
+    const outcome = await rsvp(db, { eventId: event.id, userId: user.id, ...parsed.data })
+    if (outcome === 'Event is full') return reply.code(409).send({ error: 'event_full', message: 'Event is full' } satisfies ApiError)
     return toEventPage(db, event, user)
   })
 
@@ -301,11 +317,14 @@ const selectHomeEvents = (db: Database, viewer: SessionUser, where: SQL | undefi
   selectEvents(db).where(where).orderBy(asc(events.startsAt), asc(events.createdAt)).then((rows) => rows.map((row) => toEvent(row, viewer)))
 
 async function toEventPage(db: Database, event: Event, viewer: SessionUser): Promise<EventPage> {
+  const guest = await readGuest(db, event.id, viewer.id)
   return {
     ...event,
     link: eventLink(event.id),
     acceptsRsvps: acceptsRsvps(event, new Date()),
-    viewerGuestStatus: await readGuestStatus(db, event.id, viewer.id),
+    viewerGuestStatus: guest?.status ?? null,
+    viewerPlusOnes: guest?.plusOnes ?? 0,
+    spotsLeft: await countSpotsLeft(db, event),
     guestListPreview: await readGuestListPreview(db, event.id),
   }
 }
@@ -354,6 +373,9 @@ function toEvent({ event, hostEmail }: { event: typeof events.$inferSelect, host
     host: { id: event.hostId, displayName: displayNameOf(hostEmail) },
     viewerRole: event.hostId === viewer.id ? 'Host' : null,
     cover: toCover(event),
+    capacity: event.capacity,
+    waitlistEnabled: event.waitlistEnabled,
+    plusOneLimit: event.plusOneLimit,
   }
 }
 
