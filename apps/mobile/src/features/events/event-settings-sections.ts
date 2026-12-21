@@ -13,7 +13,7 @@ export type EventSettingsSection =
   | 'Tickets'
   | 'Help/Support'
 
-/** Every section in menu order, and whether it is built yet. Tickets that build a section flip it on. */
+/** Every section in menu order, and whether it is built yet. The Unit that builds a section flips it on. */
 const SECTIONS: readonly { section: EventSettingsSection, isBuilt: boolean }[] = [
   { section: 'Manage Hosts', isBuilt: false },
   { section: 'RSVP Options', isBuilt: false },

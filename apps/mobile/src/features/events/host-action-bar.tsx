@@ -43,7 +43,7 @@ export function HostActionBar({ event }: { event: Event }) {
   )
 }
 
-/** The More menu. It opens the Event Settings menu; later tickets add Clone, Mute, Cancel and Delete. */
+/** The More menu. It opens the Event Settings menu; later Units add Clone, Cancel, Delete and the rest. */
 function MoreMenu({ eventId, isOpen, onClose }: { eventId: string, isOpen: boolean, onClose: () => void }) {
   function openEventSettings() {
     onClose()
