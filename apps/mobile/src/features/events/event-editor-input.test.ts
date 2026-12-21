@@ -13,6 +13,9 @@ const filled: EventEditorInput = {
   titleFont: 'Classic',
   theme: 'Midnight',
   effect: 'None',
+  capacity: '',
+  waitlistEnabled: false,
+  plusOneLimit: 0,
   customFields: [],
   sections: [],
 }
@@ -30,10 +33,27 @@ describe('readEventEditorInput', () => {
         titleFont: 'Classic',
         theme: 'Midnight',
         effect: 'None',
+        capacity: null,
+        waitlistEnabled: false,
+        plusOneLimit: 0,
         customFields: [],
         sections: [],
       },
     })
+  })
+
+  it('sends the Capacity, Waitlist and Plus One limit the Host set', () => {
+    const reading = readEventEditorInput({ ...filled, capacity: ' 20 ', waitlistEnabled: true, plusOneLimit: 2 })
+    expect(reading.isValid && reading.request).toMatchObject({ capacity: 20, waitlistEnabled: true, plusOneLimit: 2 })
+  })
+
+  it('sends Unlimited Capacity when the Capacity is blank', () => {
+    const reading = readEventEditorInput({ ...filled, capacity: '  ' })
+    expect(reading.isValid && reading.request.capacity).toBeNull()
+  })
+
+  it.each(['0', 'lots', '2.5', '-4'])('asks for a Capacity it can read instead of %j', (capacity) => {
+    expect(readEventEditorInput({ ...filled, capacity })).toEqual({ isValid: false, message: 'Capacity must be at least 1, or Unlimited' })
   })
 
   it('sends the Title Font, Theme and Effect the Host picked', () => {
@@ -61,7 +81,8 @@ describe('readEventEditorInput', () => {
     expect(reading).toEqual({
       isValid: true,
       request: {
-        title: 'Ada\'s birthday', startsAt: '2027-01-16T00:00:00.000Z', timezone: 'America/New_York', titleFont: 'Classic', theme: 'Midnight', effect: 'None', customFields: [], sections: [],
+        title: 'Ada\'s birthday', startsAt: '2027-01-16T00:00:00.000Z', timezone: 'America/New_York', titleFont: 'Classic', theme: 'Midnight', effect: 'None',
+        capacity: null, waitlistEnabled: false, plusOneLimit: 0, customFields: [], sections: [],
       },
     })
   })
@@ -93,9 +114,12 @@ describe('toEventEditorInput', () => {
     titleFont: 'Fancy',
     theme: 'Sunset',
     effect: 'Hearts',
+    capacity: 40,
+    waitlistEnabled: true,
+    plusOneLimit: 1,
     customFields: [],
     sections: [],
-  }
+  } as const
 
   it('fills the editor with the Event\'s details, its times in the Event timezone', () => {
     expect(toEventEditorInput(event)).toEqual({
@@ -111,9 +135,16 @@ describe('toEventEditorInput', () => {
       titleFont: 'Fancy',
       theme: 'Sunset',
       effect: 'Hearts',
+      capacity: '40',
+      waitlistEnabled: true,
+      plusOneLimit: 1,
       customFields: [],
       sections: [],
     })
+  })
+
+  it('leaves the Capacity blank when it is Unlimited', () => {
+    expect(toEventEditorInput({ ...event, capacity: null }).capacity).toBe('')
   })
 
   it('fills the end date when the Event ends on another day', () => {

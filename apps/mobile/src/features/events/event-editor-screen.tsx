@@ -2,8 +2,8 @@ import {
   DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EFFECTS, THEMES, TITLE_FONTS, customFieldSchema, formatEventTime, hostDisplayName, type CreateEventRequest,
 } from '@partiful-clone/shared'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useState, type ReactNode } from 'react'
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
+import { ActivityIndicator, Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
 import { savePickedCover, type PickedCover } from '@/features/covers/picked-cover'
 import { CoverImage } from '@/features/covers/cover-image'
@@ -16,6 +16,7 @@ import {
   pickLocationSuggestion, readEventEditorInput, readEventEditorTime, toEventEditorInput, typeLocation, type EventEditorInput,
 } from './event-editor-input'
 import { EventHeader } from './event-header'
+import { Stepper } from './stepper'
 import { eventStyles } from './event-styles'
 import { ThemeBackground } from './theme-background'
 import { pickRandomTheme, THEME_LOOKS } from './themes'
@@ -28,7 +29,8 @@ const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 const blankInput = (): EventEditorInput => ({
   title: '', startDate: '', startTime: '', endDate: '', endTime: '', timezone: deviceTimezone(), locationText: '', locationCoordinates: null, description: '',
-  titleFont: DEFAULT_TITLE_FONT, theme: DEFAULT_THEME, effect: DEFAULT_EFFECT, customFields: [], sections: [],
+  titleFont: DEFAULT_TITLE_FONT, theme: DEFAULT_THEME, effect: DEFAULT_EFFECT, capacity: '', waitlistEnabled: false, plusOneLimit: 0,
+  customFields: [], sections: [],
 })
 
 /** A button under the editor's fields: it submits the checked request, and gives a message to show if that fails. */
@@ -143,7 +145,6 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
   const [input, setInput] = useState(initialInput)
   const [message, setMessage] = useState<string>()
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const locationSuggestions = useLocationSuggestions()
 
   const pick = (picked: Partial<Pick<EventEditorInput, 'titleFont' | 'theme' | 'effect' | 'customFields' | 'sections'>>) =>
     setInput((current) => ({ ...current, ...picked }))
@@ -232,6 +233,44 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
       </View>
       <Text testID="event-timezone" style={eventStyles.hint}>Times are in {input.timezone}</Text>
 
+      <LocationField input={input} setInput={setInput} />
+
+      <Text style={eventStyles.label}>Description</Text>
+      <TextInput
+        testID="event-description" style={[eventStyles.input, eventStyles.multiline]} placeholder="Tell your Guests what to expect"
+        multiline {...field('description')}
+      />
+
+      <CapacityFields input={input} setInput={setInput} />
+
+      <Text style={eventStyles.label}>Custom fields</Text>
+      <CustomFieldsBuilder customFields={input.customFields} onChange={(customFields) => pick({ customFields })} />
+
+      <Text style={eventStyles.label}>Sections</Text>
+      <EventSectionsBuilder sections={input.sections} onChange={(sections) => pick({ sections })} />
+
+      {message !== undefined && <Text testID="event-editor-error" style={eventStyles.error}>{message}</Text>}
+      {actions.map((action) => (
+        <Pressable
+          key={action.testID} testID={action.testID} accessibilityRole="button" disabled={isSubmitting}
+          style={[action.isPrimary ? eventStyles.primaryButton : eventStyles.secondaryButton, isSubmitting && eventStyles.disabled]}
+          onPress={() => submit(action)}
+        >
+          <Text style={action.isPrimary ? eventStyles.primaryButtonText : eventStyles.secondaryButtonText}>{action.label}</Text>
+        </Pressable>
+      ))}
+    </ScrollView>
+  )
+}
+
+/** The Location text, the suggestions typing it brings up, and a hint once a picked one pins it on the map. */
+function LocationField({ input, setInput }: {
+  input: EventEditorInput
+  setInput: Dispatch<SetStateAction<EventEditorInput>>
+}) {
+  const locationSuggestions = useLocationSuggestions()
+  return (
+    <>
       <Text style={eventStyles.label}>Location</Text>
       <TextInput
         testID="event-location" style={eventStyles.input} placeholder="Where is it?" value={input.locationText}
@@ -253,30 +292,35 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
         </Pressable>
       ))}
       {input.locationCoordinates !== null && <Text testID="event-location-pinned" style={eventStyles.hint}>📍 Pinned on the map</Text>}
+    </>
+  )
+}
 
-      <Text style={eventStyles.label}>Description</Text>
+/** Capacity (blank for Unlimited), the Waitlist toggle and the Plus One limit. */
+function CapacityFields({ input, setInput }: {
+  input: EventEditorInput
+  setInput: Dispatch<SetStateAction<EventEditorInput>>
+}) {
+  return (
+    <>
+      <Text style={eventStyles.label}>Capacity</Text>
       <TextInput
-        testID="event-description" style={[eventStyles.input, eventStyles.multiline]} placeholder="Tell your Guests what to expect"
-        multiline {...field('description')}
+        testID="event-capacity" style={eventStyles.input} placeholder="Unlimited" keyboardType="number-pad" value={input.capacity}
+        onChangeText={(capacity) => setInput((current) => ({ ...current, capacity }))}
       />
-
-      <Text style={eventStyles.label}>Custom fields</Text>
-      <CustomFieldsBuilder customFields={input.customFields} onChange={(customFields) => pick({ customFields })} />
-
-      <Text style={eventStyles.label}>Sections</Text>
-      <EventSectionsBuilder sections={input.sections} onChange={(sections) => pick({ sections })} />
-
-      {message !== undefined && <Text testID="event-editor-error" style={eventStyles.error}>{message}</Text>}
-      {actions.map((action) => (
-        <Pressable
-          key={action.testID} testID={action.testID} accessibilityRole="button" disabled={isSubmitting}
-          style={[action.isPrimary ? eventStyles.primaryButton : eventStyles.secondaryButton, isSubmitting && eventStyles.disabled]}
-          onPress={() => submit(action)}
-        >
-          <Text style={action.isPrimary ? eventStyles.primaryButtonText : eventStyles.secondaryButtonText}>{action.label}</Text>
-        </Pressable>
-      ))}
-    </ScrollView>
+      <Text style={eventStyles.hint}>Going spots, Plus Ones included. Leave blank for Unlimited.</Text>
+      <View style={[eventStyles.row, eventStyles.stepper]}>
+        <Text style={[eventStyles.detail, eventStyles.rowItem]}>Waitlist when full</Text>
+        <Switch
+          testID="event-waitlist" accessibilityLabel="Waitlist when full" value={input.waitlistEnabled}
+          onValueChange={(waitlistEnabled) => setInput((current) => ({ ...current, waitlistEnabled }))}
+        />
+      </View>
+      <Stepper
+        testID="event-plus-one-limit" label="Plus Ones per Guest" count={input.plusOneLimit} canDecrease={input.plusOneLimit > 0} canIncrease
+        onStep={(step) => setInput((current) => ({ ...current, plusOneLimit: Math.max(0, current.plusOneLimit + step) }))}
+      />
+    </>
   )
 }
 

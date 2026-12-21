@@ -10,7 +10,8 @@ describe('createEventRequestSchema', () => {
 
   it('accepts a title, a start date/time and a timezone, with no end, location or description', () => {
     expect(createEventRequestSchema.parse(valid)).toEqual({
-      ...valid, startsAt: '2027-01-16T00:00:00.000Z', titleFont: 'Classic', theme: 'Midnight', effect: 'None', customFields: [], sections: [],
+      ...valid, startsAt: '2027-01-16T00:00:00.000Z', titleFont: 'Classic', theme: 'Midnight', effect: 'None',
+      capacity: null, waitlistEnabled: false, plusOneLimit: 0, customFields: [], sections: [],
     })
   })
 
@@ -63,6 +64,9 @@ describe('eventSchema', () => {
       host: { id: '7f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'ada' },
       viewerRole: 'Host',
       cover: null,
+      capacity: null,
+      waitlistEnabled: false,
+      plusOneLimit: 0,
     }
     expect(eventSchema.parse(event)).toEqual(event)
   })
@@ -93,7 +97,8 @@ describe('updateEventRequestSchema', () => {
 
   it('accepts the edited details, normalised like a new Event', () => {
     expect(updateEventRequestSchema.parse({ ...valid, locationText: ' ' })).toEqual({
-      ...valid, startsAt: '2027-01-16T01:00:00.000Z', titleFont: 'Classic', theme: 'Midnight', effect: 'None', customFields: [], sections: [],
+      ...valid, startsAt: '2027-01-16T01:00:00.000Z', titleFont: 'Classic', theme: 'Midnight', effect: 'None',
+      capacity: null, waitlistEnabled: false, plusOneLimit: 0, customFields: [], sections: [],
     })
   })
 
@@ -149,5 +154,37 @@ describe('Event styling: Title Font, Theme and Effect', () => {
     expect(eventSchema.shape.titleFont.safeParse('Fancy').success).toBe(true)
     expect(eventSchema.shape.theme.safeParse(THEMES[11]!.name).success).toBe(true)
     expect(eventSchema.shape.effect.safeParse('Hearts').success).toBe(true)
+  })
+})
+
+describe('Capacity, Waitlist and Plus One limit', () => {
+  const valid = {
+    title: 'Ada\'s birthday',
+    startsAt: '2027-01-15T19:00:00-05:00',
+    timezone: 'America/New_York',
+  }
+
+  it('gives a new Event Unlimited Capacity, no Waitlist and no Plus Ones when the Host sets none', () => {
+    expect(createEventRequestSchema.parse(valid)).toMatchObject({ capacity: null, waitlistEnabled: false, plusOneLimit: 0 })
+  })
+
+  it('accepts the Capacity, Waitlist and Plus One limit the Host sets', () => {
+    expect(createEventRequestSchema.parse({ ...valid, capacity: 20, waitlistEnabled: true, plusOneLimit: 2 }))
+      .toMatchObject({ capacity: 20, waitlistEnabled: true, plusOneLimit: 2 })
+  })
+
+  it.each([0, -3, 2.5, Number.NaN, '12'])('rejects a Capacity of %j', (capacity) => {
+    expect(createEventRequestSchema.safeParse({ ...valid, capacity }).error?.issues[0]?.message).toBe('Capacity must be at least 1, or Unlimited')
+  })
+
+  it.each([-1, 1.5])('rejects a Plus One limit of %j', (plusOneLimit) => {
+    expect(createEventRequestSchema.safeParse({ ...valid, plusOneLimit }).error?.issues[0]?.message).toBe('The Plus One limit must be 0 or more')
+  })
+
+  it('answers an Event with its Capacity, Waitlist and Plus One limit', () => {
+    expect(eventSchema.shape.capacity.safeParse(12).success).toBe(true)
+    expect(eventSchema.shape.capacity.safeParse(null).success).toBe(true)
+    expect(eventSchema.shape.waitlistEnabled.safeParse(true).success).toBe(true)
+    expect(eventSchema.shape.plusOneLimit.safeParse(3).success).toBe(true)
   })
 })

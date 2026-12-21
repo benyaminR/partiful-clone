@@ -71,6 +71,13 @@
       "when": 1797845509804,
       "tag": "0009_event_rsvp_options",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797845741550,
+      "tag": "0010_capacity_and_plus_ones",
+      "breakpoints": true
     }
   ]
 }

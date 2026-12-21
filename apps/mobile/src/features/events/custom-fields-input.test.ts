@@ -15,6 +15,9 @@ const filled: EventEditorInput = {
   titleFont: 'Classic',
   theme: 'Midnight',
   effect: 'None',
+  capacity: '',
+  waitlistEnabled: false,
+  plusOneLimit: 0,
   customFields: [],
   sections: [],
 }
@@ -81,6 +84,9 @@ describe('Custom Fields and Event Sections in the Event editor', () => {
       titleFont: 'Classic',
       theme: 'Midnight',
       effect: 'None',
+      capacity: null,
+      waitlistEnabled: false,
+      plusOneLimit: 0,
       customFields: [{ label: 'Black tie', icon: 'shirt', url: null }, { label: 'Our playlist', icon: 'music', url: 'https://example.com/mix' }],
       sections: [{ title: 'Schedule', body: '4pm ceremony' }],
     }

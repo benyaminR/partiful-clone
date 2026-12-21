@@ -19,7 +19,7 @@ import {
 } from '@partiful-clone/shared'
 import { readCustomFieldsAndSections, replaceCustomFieldsAndSections } from './custom-fields.ts'
 import type { Database } from './database.ts'
-import { displayNameOf, readGuestListPreview, readGuestStatus, rsvp } from './guests.ts'
+import { countSpotsLeft, countSpotsTaken, displayNameOf, lockEvent, promoteWaitlist, readGuest, readGuestListPreview, rsvp } from './guests.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
 import { notify } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
@@ -78,7 +78,13 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
       return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
     }
 
-    await updateEvent(db, event.id, parsed.data)
+    const spotsTaken = await updateEvent(db, event.id, parsed.data)
+    if (spotsTaken !== null) {
+      return reply.code(409).send({
+        error: 'capacity_below_going',
+        message: `Capacity can't be below the ${spotsTaken} spots Going Guests and their Plus Ones already take`,
+      } satisfies ApiError)
+    }
     return findEvent(db, event.id, user)
   })
 
@@ -96,6 +102,10 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
   registerCoverRoutes(app, db, objectStorage, requireSignedInUser)
   registerHomeRoutes(app, db, requireSignedInUser)
 }
+
+/** Why an RSVP with more Plus Ones than the Event's Plus One limit was rejected. */
+const tooManyPlusOnesMessage = (plusOneLimit: number): string =>
+  plusOneLimit === 0 ? 'This Event allows no Plus Ones' : `You can bring up to ${plusOneLimit} Plus ${plusOneLimit === 1 ? 'One' : 'Ones'}`
 
 /** Answers 401 and gives `undefined` unless the request is from a signed-in User. */
 type RequireSignedInUser = (authorization: string | undefined, reply: FastifyReply) => Promise<SessionUser | undefined>
@@ -188,7 +198,11 @@ function registerRsvpRoutes(
       return reply.code(409).send({ error: 'maybe_disabled', message: 'This Event offers only Going and Can\'t Go' } satisfies ApiError)
     }
 
-    await rsvp(db, { eventId: event.id, userId: user.id, guestStatus: parsed.data.guestStatus })
+    const outcome = await rsvp(db, { eventId: event.id, userId: user.id, ...parsed.data })
+    if (outcome.kind === 'Too many Plus Ones') {
+      return reply.code(400).send({ error: 'too_many_plus_ones', message: tooManyPlusOnesMessage(outcome.plusOneLimit) } satisfies ApiError)
+    }
+    if (outcome.kind === 'Event is full') return reply.code(409).send({ error: 'event_full', message: 'Event is full' } satisfies ApiError)
     return toEventPage(db, event, user, now)
   })
 }
@@ -297,11 +311,18 @@ async function insertEvent(db: Database, hostId: string, { startsAt, endsAt, loc
   })
 }
 
-/** Replaces the Event's details, custom fields and sections with `request`'s. */
-async function updateEvent(db: Database, eventId: string, request: EventRequest): Promise<void> {
-  const { title, startsAt, endsAt, timezone, locationText, locationCoordinates, description, titleFont, theme, effect, customFields, sections } = request
-  await db.transaction(async (tx) => {
-    await tx.update(events).set({
+/**
+ * Replaces the Event's details, custom fields and sections with `request`'s. Returns `null`, or, without saving, the
+ * spots Going Guests and their Plus Ones take when the new Capacity is below them.
+ */
+async function updateEvent(db: Database, eventId: string, request: EventRequest): Promise<number | null> {
+  const { title, startsAt, endsAt, timezone, locationText, locationCoordinates, description, titleFont, theme, effect, capacity, waitlistEnabled, plusOneLimit, customFields, sections } = request
+  return db.transaction(async (tx) => {
+    await lockEvent(tx, eventId)
+    // Going Guests are never moved to the Waitlist, so Capacity can't drop below the spots they already take.
+    const spotsTaken = await countSpotsTaken(tx, eventId)
+    if (capacity !== null && capacity < spotsTaken) return spotsTaken
+    const [edited] = await tx.update(events).set({
       title,
       startsAt: new Date(startsAt),
       endsAt: endsAt === undefined ? null : new Date(endsAt),
@@ -312,8 +333,14 @@ async function updateEvent(db: Database, eventId: string, request: EventRequest)
       titleFont,
       theme,
       effect,
-    }).where(eq(events.id, eventId))
+      capacity,
+      waitlistEnabled,
+      plusOneLimit,
+    }).where(eq(events.id, eventId)).returning()
     await replaceCustomFieldsAndSections(tx, eventId, { customFields, sections })
+    // A raised (or Unlimited) Capacity frees spots for the Waitlist.
+    await promoteWaitlist(tx, edited!)
+    return null
   })
 }
 
@@ -346,12 +373,15 @@ const selectHomeEvents = (db: Database, viewer: SessionUser, where: SQL | undefi
 
 async function toEventPage(db: Database, event: Event, viewer: SessionUser, now: Date): Promise<EventPage> {
   const rsvpSettings = await readRsvpSettings(db, event.id)
+  const guest = await readGuest(db, event.id, viewer.id)
   return {
     ...event,
     link: eventLink(event.id),
     acceptsRsvps: acceptsRsvps(event, rsvpSettings, now),
     rsvpOptions: rsvpSettings.rsvpOptions,
-    viewerGuestStatus: await readGuestStatus(db, event.id, viewer.id),
+    viewerGuestStatus: guest?.status ?? null,
+    viewerPlusOnes: guest?.plusOnes ?? 0,
+    spotsLeft: await countSpotsLeft(db, event),
     guestListPreview: await readGuestListPreview(db, event.id),
     ...await readCustomFieldsAndSections(db, event.id),
   }
@@ -411,6 +441,9 @@ function toEvent({ event, hostEmail }: { event: typeof events.$inferSelect, host
     host: { id: event.hostId, displayName: displayNameOf(hostEmail) },
     viewerRole: event.hostId === viewer.id ? 'Host' : null,
     cover: toCover(event),
+    capacity: event.capacity,
+    waitlistEnabled: event.waitlistEnabled,
+    plusOneLimit: event.plusOneLimit,
   }
 }
 

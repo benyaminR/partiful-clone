@@ -14,7 +14,9 @@ import { eventStyles } from './event-styles'
 import { formatGuestCounts, initialsOf } from './guest-list-preview'
 import { EventShareButtons } from './event-share-buttons'
 import { HostActionBar } from './host-action-bar'
+import { formatSpotsLeft, stepPlusOnes } from './plus-ones'
 import { formatRsvpDeadline, offeredRsvpGuestStatuses, rsvpButtonLook } from './rsvp-bar'
+import { Stepper } from './stepper'
 import { ThemeBackground } from './theme-background'
 import { useEvent } from './use-event'
 
@@ -39,9 +41,9 @@ export function EventPageScreen() {
     else setMessage(result.message)
   }
 
-  async function chooseGuestStatus(guestStatus: RsvpRequest['guestStatus']) {
+  async function chooseGuestStatus(request: RsvpRequest) {
     setIsRsvping(true)
-    const result = await rsvp(API_URL, id, guestStatus, authorizedFetch)
+    const result = await rsvp(API_URL, id, request, authorizedFetch)
     setIsRsvping(false)
     if (result.isOk) {
       setEvent(result.event)
@@ -74,7 +76,8 @@ export function EventPageScreen() {
         <EventDetails event={event} />
         <GuestListPreviewCard preview={event.guestListPreview} />
         {event.acceptsRsvps && (
-          <RsvpBar event={event} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
+          // Keyed on the viewer's Plus Ones so the stepper starts over from what the API recorded after each RSVP.
+          <RsvpBar key={event.viewerPlusOnes} event={event} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
         )}
         <RsvpDeadlineNote event={event} />
         {message !== undefined && <Text testID="event-page-message" style={eventStyles.error}>{message}</Text>}
@@ -131,28 +134,49 @@ function RsvpDeadlineNote({ event }: { event: EventPage }) {
   )
 }
 
-/** Going / Maybe / Can't Go (no Maybe while it is disabled) in the Event's RSVP Button Style, with the viewer's current choice selected. */
+/**
+ * Going / Maybe / Can't Go (no Maybe while it is disabled) in the Event's RSVP Button Style, with the viewer's current choice
+ * selected, the spots the Event has left and, when the Event allows Plus Ones, a Plus One stepper up to its limit.
+ */
 function RsvpBar({ event, isRsvping, onChoose }: {
   event: EventPage
   isRsvping: boolean
-  onChoose: (guestStatus: RsvpRequest['guestStatus']) => void
+  onChoose: (request: RsvpRequest) => void
 }) {
+  const { viewerGuestStatus, viewerPlusOnes, plusOneLimit } = event
+  // Starts at the Plus Ones the viewer already brings; an RSVP sends whatever the stepper shows.
+  const [plusOnes, setPlusOnes] = useState(viewerPlusOnes)
+  const spotsLeft = formatSpotsLeft(event)
+
   return (
-    <View testID="rsvp-bar" style={eventStyles.row}>
-      {offeredRsvpGuestStatuses(event.rsvpOptions).map((guestStatus) => {
-        const isChosen = event.viewerGuestStatus === guestStatus
-        const { label, chosenColor } = rsvpButtonLook(event.rsvpOptions.rsvpButtonStyle, guestStatus)
-        return (
-          <Pressable
-            key={guestStatus} testID={`rsvp-${guestStatus.toLowerCase().replace(/[^a-z]+/g, '-')}`}
-            accessibilityRole="button" accessibilityState={{ selected: isChosen, disabled: isRsvping }} disabled={isRsvping}
-            style={[eventStyles.rsvpButton, isChosen && { backgroundColor: chosenColor }, isRsvping && eventStyles.disabled]}
-            onPress={() => onChoose(guestStatus)}
-          >
-            <Text style={[eventStyles.tabText, isChosen && eventStyles.tabTextSelected]}>{label}</Text>
-          </Pressable>
-        )
-      })}
+    <View style={eventStyles.card}>
+      {spotsLeft !== null && <Text testID="rsvp-spots-left" style={eventStyles.hint}>{spotsLeft}</Text>}
+      {plusOneLimit > 0 && (
+        <Stepper
+          testID="rsvp-plus-ones" label="Plus Ones" count={stepPlusOnes(plusOnes, 0, plusOneLimit)}
+          canDecrease={plusOnes > 0} canIncrease={plusOnes < plusOneLimit}
+          onStep={(step) => setPlusOnes((current) => stepPlusOnes(current, step, plusOneLimit))}
+        />
+      )}
+      <View testID="rsvp-bar" style={eventStyles.row}>
+        {offeredRsvpGuestStatuses(event.rsvpOptions).map((guestStatus) => {
+          const isChosen = viewerGuestStatus === guestStatus || (guestStatus === 'Going' && viewerGuestStatus === 'Waitlisted')
+          const { label, chosenColor } = rsvpButtonLook(event.rsvpOptions.rsvpButtonStyle, guestStatus)
+          return (
+            <Pressable
+              key={guestStatus} testID={`rsvp-${guestStatus.toLowerCase().replace(/[^a-z]+/g, '-')}`}
+              accessibilityRole="button" accessibilityState={{ selected: isChosen, disabled: isRsvping }} disabled={isRsvping}
+              style={[eventStyles.rsvpButton, isChosen && { backgroundColor: chosenColor }, isRsvping && eventStyles.disabled]}
+              onPress={() => onChoose({ guestStatus, plusOnes: stepPlusOnes(plusOnes, 0, plusOneLimit) })}
+            >
+              <Text style={[eventStyles.tabText, isChosen && eventStyles.tabTextSelected]}>{label}</Text>
+            </Pressable>
+          )
+        })}
+      </View>
+      {viewerGuestStatus === 'Waitlisted' && (
+        <Text testID="rsvp-waitlisted" style={eventStyles.hint}>You're on the Waitlist. We'll let you know if a spot opens up.</Text>
+      )}
     </View>
   )
 }

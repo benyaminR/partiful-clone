@@ -59,6 +59,10 @@ export const events = pgTable('events', {
   rsvpDeadline: timestamp('rsvp_deadline', { withTimezone: true }),
   /** Set once the RSVP Deadline has passed: by the scheduler's job, or straight away when a Host sets a deadline already past. */
   areRsvpsClosed: boolean('rsvps_closed').notNull().default(false),
+  /** Going spots, Plus Ones included; `null` for Unlimited. */
+  capacity: integer('capacity'),
+  waitlistEnabled: boolean('waitlist_enabled').notNull().default(false),
+  plusOneLimit: integer('plus_one_limit').notNull().default(0),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('events_host_id_idx').on(table.hostId)])
 
@@ -70,6 +74,8 @@ export const guests = pgTable('guests', {
   eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   status: guestStatus('status').notNull(),
+  plusOnes: integer('plus_ones').notNull().default(0),
+  /** When the Guest last moved to their Guest Status: the Waitlist is promoted in this order. */
   statusChangedAt: timestamp('status_changed_at', { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
