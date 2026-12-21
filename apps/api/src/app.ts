@@ -5,6 +5,7 @@ import type { HealthResponse } from '@partiful-clone/shared'
 import { registerActivityFeedRoutes } from './activity-feed-routes.ts'
 import { sendDueAutoReminders } from './auto-reminders.ts'
 import { registerBlastRoutes } from './blast-routes.ts'
+import { registerCardRoutes } from './card-routes.ts'
 import { registerCalendarSyncRoutes } from './calendar-sync-routes.ts'
 import { registerAuthRoutes } from './auth-routes.ts'
 import { createGiphyGifSearch, type GifSearch } from './gif-search.ts'
@@ -70,6 +71,7 @@ export function buildApp(
   registerPhotoAlbumRoutes(app, db, accessTokenSecret, objectStorage)
   registerBlastRoutes(app, db, accessTokenSecret, objectStorage)
   registerProfileRoutes(app, db, accessTokenSecret, objectStorage)
+  registerCardRoutes(app, db, accessTokenSecret, objectStorage)
   registerCalendarSyncRoutes(app, db, accessTokenSecret)
   registerLocationRoutes(app, accessTokenSecret, locationSearch)
   registerNotificationRoutes(app, db, accessTokenSecret)

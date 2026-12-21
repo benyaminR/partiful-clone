@@ -17,7 +17,7 @@ interface CoverPickerProps {
 
 /**
  * The Cover picker: the bundled Poster library under category tabs, with search, GIFs from Giphy on the GIFs side of
- * the Posters / GIFs toggle (hidden without a Giphy key), and an upload of the Host's own image.
+ * the Posters / GIFs toggle (hidden without a Giphy key), and an upload of the Host's (or Card author's) own image.
  */
 export function CoverPicker({ isVisible, onClose, onPick }: CoverPickerProps) {
   const [category, setCategory] = useState<PosterCategory>('Trending')

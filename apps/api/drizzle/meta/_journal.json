@@ -190,6 +190,13 @@
       "when": 1797849967971,
       "tag": "0026_allow_guests_to_invite_mutuals",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797849970000,
+      "tag": "0027_cards",
+      "breakpoints": true
     }
   ]
 }

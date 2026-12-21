@@ -61,7 +61,7 @@ A gathering with a title, date, location and Guests, created by a Host.
 _Avoid_: Party, invite, listing
 
 **Cover**:
-The image at the top of an Event, shown on its Event page and Home cards: a Poster from the library, a GIF, or an image the Host uploaded.
+The image at the top of an Event or a Card, shown on its page (and an Event's on Home cards): a Poster from the library, a GIF, or an image its Host or author uploaded.
 _Avoid_: Banner, header image, hero
 
 **Poster**:
@@ -389,8 +389,15 @@ _Avoid_: Buy now, purchase, payment
 ## Sharing
 
 **Card**:
-A lightweight shareable page with a cover, title and message, and no RSVP.
+A lightweight shareable page with a Cover, title and message, drawn on a Theme under an Effect, and no RSVP. A User makes one from Your Cards on their Profile; only they can change it.
 _Avoid_: E-card, digital invite
+
+**Card Link**:
+A Card's custom-scheme link, `partiful-clone://card/{id}`. Any signed-in User who opens it views the Card (after sign up or log in if needed).
+_Avoid_: Share link
+
+**Your Cards**:
+The section of a User's own Profile listing the Cards they made, newest first, with the button to create one.
 
 **Flyer**:
 An image of an Event's Cover, title, date and a QR code of its Event Link, rendered for sharing or saving to photos.
