@@ -146,6 +146,8 @@ nodes:
 
       - id: implement
         agent: prompts/implement.md
+        env:
+          ANTHROPIC_MODEL: claude-sonnet-5-5   # Sonnet implements; review, simplify and conflict stay on the default model
         max_runs: 3
         timeout: 90m
       - id: unit_gate
