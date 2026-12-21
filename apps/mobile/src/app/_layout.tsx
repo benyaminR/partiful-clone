@@ -44,6 +44,8 @@ function RootNavigator() {
         <Stack.Screen name="cohost/[token]" options={{ headerShown: true, title: 'Cohost', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/display-and-privacy" options={{ headerShown: true, title: 'Display & Privacy', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/guests" options={{ headerShown: true, title: 'Guest List', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="e/[id]/questionnaire" options={{ headerShown: true, title: 'Questionnaire', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="e/[id]/questionnaire-responses" options={{ headerShown: true, title: 'Questionnaire responses', headerBackTitle: 'Back' }} />
         <Stack.Screen name="edit-profile" options={{ headerShown: true, title: 'Edit profile' }} />
         <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications', headerBackTitle: 'Back' }} />
       </Stack.Protected>

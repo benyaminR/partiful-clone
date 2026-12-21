@@ -11,9 +11,11 @@ import {
   eventLink,
   paidFlagRequestSchema,
   pickPosterRequestSchema,
+  questionnaireRequestSchema,
   rsvpOptionsRequestSchema,
   rsvpRequestSchema,
   updateEventRequestSchema,
+  type Answer,
   type ApiError,
   type Cover,
   type Event,
@@ -28,11 +30,12 @@ import { readCustomFieldsAndSections, replaceCustomFieldsAndSections } from './c
 import type { Database } from './database.ts'
 import {
   countSpotsLeft, countSpotsTaken, decidePendingGuest, displayNameOf, guestStatusesShownTo, lockEvent, promoteWaitlist, readApprovalQueue, readGuest, readGuestList,
-  readGuestListPreview, rsvp,
+  readGuestListPreview, rsvp, type RsvpOutcome,
 } from './guests.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
 import { notify } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
+import { checkAnswers, readQuestionnaire, readQuestionnaireResponses, readViewerAnswers, saveQuestionnaire, toQuestionnaireCsv } from './questionnaire.ts'
 import { haveRsvpsClosed, type RsvpSettings, readRsvpSettings, saveRsvpOptions } from './rsvp-options.ts'
 import { eventCohosts, events, guests, users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
@@ -116,6 +119,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
 
   registerRsvpRoutes(app, db, clock, requireSignedInUser)
   registerChipInRoutes(app, db, clock, requireSignedInUser)
+  registerQuestionnaireRoutes(app, db, clock, requireSignedInUser)
 
   registerCancelAndDeleteRoutes(app, db, objectStorage, requireSignedInUser)
   registerGuestApprovalRoutes(app, db, requireSignedInUser)
@@ -320,14 +324,86 @@ function registerRsvpRoutes(
     const refusal = refuseRsvp(event, rsvpSettings, parsed.data.guestStatus, now)
     if (refusal !== undefined) return reply.code(409).send(refusal)
 
-    const outcome = await rsvp(db, { eventId: event.id, userId: user.id, guestName: displayNameOf(user.email), isHost: event.viewerRole !== null, ...parsed.data })
-    if (outcome.kind === 'Declined') return reply.code(409).send({ error: 'declined', message: 'The Host declined your RSVP' } satisfies ApiError)
-    if (outcome.kind === 'Too many Plus Ones') {
-      return reply.code(400).send({ error: 'too_many_plus_ones', message: tooManyPlusOnesMessage(outcome.plusOneLimit) } satisfies ApiError)
+    const { answers: sentAnswers, ...choice } = parsed.data
+    const answering = await readRsvpAnswers(db, event.id, choice.guestStatus, sentAnswers)
+    if (answering.kind === 'Refused') return reply.code(400).send(answering.error)
+
+    const outcome = await rsvp(db, { eventId: event.id, userId: user.id, guestName: displayNameOf(user.email), isHost: event.viewerRole !== null, ...choice, answers: answering.answers })
+    if (outcome.kind !== 'Recorded') {
+      const { statusCode, error } = rsvpRefusal(outcome)
+      return reply.code(statusCode).send(error)
     }
-    if (outcome.kind === 'Event is full') return reply.code(409).send({ error: 'event_full', message: 'Event is full' } satisfies ApiError)
     // Read the Event again: the Guest Status just set decides whether its address is hidden.
     return toEventPage(db, (await findEvent(db, event.id, user))!, user, now)
+  })
+}
+
+/**
+ * The answers an RSVP records. Going and Maybe answer the Questionnaire while it is on, every required question
+ * and only the Event's questions; Can't Go keeps whatever the Guest answered before.
+ */
+async function readRsvpAnswers(db: Database, eventId: string, guestStatus: GuestStatus, sentAnswers: Answer[] | undefined): Promise<
+  { kind: 'Answered', answers: Answer[] | undefined } | { kind: 'Refused', error: ApiError }
+> {
+  const questionnaire = await readQuestionnaire(db, eventId)
+  if (!questionnaire.isEnabled || guestStatus === 'Can\'t Go') return { kind: 'Answered', answers: undefined }
+  const reading = checkAnswers(questionnaire.questions, sentAnswers ?? [])
+  if (reading.kind === 'Incomplete') return { kind: 'Refused', error: QUESTIONNAIRE_INCOMPLETE }
+  if (reading.kind === 'Unknown question') return { kind: 'Refused', error: { error: 'invalid_answer', message: 'Answer only this Event\'s questions' } }
+  if (reading.kind === 'Not a choice') return { kind: 'Refused', error: { error: 'invalid_answer', message: 'Pick from the question\'s choices' } }
+  return { kind: 'Answered', answers: reading.answers }
+}
+
+/** The reply to an RSVP that was not recorded. */
+function rsvpRefusal(outcome: Exclude<RsvpOutcome, { kind: 'Recorded' }>): { statusCode: number, error: ApiError } {
+  switch (outcome.kind) {
+    case 'Declined': return { statusCode: 409, error: { error: 'declined', message: 'The Host declined your RSVP' } }
+    case 'Too many Plus Ones': return { statusCode: 400, error: { error: 'too_many_plus_ones', message: tooManyPlusOnesMessage(outcome.plusOneLimit) } }
+    case 'Event is full': return { statusCode: 409, error: { error: 'event_full', message: 'Event is full' } }
+  }
+}
+
+/** Save an Event's Questionnaire, and show its Hosts the Guests' responses, or export them as CSV. */
+function registerQuestionnaireRoutes(app: FastifyInstance, db: Database, clock: () => Date, requireSignedInUser: RequireSignedInUser): void {
+  app.put<{ Params: { id: string } }>('/events/:id/questionnaire', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    const parsed = questionnaireRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+
+    await saveQuestionnaire(db, event.id, parsed.data)
+    return toEventPage(db, event, user, clock())
+  })
+
+  app.get<{ Params: { id: string } }>('/events/:id/questionnaire-responses', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    return readQuestionnaireResponses(db, event.id)
+  })
+
+  app.get<{ Params: { id: string } }>('/events/:id/questionnaire-responses.csv', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    return reply.type('text/csv; charset=utf-8')
+      .header('content-disposition', 'attachment; filename="questionnaire-responses.csv"')
+      .send(toQuestionnaireCsv(await readQuestionnaireResponses(db, event.id)))
   })
 }
 
@@ -606,6 +682,8 @@ async function toEventPage(db: Database, event: Event, viewer: SessionUser, now:
     ...await readCustomFieldsAndSections(db, event.id),
     chipIn: await readChipIn(db, event.id),
     viewerHasPaid: guest !== null && guest.paidAt !== null,
+    questionnaire: await readQuestionnaire(db, event.id),
+    viewerAnswers: await readViewerAnswers(db, event.id, viewer.id),
   }
 }
 
@@ -613,6 +691,8 @@ async function toEventPage(db: Database, event: Event, viewer: SessionUser, now:
 const coverStorageKey = (coverUploadKey: string) => `covers/${coverUploadKey}`
 
 const EVENT_NOT_FOUND: ApiError = { error: 'event_not_found', message: 'This Event does not exist' }
+
+const QUESTIONNAIRE_INCOMPLETE: ApiError = { error: 'questionnaire_incomplete', message: 'Answer every required question' }
 
 const NOT_A_HOST: ApiError = { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' }
 

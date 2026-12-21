@@ -1,7 +1,8 @@
-import type { ChipIn } from '@partiful-clone/shared'
+import type { ChipIn, Question } from '@partiful-clone/shared'
 import {
-  addCohost, approveGuest, cancelEvent, createEvent, declineGuest, deleteEvent, fetchApprovalQueue, fetchEvent, fetchGuestList, fetchHomeEvents, fetchManageHosts,
-  fetchPaidGuests, openCohostLink, pickPoster, publishEvent, removeCohost, rsvp, saveChipIn, saveDisplayAndPrivacy, saveRsvpOptions, setCohostLink, setPaidFlag, updateEvent, uploadCover,
+  addCohost, approveGuest, cancelEvent, createEvent, declineGuest, deleteEvent, exportQuestionnaireResponses, fetchApprovalQueue, fetchEvent, fetchGuestList, fetchHomeEvents,
+  fetchManageHosts, fetchPaidGuests, fetchQuestionnaireResponses, openCohostLink, pickPoster, publishEvent, removeCohost, rsvp, saveChipIn, saveDisplayAndPrivacy,
+  saveQuestionnaire, saveRsvpOptions, setCohostLink, setPaidFlag, updateEvent, uploadCover,
 } from './event-api'
 
 const event = {
@@ -47,6 +48,8 @@ const eventPage = {
   sections: [{ title: 'Parking', body: 'Street only' }],
   chipIn: null,
   viewerHasPaid: false,
+  questionnaire: { isEnabled: false, questions: [] },
+  viewerAnswers: [],
 }
 
 /** A fetch that answers `status` with `body`, and records each request. */
@@ -454,5 +457,80 @@ describe('openCohostLink', () => {
     const api = respondWith(404, { error: 'cohost_link_not_found', message: 'This Cohost Link no longer works' })
 
     await expect(openCohostLink('http://api', 'abc123', api.fetcher)).resolves.toEqual({ isOk: false, message: 'This Cohost Link no longer works' })
+  })
+})
+
+const allergies: Question = { id: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', kind: 'Short Answer', prompt: 'Any allergies?', isRequired: true, choices: [] }
+
+const questionnaire = { isEnabled: true, questions: [allergies] }
+
+describe('saveQuestionnaire', () => {
+  it('puts the Questionnaire to the Event and gives the updated Event page', async () => {
+    const api = respondWith(200, { ...eventPage, questionnaire })
+
+    await expect(saveQuestionnaire('http://api', event.id, questionnaire, api.fetcher)).resolves.toEqual({ isOk: true, event: { ...eventPage, questionnaire } })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/questionnaire`, method: 'PUT', body: questionnaire }])
+  })
+})
+
+describe('rsvp with answers', () => {
+  it('posts the Guest\'s answers to the Questionnaire with their RSVP', async () => {
+    const answers = [{ questionId: allergies.id, answer: 'Peanuts' }]
+    const api = respondWith(200, { ...eventPage, questionnaire, viewerGuestStatus: 'Going', viewerAnswers: answers })
+
+    await rsvp('http://api', event.id, { guestStatus: 'Going', plusOnes: 0, answers }, api.fetcher)
+
+    expect(api.requests[0]?.body).toEqual({ guestStatus: 'Going', plusOnes: 0, answers })
+  })
+
+  it('gives the API\'s message when a required question is unanswered', async () => {
+    const api = respondWith(400, { error: 'questionnaire_incomplete', message: 'Answer every required question' })
+
+    await expect(rsvp('http://api', event.id, { guestStatus: 'Going', answers: [] }, api.fetcher))
+      .resolves.toEqual({ isOk: false, message: 'Answer every required question' })
+  })
+})
+
+const responses = {
+  questions: questionnaire.questions,
+  responses: [{ guest: { id: '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'grace' }, guestStatus: 'Going', answers: [{ questionId: allergies.id, answer: 'None' }] }],
+}
+
+describe('fetchQuestionnaireResponses', () => {
+  it('gets each Guest\'s answers to the Event\'s Questionnaire', async () => {
+    const api = respondWith(200, responses)
+
+    await expect(fetchQuestionnaireResponses('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true, ...responses })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/questionnaire-responses`, method: 'GET', body: undefined }])
+  })
+
+  it('gives the API\'s message when the viewer is not a Host', async () => {
+    const api = respondWith(403, { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' })
+
+    await expect(fetchQuestionnaireResponses('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: false, message: 'Only the Event\'s Hosts can do this' })
+  })
+})
+
+describe('exportQuestionnaireResponses', () => {
+  it('gets the responses as CSV', async () => {
+    const csv = 'Guest,Guest Status,Any allergies?\r\ngrace,Going,None\r\n'
+    const requests: string[] = []
+    const fetcher = (async (url: string) => {
+      requests.push(url)
+      return new Response(csv, { status: 200, headers: { 'content-type': 'text/csv; charset=utf-8' } })
+    }) as typeof fetch
+
+    await expect(exportQuestionnaireResponses('http://api', event.id, fetcher)).resolves.toEqual({ isOk: true, csv })
+    expect(requests).toEqual([`http://api/events/${event.id}/questionnaire-responses.csv`])
+  })
+
+  it('gives the API\'s message when the viewer is not a Host', async () => {
+    const api = respondWith(403, { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' })
+
+    await expect(exportQuestionnaireResponses('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: false, message: 'Only the Event\'s Hosts can do this' })
+  })
+
+  it('says the server can\'t be reached when the request fails', async () => {
+    await expect(exportQuestionnaireResponses('http://api', event.id, failing)).resolves.toEqual({ isOk: false, message: 'Can\'t reach the server. Try again.' })
   })
 })

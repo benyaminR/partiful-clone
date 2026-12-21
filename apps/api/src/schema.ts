@@ -2,7 +2,8 @@
 // run `pnpm db:generate` after a change to write the migration into ./drizzle.
 import {
   DEFAULT_EFFECT, DEFAULT_RSVP_BUTTON_STYLE, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, NOTIFICATION_KINDS,
-  type ChipInCurrency, type ChipInHandle, type ChipInRequirement, type CustomFieldIcon, type Effect, type GuestListDisplay, type Visibility, type RsvpButtonStyle, type Theme, type TitleFont,
+  type Answer, type ChipInCurrency, type ChipInHandle, type ChipInRequirement, type CustomFieldIcon, type Effect, type GuestListDisplay, type QuestionKind, type Visibility,
+  type RsvpButtonStyle, type Theme, type TitleFont,
 } from '@partiful-clone/shared'
 import { boolean, date, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
@@ -71,6 +72,8 @@ export const events = pgTable('events', {
   isAddressHiddenUntilGoing: boolean('address_hidden_until_going').notNull().default(false),
   /** The city of the Location Suggestion the Host picked; `null` for a free-text location. */
   locationCity: text('location_city'),
+  /** Whether Guests answer the Event's Questionnaire when they RSVP. */
+  isQuestionnaireEnabled: boolean('questionnaire_enabled').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('events_host_id_idx').on(table.hostId)])
 
@@ -151,3 +154,21 @@ export const chipIns = pgTable('chip_ins', {
   /** In the order the Host added them, at most one per app. */
   handles: jsonb('handles').$type<ChipInHandle[]>().notNull(),
 })
+/** A question of an Event's Questionnaire, shown at `position` among its questions. */
+export const questionnaireQuestions = pgTable('questionnaire_questions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+  kind: text('kind').$type<QuestionKind>().notNull(),
+  prompt: text('prompt').notNull(),
+  isRequired: boolean('required').notNull().default(false),
+  /** What a Multiple Choice or Checkbox question offers; empty for the other kinds. */
+  choices: text('choices').array().notNull().default([]),
+}, (table) => [index('questionnaire_questions_event_id_idx').on(table.eventId)])
+
+/** A Guest's answer to a question of the Event's Questionnaire: the text written or choice picked, or the choices ticked. */
+export const questionnaireAnswers = pgTable('questionnaire_answers', {
+  guestId: uuid('guest_id').notNull().references(() => guests.id, { onDelete: 'cascade' }),
+  questionId: uuid('question_id').notNull().references(() => questionnaireQuestions.id, { onDelete: 'cascade' }),
+  answer: jsonb('answer').$type<Answer['answer']>().notNull(),
+}, (table) => [primaryKey({ columns: [table.guestId, table.questionId] })])

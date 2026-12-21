@@ -51,7 +51,7 @@ export function HostActionBar({ event, onCancel }: { event: EventPage, onCancel:
   )
 }
 
-/** The More menu: Event Settings, and Cancel Event and Delete Event, each confirmed first. */
+/** The More menu: Event Settings, View questionnaire responses, and Cancel Event and Delete Event, each confirmed first. */
 function MoreMenu({ event, isOpen, onClose, onCancel }: {
   event: Event
   isOpen: boolean
@@ -97,8 +97,14 @@ function MoreMenu({ event, isOpen, onClose, onCancel }: {
     router.push(`/e/${event.id}/settings`)
   }
 
+  function openQuestionnaireResponses() {
+    onClose()
+    router.push(`/e/${event.id}/questionnaire-responses`)
+  }
+
   const actions: Record<MoreMenuEntry, () => void> = {
     'Event Settings': openEventSettings,
+    'View questionnaire responses': openQuestionnaireResponses,
     'Cancel Event': confirmCancel,
     'Delete Event': confirmDelete,
   }
@@ -112,7 +118,7 @@ function MoreMenu({ event, isOpen, onClose, onCancel }: {
               key={entry} testID={`more-menu-${entry.toLowerCase().replaceAll(' ', '-')}`} accessibilityRole="button"
               style={eventStyles.menuRow} onPress={actions[entry]}
             >
-              <Text style={[eventStyles.menuRowText, entry !== 'Event Settings' && eventStyles.destructiveText]}>{entry}</Text>
+              <Text style={[eventStyles.menuRowText, (entry === 'Cancel Event' || entry === 'Delete Event') && eventStyles.destructiveText]}>{entry}</Text>
             </Pressable>
           ))}
           <Pressable testID="more-menu-close" accessibilityRole="button" style={eventStyles.secondaryButton} onPress={onClose}>

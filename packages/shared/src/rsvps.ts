@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { chipInSchema } from './chip-in.ts'
 import { customFieldResponseSchema, eventSectionSchema } from './custom-fields.ts'
 import { eventSchema, instantSchema } from './events.ts'
+import { answerSchema, questionnaireSchema } from './questionnaire.ts'
 
 /** A Guest's relationship to an Event. */
 export const GUEST_STATUSES = ['Invited', 'Going', 'Maybe', 'Can\'t Go', 'Pending', 'Declined', 'Waitlisted'] as const
@@ -18,6 +19,8 @@ export const rsvpRequestSchema = z.object({
   guestStatus: z.enum(RSVP_GUEST_STATUSES, { error: 'Choose Going, Maybe or Can\'t Go' }),
   /** How many Plus Ones the Guest brings, up to the Event's Plus One limit. */
   plusOnes: z.number().int({ error: 'Plus Ones must be 0 or more' }).min(0, { error: 'Plus Ones must be 0 or more' }).default(0),
+  /** The Guest's answers to the Event's Questionnaire, which an RSVP of Going or Maybe needs while it is on. */
+  answers: z.array(answerSchema).optional(),
 })
 
 export type RsvpRequest = z.input<typeof rsvpRequestSchema>
@@ -117,6 +120,9 @@ export const eventPageSchema = eventSchema.extend({
   chipIn: chipInSchema.nullable(),
   /** The viewer's Paid Flag: whether they say they paid the Chip In. Never verified. */
   viewerHasPaid: z.boolean(),
+  questionnaire: questionnaireSchema,
+  /** The viewer's answers to the Questionnaire, in its order; none when they are not a Guest. */
+  viewerAnswers: z.array(answerSchema),
 })
 
 export type EventPage = z.infer<typeof eventPageSchema>

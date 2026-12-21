@@ -226,6 +226,14 @@ _Avoid_: Cutoff, RSVP expiry
 Host-defined questions a Guest answers when RSVPing.
 _Avoid_: Form, survey
 
+**Question Kind**:
+What a Questionnaire question asks for: Short Answer (a line of text), Long Answer (a paragraph), Multiple Choice (one of its choices) or Checkbox (any of its choices). A Host also marks each question required or not.
+_Avoid_: Question type, field type
+
+**Questionnaire Response**:
+A Guest's answers to an Event's Questionnaire, given with an RSVP of Going or Maybe. Hosts and Cohosts view them per Guest and export them as CSV. Distinct from the RSVP itself.
+_Avoid_: Submission, form entry
+
 ## Communities
 
 **Community**:

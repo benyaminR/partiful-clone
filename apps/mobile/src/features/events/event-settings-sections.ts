@@ -18,7 +18,7 @@ const SECTIONS: readonly { section: EventSettingsSection, isBuilt: boolean }[] =
   { section: 'Manage Hosts', isBuilt: true },
   { section: 'RSVP Options', isBuilt: true },
   { section: 'Chip In', isBuilt: true },
-  { section: 'Questionnaire', isBuilt: false },
+  { section: 'Questionnaire', isBuilt: true },
   { section: 'Audience/Privacy', isBuilt: true },
   { section: 'Display & Privacy', isBuilt: true },
   { section: 'Photo Album', isBuilt: false },
