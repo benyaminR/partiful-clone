@@ -54,7 +54,7 @@ describe('GET /search', () => {
     expect((await app.inject({ method: 'GET', url: '/search', headers: viewer.headers, query: { q: ' ' } })).statusCode).toBe(400)
   })
 
-  it('finds Public Events by title, description and location, never Private Events or Drafts', async () => {
+  it('matches Public Events by title, description and location, never Private, Draft or Cancelled Events', async () => {
     const host = await signUpUser()
     const viewer = await signUpUser()
     const word = `zyx${randomUUID().slice(0, 8)}`
@@ -63,6 +63,8 @@ describe('GET /search', () => {
     const byLocation = await createPublishedEvent(host.headers, 'Public', { locationText: `The ${word} bar` })
     await createPublishedEvent(host.headers, 'Private', { title: `Secret ${word}` })
     await app.inject({ method: 'POST', url: '/events', headers: host.headers, payload: { title: `Draft ${word}`, timezone: 'UTC', startsAt: hoursFromNow(5) } })
+    const cancelled = await createPublishedEvent(host.headers, 'Public', { title: `Cancelled ${word}` })
+    expect((await app.inject({ method: 'POST', url: `/events/${cancelled.id}/cancel`, headers: host.headers })).statusCode).toBe(200)
 
     const results = await search(viewer.headers, word, 'Events')
 
@@ -84,7 +86,7 @@ describe('GET /search', () => {
       .toEqual([[starred.id, true], [unstarred.id, false]].sort())
   })
 
-  it('finds Users by name, Mutuals first, with whether the viewer Follows them, and never the viewer', async () => {
+  it('matches Users by name, Mutuals first, with whether the viewer Follows them, and never the viewer', async () => {
     const word = `nm${randomUUID().slice(0, 8)}`
     const viewer = await signUpUser(`${word}-viewer`)
     const stranger = await signUpUser(`${word}-a`)
@@ -104,12 +106,12 @@ describe('GET /search', () => {
     ])
   })
 
-  it('finds Users by first and last name', async () => {
+  it('matches Users by first and last name', async () => {
     const viewer = await signUpUser()
     const target = await signUpUser()
     const first = `Fn${randomUUID().slice(0, 8)}`
-    const put = await app.inject({ method: 'PATCH', url: '/me/profile', headers: target.headers, payload: { firstName: first, lastName: 'Okonkwo' } })
-    expect(put.statusCode).toBe(200)
+    const patched = await app.inject({ method: 'PATCH', url: '/me/profile', headers: target.headers, payload: { firstName: first, lastName: 'Okonkwo' } })
+    expect(patched.statusCode).toBe(200)
 
     expect((await search(viewer.headers, `${first.toLowerCase()} okon`, 'People')).people.map(({ id }) => id)).toEqual([target.user.id])
   })

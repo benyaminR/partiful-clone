@@ -410,11 +410,11 @@ export {
 export {
   SEARCH_TABS,
   searchEventResultSchema,
-  searchPersonResultSchema,
+  searchUserResultSchema,
   searchQuerySchema,
   searchResultsSchema,
   type SearchEventResult,
-  type SearchPersonResult,
+  type SearchUserResult,
   type SearchQuery,
   type SearchResults,
   type SearchTab,

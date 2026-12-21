@@ -1,5 +1,5 @@
 import { and, asc, eq, ilike, notExists, or, sql } from 'drizzle-orm'
-import type { SearchEventResult, SearchPersonResult, SearchResults, SearchTab, SessionUser } from '@partiful-clone/shared'
+import type { SearchEventResult, SearchUserResult, SearchResults, SearchTab, SessionUser } from '@partiful-clone/shared'
 import { doesNotBlock } from './blocks.ts'
 import type { Database } from './database.ts'
 import { isNotPast, selectHomeEvents } from './event-routes.ts'
@@ -21,7 +21,7 @@ export async function search(db: Database, viewer: SessionUser, text: string, ta
 
 async function searchEvents(db: Database, viewer: SessionUser, text: string): Promise<SearchEventResult[]> {
   const pattern = containsPattern(text)
-  const found = await selectHomeEvents(db, viewer, and(
+  const matching = await selectHomeEvents(db, viewer, and(
     eq(events.status, 'Published'),
     eq(events.visibility, 'Public'),
     isNotPast,
@@ -32,10 +32,10 @@ async function searchEvents(db: Database, viewer: SessionUser, text: string): Pr
     ))),
   ))
   const starred = new Set((await db.select({ eventId: interests.eventId }).from(interests).where(eq(interests.userId, viewer.id))).map(({ eventId }) => eventId))
-  return found.map((event) => ({ event, viewerIsInterested: starred.has(event.id) }))
+  return matching.map((event) => ({ event, viewerIsInterested: starred.has(event.id) }))
 }
 
-async function searchPeople(db: Database, viewer: SessionUser, text: string): Promise<SearchPersonResult[]> {
+async function searchPeople(db: Database, viewer: SessionUser, text: string): Promise<SearchUserResult[]> {
   const pattern = containsPattern(text)
   const emailName = sql`split_part(${users.email}, '@', 1)`
   const rows = await db.select({ id: users.id, email: users.email, avatarKey: users.avatarKey }).from(users)
@@ -53,7 +53,7 @@ async function searchPeople(db: Database, viewer: SessionUser, text: string): Pr
     .orderBy(asc(users.email), asc(users.id))
   const mutualIds = new Set((await readMutuals(db, viewer.id)).map(({ id }) => id))
   const followedIds = new Set((await db.select({ id: follows.followeeId }).from(follows).where(eq(follows.followerId, viewer.id))).map(({ id }) => id))
-  const people = rows.map(({ id, email, avatarKey }): SearchPersonResult => ({
+  const people = rows.map(({ id, email, avatarKey }): SearchUserResult => ({
     id,
     displayName: displayNameOf(email),
     avatarUrl: avatarKey === null ? null : `/avatars/${avatarKey}`,
@@ -65,4 +65,3 @@ async function searchPeople(db: Database, viewer: SessionUser, text: string): Pr
 
 /** A LIKE pattern matching `text` anywhere, with its wildcards taken literally. */
 const containsPattern = (text: string): string => `%${text.replace(/[\\%_]/g, '\\$&')}%`
-

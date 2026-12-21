@@ -13,7 +13,7 @@ export const searchQuerySchema = z.object({
 
 export type SearchQuery = z.infer<typeof searchQuerySchema>
 
-/** An Event found by Search, with whether the viewer starred it Interested. */
+/** An Event in the results of a Search, with whether the viewer starred it Interested. */
 export const searchEventResultSchema = z.object({
   event: eventSchema,
   viewerIsInterested: z.boolean(),
@@ -21,8 +21,8 @@ export const searchEventResultSchema = z.object({
 
 export type SearchEventResult = z.infer<typeof searchEventResultSchema>
 
-/** A User found by Search. */
-export const searchPersonResultSchema = z.object({
+/** A User in the results of a Search. */
+export const searchUserResultSchema = z.object({
   id: z.uuid(),
   displayName: z.string(),
   avatarUrl: z.string().nullable(),
@@ -32,7 +32,7 @@ export const searchPersonResultSchema = z.object({
   viewerFollows: z.boolean(),
 })
 
-export type SearchPersonResult = z.infer<typeof searchPersonResultSchema>
+export type SearchUserResult = z.infer<typeof searchUserResultSchema>
 
 /**
  * The results of a search. `events` holds Public Events only and is empty on the People tab; `people` holds
@@ -40,7 +40,7 @@ export type SearchPersonResult = z.infer<typeof searchPersonResultSchema>
  */
 export const searchResultsSchema = z.object({
   events: z.array(searchEventResultSchema),
-  people: z.array(searchPersonResultSchema),
+  people: z.array(searchUserResultSchema),
 })
 
 export type SearchResults = z.infer<typeof searchResultsSchema>

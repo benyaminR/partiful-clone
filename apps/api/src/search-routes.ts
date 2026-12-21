@@ -8,7 +8,7 @@ import { readSignedInUser } from './sessions.ts'
 export function registerSearchRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string): void {
   app.get('/search', async (request, reply) => {
     const user = await readSignedInUser(request.headers.authorization, accessTokenSecret)
-    if (user === undefined) return reply.code(401).send({ error: 'unauthenticated', message: 'Log in to continue' } satisfies ApiError)
+    if (user === undefined) return reply.code(401).send(UNAUTHENTICATED)
 
     const query = searchQuerySchema.safeParse(request.query)
     if (!query.success) {
@@ -17,3 +17,5 @@ export function registerSearchRoutes(app: FastifyInstance, db: Database, accessT
     return await search(db, user, query.data.q, query.data.tab) satisfies SearchResults
   })
 }
+
+const UNAUTHENTICATED: ApiError = { error: 'unauthenticated', message: 'Log in to continue' }
