@@ -1,6 +1,6 @@
 import { profileLink } from '@partiful-clone/shared'
 import { router } from 'expo-router'
-import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native'
+import { Alert, Pressable, ScrollView, Share, StyleSheet, Text } from 'react-native'
 import { authStyles } from '@/features/auth/auth-styles'
 import { useSession } from '@/features/auth/session-provider'
 import { YourCardsSection } from '@/features/cards/your-cards-section'
