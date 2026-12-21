@@ -139,6 +139,7 @@ export {
   MAX_QUESTIONS,
   QUESTION_KINDS,
   answerSchema,
+  isChoiceQuestionKind,
   questionKindSchema,
   questionRequestSchema,
   questionSchema,

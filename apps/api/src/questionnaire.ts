@@ -21,7 +21,7 @@ export async function readQuestionnaire(db: Database, eventId: string): Promise<
 
 /**
  * Replaces the Event's Questionnaire with `request`, in its order. A question sent with the id of one of the Event's
- * questions keeps that id and the Guests' answers to it; a question left out goes, with its answers.
+ * questions keeps that id and the Guests' answers it can still take; a question left out goes, with its answers.
  */
 export async function saveQuestionnaire(db: Database, eventId: string, { isEnabled, questions }: z.output<typeof questionnaireRequestSchema>): Promise<void> {
   await db.transaction(async (tx) => {
@@ -37,11 +37,28 @@ export async function saveQuestionnaire(db: Database, eventId: string, { isEnabl
       const question = { kind, prompt, isRequired, choices, position }
       if (id !== undefined && savedIds.has(id)) {
         await tx.update(questionnaireQuestions).set(question).where(eq(questionnaireQuestions.id, id))
+        await dropUnfitAnswers(tx, { id, kind, prompt, isRequired, choices })
       } else {
         await tx.insert(questionnaireQuestions).values({ ...question, eventId })
       }
     }
   })
+}
+
+/**
+ * Fits the Guests' answers to `question` after a Host changes its kind or choices: a Checkbox answer keeps the ticked choices
+ * still offered, and an answer the question can no longer take goes.
+ */
+async function dropUnfitAnswers(tx: Transaction, question: Question): Promise<void> {
+  const answers = await tx.select({ guestId: questionnaireAnswers.guestId, answer: questionnaireAnswers.answer })
+    .from(questionnaireAnswers).where(eq(questionnaireAnswers.questionId, question.id))
+  for (const { guestId, answer } of answers) {
+    const stillOffered = Array.isArray(answer) ? answer.filter((choice) => question.choices.includes(choice)) : answer
+    const fitted = toAnswer(question, stillOffered)
+    const byGuest = and(eq(questionnaireAnswers.guestId, guestId), eq(questionnaireAnswers.questionId, question.id))
+    if (fitted === undefined || fitted === 'Not a choice') await tx.delete(questionnaireAnswers).where(byGuest)
+    else if (JSON.stringify(fitted) !== JSON.stringify(answer)) await tx.update(questionnaireAnswers).set({ answer: fitted }).where(byGuest)
+  }
 }
 
 /**
@@ -56,7 +73,7 @@ export type AnswersReading =
   | { kind: 'Incomplete' }
 
 /** Checks a Guest's answers against the Questionnaire's questions. */
-export function readAnswers(questions: Question[], answers: Answer[]): AnswersReading {
+export function checkAnswers(questions: Question[], answers: Answer[]): AnswersReading {
   const answerOf = new Map(answers.map(({ questionId, answer }) => [questionId, answer]))
   if (answers.some(({ questionId }) => !questions.some(({ id }) => id === questionId))) return { kind: 'Unknown question' }
 

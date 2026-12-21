@@ -25,7 +25,7 @@ import { countSpotsLeft, countSpotsTaken, decidePendingGuest, displayNameOf, loc
 import { IMAGE_CONTENT_TYPES } from './images.ts'
 import { notify } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
-import { readAnswers, readQuestionnaire, readQuestionnaireResponses, readViewerAnswers, saveQuestionnaire, toQuestionnaireCsv } from './questionnaire.ts'
+import { checkAnswers, readQuestionnaire, readQuestionnaireResponses, readViewerAnswers, saveQuestionnaire, toQuestionnaireCsv } from './questionnaire.ts'
 import { haveRsvpsClosed, type RsvpSettings, readRsvpSettings, saveRsvpOptions } from './rsvp-options.ts'
 import { events, guests, users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
@@ -208,7 +208,7 @@ function registerRsvpRoutes(
     let answers: Answer[] | undefined
     const questionnaire = await readQuestionnaire(db, event.id)
     if (questionnaire.isEnabled && choice.guestStatus !== 'Can\'t Go') {
-      const reading = readAnswers(questionnaire.questions, sentAnswers ?? [])
+      const reading = checkAnswers(questionnaire.questions, sentAnswers ?? [])
       if (reading.kind === 'Incomplete') return reply.code(400).send(QUESTIONNAIRE_INCOMPLETE)
       if (reading.kind === 'Unknown question') return reply.code(400).send({ error: 'invalid_answer', message: 'Answer only this Event\'s questions' } satisfies ApiError)
       if (reading.kind === 'Not a choice') return reply.code(400).send({ error: 'invalid_answer', message: 'Pick from the question\'s choices' } satisfies ApiError)

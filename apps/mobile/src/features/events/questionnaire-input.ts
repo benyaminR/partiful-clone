@@ -1,5 +1,5 @@
 import {
-  CHOICE_QUESTION_KINDS, questionnaireRequestSchema, type Questionnaire, type QuestionKind, type QuestionnaireRequest,
+  isChoiceQuestionKind, questionnaireRequestSchema, type Questionnaire, type QuestionKind, type QuestionnaireRequest,
 } from '@partiful-clone/shared'
 import type { InputReading } from '@/features/auth/auth-input'
 
@@ -26,8 +26,6 @@ export const toQuestionnaireInput = ({ isEnabled, questions }: Questionnaire): Q
 /** The Questionnaire with a blank, optional Short Answer question added last. */
 export const addQuestion = (input: QuestionnaireInput): QuestionnaireInput =>
   ({ ...input, questions: [...input.questions, { kind: 'Short Answer', prompt: '', isRequired: false, choices: [] }] })
-
-const isChoiceQuestionKind = (kind: QuestionKind): boolean => (CHOICE_QUESTION_KINDS as readonly QuestionKind[]).includes(kind)
 
 /** The question turned into `kind`: a question that now offers choices keeps its own, or starts with two blank ones; any other has none. */
 export function changeQuestionKind(question: QuestionInput, kind: QuestionKind): QuestionInput {

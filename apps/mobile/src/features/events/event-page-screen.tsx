@@ -206,7 +206,7 @@ function RsvpBar({ event, isRsvping, onChoose }: {
         <Text testID="rsvp-waitlisted" style={eventStyles.hint}>You're on the Waitlist. We'll let you know if a spot opens up.</Text>
       )}
       <QuestionnaireSheet
-        guestStatus={answeringFor} questions={event.questionnaire.questions} answers={event.viewerAnswers}
+        key={JSON.stringify(event.viewerAnswers)} guestStatus={answeringFor} questions={event.questionnaire.questions} answers={event.viewerAnswers}
         onClose={() => setAnsweringFor(undefined)}
         onRsvp={(answers) => {
           if (answeringFor !== undefined) onChoose({ guestStatus: answeringFor, plusOnes: stepPlusOnes(plusOnes, 0, plusOneLimit), answers })

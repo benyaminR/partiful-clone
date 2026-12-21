@@ -86,6 +86,23 @@ describe('PUT /events/:id/questionnaire', () => {
     expect(eventPageSchema.parse(answer.json()).questionnaire).toEqual({ isEnabled: false, questions: [saved.questionnaire.questions[1]] })
   })
 
+  it('drops the Guests\' answers a question can no longer take when the Host changes its choices', async () => {
+    const host = await signUpUser()
+    const fishGuest = await signUpUser()
+    const daysGuest = await signUpUser()
+    const { event, questionIds: [mainCourseId, daysId] } = await createEventWithQuestionnaire(host.headers, [mainCourse, days])
+    await rsvp(fishGuest.headers, event.id, { guestStatus: 'Going', answers: [{ questionId: mainCourseId, answer: 'Fish' }] })
+    await rsvp(daysGuest.headers, event.id, { guestStatus: 'Going', answers: [{ questionId: daysId, answer: ['Fri', 'Sun'] }] })
+
+    await saveQuestionnaire(host.headers, event.id, {
+      isEnabled: true,
+      questions: [{ ...mainCourse, id: mainCourseId, choices: ['Pasta', 'Salad'] }, { ...days, id: daysId, choices: ['Sat', 'Sun'] }],
+    })
+
+    expect((await viewEventPage(fishGuest.headers, event.id)).viewerAnswers).toEqual([])
+    expect((await viewEventPage(daysGuest.headers, event.id)).viewerAnswers).toEqual([{ questionId: daysId, answer: ['Sun'] }])
+  })
+
   it('rejects a Questionnaire from a User who is not a Host', async () => {
     const host = await signUpUser()
     const guest = await signUpUser()

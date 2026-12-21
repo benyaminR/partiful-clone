@@ -16,7 +16,8 @@ export const MAX_QUESTIONS = 20
 /** The most choices a Multiple Choice or Checkbox question offers. */
 export const MAX_CHOICES = 20
 
-const isChoiceQuestionKind = (kind: QuestionKind): boolean => (CHOICE_QUESTION_KINDS as readonly QuestionKind[]).includes(kind)
+/** Whether a Guest answers a question of `kind` by picking from its choices. */
+export const isChoiceQuestionKind = (kind: QuestionKind): boolean => (CHOICE_QUESTION_KINDS as readonly QuestionKind[]).includes(kind)
 
 /** A question as a Host sends it. A question saved before keeps its `id`, and with it the Guests' answers. */
 export const questionRequestSchema = z.object({
