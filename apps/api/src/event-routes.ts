@@ -140,9 +140,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
 
     const outcome = await rsvp(db, { eventId: event.id, userId: user.id, ...parsed.data })
     if (outcome.kind === 'Too many Plus Ones') {
-      const { plusOneLimit } = outcome
-      const message = plusOneLimit === 0 ? 'This Event allows no Plus Ones' : `You can bring up to ${plusOneLimit} Plus ${plusOneLimit === 1 ? 'One' : 'Ones'}`
-      return reply.code(400).send({ error: 'too_many_plus_ones', message } satisfies ApiError)
+      return reply.code(400).send({ error: 'too_many_plus_ones', message: tooManyPlusOnesMessage(outcome.plusOneLimit) } satisfies ApiError)
     }
     if (outcome.kind === 'Event is full') return reply.code(409).send({ error: 'event_full', message: 'Event is full' } satisfies ApiError)
     return toEventPage(db, event, user)
@@ -152,6 +150,10 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
   registerCoverRoutes(app, db, objectStorage, requireSignedInUser)
   registerHomeRoutes(app, db, requireSignedInUser)
 }
+
+/** Why an RSVP with more Plus Ones than the Event's Plus One limit was rejected. */
+const tooManyPlusOnesMessage = (plusOneLimit: number): string =>
+  plusOneLimit === 0 ? 'This Event allows no Plus Ones' : `You can bring up to ${plusOneLimit} Plus ${plusOneLimit === 1 ? 'One' : 'Ones'}`
 
 /** Answers 401 and gives `undefined` unless the request is from a signed-in User. */
 type RequireSignedInUser = (authorization: string | undefined, reply: FastifyReply) => Promise<SessionUser | undefined>
