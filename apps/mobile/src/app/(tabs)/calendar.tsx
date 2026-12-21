@@ -1,5 +1,3 @@
-import { PlaceholderScreen } from '@/features/placeholder-screen'
+import { CalendarScreen } from '@/features/calendar/calendar-screen'
 
-export default function CalendarScreen() {
-  return <PlaceholderScreen title="Calendar" />
-}
+export default CalendarScreen

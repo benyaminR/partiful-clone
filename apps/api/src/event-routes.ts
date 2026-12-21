@@ -1157,7 +1157,7 @@ const selectEvents = (db: Database, viewer: SessionUser) => db.select({
   .leftJoin(guests, and(eq(guests.eventId, events.id), eq(guests.userId, viewer.id)))
 
 /** Whether `user` is a Cohost of the Event. */
-const isCohostOf = (db: Database, user: SessionUser) => exists(
+export const isCohostOf = (db: Database, user: SessionUser) => exists(
   db.select({ userId: eventCohosts.userId }).from(eventCohosts)
     .where(and(eq(eventCohosts.eventId, events.id), eq(eventCohosts.userId, user.id))),
 ).mapWith(Boolean)

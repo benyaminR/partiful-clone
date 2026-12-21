@@ -33,11 +33,13 @@ async function searchEvents(db: Database, viewer: SessionUser, text: string): Pr
  * Whether an Event is one Search and Explore may show the viewer: Published, Public and not Past, hosted by no User who Blocks
  * the viewer or whom the viewer Blocks.
  */
-export function isPublicUpcomingFor(db: Database, viewer: SessionUser) {
+export const isPublicUpcomingFor = (db: Database, viewer: SessionUser) => and(isPublicFor(db, viewer), isNotPast)
+
+/** Whether an Event is Published and Public, hosted by no User who Blocks the viewer or whom the viewer Blocks, Past or not. */
+export function isPublicFor(db: Database, viewer: SessionUser) {
   return and(
     eq(events.status, 'Published'),
     eq(events.visibility, 'Public'),
-    isNotPast,
     notExists(db.select({ blockerId: blocks.blockerId }).from(blocks).where(or(
       and(eq(blocks.blockerId, viewer.id), eq(blocks.blockedId, events.hostId)),
       and(eq(blocks.blockerId, events.hostId), eq(blocks.blockedId, viewer.id)),
