@@ -1,17 +1,16 @@
 import { z } from 'zod'
 import { mutualSchema } from './mutuals.ts'
+import { E164, withoutPhoneSeparators } from './profile.ts'
 
-/** Separators written inside phone numbers, and a national trunk prefix after the country code, as in `+44 (0)20`. */
-const PHONE_NOISE = /\(0\)|[\s().-]/g
-
-const E164 = /^\+[1-9]\d{6,14}$/
+/** The most device contacts' phone numbers one Contact Matching takes. */
+export const MAX_CONTACT_PHONE_NUMBERS = 5000
 
 /**
  * A device contact's phone number normalised to E.164, or `undefined` if it cannot be. A number without a country code
  * is read as a US or Canadian one when it has ten digits (or eleven starting with 1).
  */
 export function contactPhoneNumberToE164(phoneNumber: string): string | undefined {
-  const written = phoneNumber.replace(PHONE_NOISE, '').replace(/^00/, '+')
+  const written = withoutPhoneSeparators(phoneNumber)
   const e164 = written.startsWith('+') ? written
     : /^\d{10}$/.test(written) ? `+1${written}`
       : /^1\d{10}$/.test(written) ? `+${written}`
@@ -21,10 +20,11 @@ export function contactPhoneNumberToE164(phoneNumber: string): string | undefine
 
 /**
  * `PUT /me/contact-matches`: the phone numbers of the signed-in User's device contacts, as written on the device.
- * They are normalised to E.164 before matching; those that cannot be are left out.
+ * They are normalised to E.164 before matching; those that cannot be are left out. At most
+ * `MAX_CONTACT_PHONE_NUMBERS` are taken.
  */
 export const contactMatchingRequestSchema = z.object({
-  phoneNumbers: z.array(z.string()).transform((phoneNumbers) => [
+  phoneNumbers: z.array(z.string()).max(MAX_CONTACT_PHONE_NUMBERS).transform((phoneNumbers) => [
     ...new Set(phoneNumbers.map(contactPhoneNumberToE164).filter((phoneNumber) => phoneNumber !== undefined)),
   ]),
 })

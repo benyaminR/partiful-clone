@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { contactMatchesSchema, contactMatchingRequestSchema, invitePickerSchema } from './contact-matching.ts'
+import { MAX_CONTACT_PHONE_NUMBERS, contactMatchesSchema, contactMatchingRequestSchema, invitePickerSchema } from './contact-matching.ts'
 
 const ada = { id: '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'ada' }
 const grace = { id: '7f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'grace' }
@@ -21,6 +21,12 @@ describe('contactMatchingRequestSchema', () => {
 
   it('accepts no phone numbers', () => {
     expect(phoneNumbersOf([])).toEqual([])
+  })
+
+  it('rejects more than MAX_CONTACT_PHONE_NUMBERS phone numbers', () => {
+    const phoneNumbers = Array.from({ length: MAX_CONTACT_PHONE_NUMBERS + 1 }, (_, index) => `+1212${String(index).padStart(7, '0')}`)
+    expect(contactMatchingRequestSchema.safeParse({ phoneNumbers }).success).toBe(false)
+    expect(contactMatchingRequestSchema.safeParse({ phoneNumbers: phoneNumbers.slice(1) }).success).toBe(true)
   })
 
   it('rejects a request without phone numbers', () => {

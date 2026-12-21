@@ -250,7 +250,7 @@ _Avoid_: Saved, bookmarked, favorite
 The Event Settings menu section where a Host or Cohost sets how an Event takes RSVPs: whether Maybe is offered, Allow Guests To Invite Mutuals, the RSVP Button Style and the RSVP Deadline.
 
 **Allow Guests To Invite Mutuals**:
-The RSVP Options switch that lets an Event's Going and Maybe Guests invite their Mutuals from the Invite Picker, as its Hosts and Cohosts always can. Off by default.
+The RSVP Options switch that lets an Event's Going and Maybe Guests invite their Mutuals and Contact Matches from the Invite Picker, as its Hosts and Cohosts always can. Off by default.
 
 **RSVP Button Style**:
 How an Event's RSVP bar draws its Going / Maybe / Can't Go buttons: Classic (the default), Hearts or Emojis. Visual only.

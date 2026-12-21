@@ -312,6 +312,7 @@ export {
   type Mutuals,
 } from './mutuals.ts'
 export {
+  MAX_CONTACT_PHONE_NUMBERS,
   contactMatchSchema,
   contactMatchesSchema,
   contactMatchingRequestSchema,
