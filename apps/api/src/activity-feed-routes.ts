@@ -57,18 +57,12 @@ export function registerActivityFeedRoutes(
     if ('error' in repliedTo) return reply.code(repliedTo.statusCode).send(repliedTo.error)
     const { parent } = repliedTo
 
-    const { photoId } = parsed.data
-    if (photoId !== undefined && !await isOwnCommentPhoto(db, { eventId: event.id, uploaderId: user.id, id: photoId })) {
-      return reply.code(404).send(COMMENT_PHOTO_NOT_FOUND)
-    }
-
-    const mentionedUserIds = [...new Set(parsed.data.mentionedUserIds)]
-    const mentionable = new Set((await readMentionableUsers(db, event, user.id)).users.map(({ id }) => id))
-    if (!mentionedUserIds.every((id) => mentionable.has(id))) return reply.code(400).send(CANNOT_MENTION)
+    const checked = await checkPhotoAndMentions(db, event, user.id, parsed.data)
+    if ('error' in checked) return reply.code(checked.statusCode).send(checked.error)
+    const { mentionedUserIds } = checked
 
     const comment = await postComment(db, { eventId: event.id, authorId: user.id, ...parsed.data, mentionedUserIds })
-    if (parent !== undefined) await notifyRepliedTo(db, parent.authorId, comment, event)
-    await notifyMentioned(db, comment, event, parent?.authorId)
+    await notifyOfComment(db, comment, event, parent)
     liveUpdates.publish(activityFeedTopic(event.id), { kind: 'Comment posted', comment } satisfies ActivityFeedUpdate)
     return reply.code(201).send(comment)
   })
@@ -121,6 +115,29 @@ async function findRepliedTo(
   if (parent === undefined) return { statusCode: 404, error: COMMENT_NOT_FOUND }
   if (parent.parentId !== null) return { statusCode: 409, error: REPLY_TO_REPLY }
   return { parent }
+}
+
+/**
+ * The Users the Comment mentions, once each, or the error to answer a Comment whose Comment Photo the author did not
+ * upload to the Event, or who mentions someone they may not.
+ */
+async function checkPhotoAndMentions(
+  db: Database, event: Event, authorId: string, { photoId, mentionedUserIds }: { photoId?: string, mentionedUserIds?: string[] },
+): Promise<{ mentionedUserIds: string[] } | { statusCode: number, error: ApiError }> {
+  if (photoId !== undefined && !await isOwnCommentPhoto(db, { eventId: event.id, uploaderId: authorId, id: photoId })) {
+    return { statusCode: 404, error: COMMENT_PHOTO_NOT_FOUND }
+  }
+
+  const uniqueMentionedUserIds = [...new Set(mentionedUserIds)]
+  const mentionable = new Set((await readMentionableUsers(db, event, authorId)).users.map(({ id }) => id))
+  if (!uniqueMentionedUserIds.every((id) => mentionable.has(id))) return { statusCode: 400, error: CANNOT_MENTION }
+  return { mentionedUserIds: uniqueMentionedUserIds }
+}
+
+/** Tells the author of the Comment `parent` the new Comment replies to, if any, and each User it mentions. */
+async function notifyOfComment(db: Database, comment: Comment, event: Event, parent: { authorId: string } | undefined): Promise<void> {
+  if (parent !== undefined) await notifyRepliedTo(db, parent.authorId, comment, event)
+  await notifyMentioned(db, comment, event, parent?.authorId)
 }
 
 /** Tells the author of the Comment `reply` answers, unless they replied to themselves. */

@@ -106,7 +106,7 @@ function CommentComposer({ replyingTo, onCancelReply, mentionableUsers, uploadPh
   const [isPosting, setIsPosting] = useState(false)
   const [message, setMessage] = useState<string>()
   const isGifPickerAvailable = useIsGifPickerAvailable()
-  const canPost = (text.trim().length > 0 || gif !== undefined || photo !== undefined) && !isPosting && !isUploading
+  const canPost = hasContent(text, gif, photo) && !isPosting && !isUploading
 
   const mentionQuery = findMentionQuery(text, cursor)
   const suggestions = mentionQuery === undefined ? [] : suggestMentions(mentionableUsers, mentionQuery.query)
@@ -157,15 +157,7 @@ function CommentComposer({ replyingTo, onCancelReply, mentionableUsers, uploadPh
           </Pressable>
         </View>
       )}
-      {suggestions.length > 0 && (
-        <View testID="mention-suggestions" style={styles.suggestions}>
-          {suggestions.map((user) => (
-            <Pressable key={user.id} testID={`mention-suggestion-${user.id}`} accessibilityRole="button" style={styles.suggestion} onPress={() => mention(user)}>
-              <Text style={eventStyles.detail}>@{user.displayName}</Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
+      <MentionSuggestions suggestions={suggestions} onMention={mention} />
       <TextInput
         testID="comment-input" style={eventStyles.input} multiline value={text}
         onChangeText={(changed) => {
@@ -176,22 +168,10 @@ function CommentComposer({ replyingTo, onCancelReply, mentionableUsers, uploadPh
         onSelectionChange={({ nativeEvent }) => setCursor(nativeEvent.selection.end)}
         placeholder={replyingTo === undefined ? 'Write a Comment' : 'Write a reply'}
       />
-      {gif !== undefined && (
-        <ComposerPreview testID="comment-picked-gif" uri={gif.previewUrl} onRemove={() => setGif(undefined)} />
-      )}
-      {photo !== undefined && (
-        <ComposerPreview testID="comment-picked-photo" uri={photo.localUri} onRemove={() => setPhoto(undefined)} />
-      )}
-      <View style={styles.tools}>
-        {isGifPickerAvailable && (
-          <Pressable testID="comment-add-gif" accessibilityRole="button" onPress={() => setIsPickingGif(true)}>
-            <Text style={eventStyles.textButton}>GIF</Text>
-          </Pressable>
-        )}
-        <Pressable testID="comment-add-photo" accessibilityRole="button" disabled={isUploading} onPress={pickPhoto}>
-          <Text style={eventStyles.textButton}>{isUploading ? 'Uploading…' : 'Photo'}</Text>
-        </Pressable>
-      </View>
+      <ComposerPreviews gif={gif} photo={photo} onRemoveGif={() => setGif(undefined)} onRemovePhoto={() => setPhoto(undefined)} />
+      <ComposerTools
+        isGifPickerAvailable={isGifPickerAvailable} isUploading={isUploading} onAddGif={() => setIsPickingGif(true)} onAddPhoto={pickPhoto}
+      />
       {message !== undefined && <Text testID="comment-error" style={eventStyles.error}>{message}</Text>}
       <Pressable
         testID="comment-post" accessibilityRole="button" disabled={!canPost}
@@ -200,6 +180,60 @@ function CommentComposer({ replyingTo, onCancelReply, mentionableUsers, uploadPh
         <Text style={eventStyles.primaryButtonText}>Post</Text>
       </Pressable>
       {isGifPickerAvailable && <GifPicker isVisible={isPickingGif} onClose={() => setIsPickingGif(false)} onPick={setGif} />}
+    </View>
+  )
+}
+
+/** Whether the Comment being written has anything to post: text, a GIF or a Comment Photo. */
+const hasContent = (text: string, gif: Gif | undefined, photo: { uploaded: CommentPhoto } | undefined) =>
+  text.trim().length > 0 || gif !== undefined || photo !== undefined
+
+/** The Users matching the @name being typed, to pick one to mention. Hidden when none match. */
+function MentionSuggestions({ suggestions, onMention }: { suggestions: MentionableUser[], onMention: (user: MentionableUser) => void }) {
+  if (suggestions.length === 0) return null
+  return (
+    <View testID="mention-suggestions" style={styles.suggestions}>
+      {suggestions.map((user) => (
+        <Pressable key={user.id} testID={`mention-suggestion-${user.id}`} accessibilityRole="button" style={styles.suggestion} onPress={() => onMention(user)}>
+          <Text style={eventStyles.detail}>@{user.displayName}</Text>
+        </Pressable>
+      ))}
+    </View>
+  )
+}
+
+/** The GIF and Comment Photo picked for the Comment being written, each with a button to remove it. */
+function ComposerPreviews({ gif, photo, onRemoveGif, onRemovePhoto }: {
+  gif: Gif | undefined
+  photo: { localUri: string } | undefined
+  onRemoveGif: () => void
+  onRemovePhoto: () => void
+}) {
+  return (
+    <>
+      {gif !== undefined && <ComposerPreview testID="comment-picked-gif" uri={gif.previewUrl} onRemove={onRemoveGif} />}
+      {photo !== undefined && <ComposerPreview testID="comment-picked-photo" uri={photo.localUri} onRemove={onRemovePhoto} />}
+    </>
+  )
+}
+
+/** The composer's buttons to add a GIF (when the GIF picker is available) and a Comment Photo. */
+function ComposerTools({ isGifPickerAvailable, isUploading, onAddGif, onAddPhoto }: {
+  isGifPickerAvailable: boolean
+  isUploading: boolean
+  onAddGif: () => void
+  onAddPhoto: () => void
+}) {
+  return (
+    <View style={styles.tools}>
+      {isGifPickerAvailable && (
+        <Pressable testID="comment-add-gif" accessibilityRole="button" onPress={onAddGif}>
+          <Text style={eventStyles.textButton}>GIF</Text>
+        </Pressable>
+      )}
+      <Pressable testID="comment-add-photo" accessibilityRole="button" disabled={isUploading} onPress={onAddPhoto}>
+        <Text style={eventStyles.textButton}>{isUploading ? 'Uploading…' : 'Photo'}</Text>
+      </Pressable>
     </View>
   )
 }
