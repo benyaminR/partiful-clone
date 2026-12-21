@@ -76,7 +76,7 @@ describe('GET and PUT /events/:id/auto-reminders', () => {
     expect((await readAutoReminders(host.headers, event.id)).json()).toEqual(expected)
   })
 
-  it('lets a Cohost set the Auto-Reminders of a Draft', async () => {
+  it('lets a Cohost set the Auto-Reminders, and a Host set those of a Draft', async () => {
     const host = await signUpUser()
     const event = await createPublishedEvent(host.headers)
     const cohost = await signUpUser()
@@ -223,22 +223,22 @@ describe('the scheduler', () => {
   it('sends nothing before an Auto-Reminder is due, while it is off, for a Draft or Cancelled Event, once the Event started or once RSVPs closed', async () => {
     const host = await signUpUser()
     const guest = await signUpUser()
-    const invite = async (eventId: string) => addInvitedGuest(eventId, guest.user.id)
+    const addInvited = async (eventId: string) => addInvitedGuest(eventId, guest.user.id)
 
     const notYetDue = await createPublishedEvent(host.headers, fromNow(2 * DAY + 3 * MINUTE))
-    await invite(notYetDue.id)
+    await addInvited(notYetDue.id)
     await setAutoReminders(host.headers, notYetDue.id, rsvpReminderOnly(2))
 
     const off = await createPublishedEvent(host.headers, fromNow(2 * DAY + MINUTE))
-    await invite(off.id)
+    await addInvited(off.id)
     await setAutoReminders(host.headers, off.id, { ...rsvpReminderOnly(2), rsvpReminder: { isEnabled: false, daysBefore: 2 } })
 
     const draft = await createEvent(host.headers, fromNow(2 * DAY + MINUTE))
-    await invite(draft.id)
+    await addInvited(draft.id)
     await setAutoReminders(host.headers, draft.id, rsvpReminderOnly(2))
 
     const cancelled = await createPublishedEvent(host.headers, fromNow(2 * DAY + MINUTE))
-    await invite(cancelled.id)
+    await addInvited(cancelled.id)
     await setAutoReminders(host.headers, cancelled.id, rsvpReminderOnly(2))
     await app.inject({ method: 'POST', url: `/events/${cancelled.id}/cancel`, headers: host.headers })
 
@@ -247,7 +247,7 @@ describe('the scheduler', () => {
     await setAutoReminders(host.headers, started.id, startReminderOnly(3))
 
     const rsvpsClosed = await createPublishedEvent(host.headers, fromNow(2 * DAY + MINUTE))
-    await invite(rsvpsClosed.id)
+    await addInvited(rsvpsClosed.id)
     await app.inject({
       method: 'PUT', url: `/events/${rsvpsClosed.id}/rsvp-options`, headers: host.headers,
       payload: { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: fromNow(-HOUR) },
@@ -256,7 +256,7 @@ describe('the scheduler', () => {
 
     // An Auto-Reminder due alongside them: once it arrives, the scheduler has passed over all the others.
     const due = await createPublishedEvent(host.headers, fromNow(2 * DAY + MINUTE))
-    await invite(due.id)
+    await addInvited(due.id)
     await setAutoReminders(host.headers, due.id, rsvpReminderOnly(2))
 
     await runSchedulerTwoMinutesLater(async () => expect(await autoRemindersReceived(guest.headers)).toHaveLength(1))

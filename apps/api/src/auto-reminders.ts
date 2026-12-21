@@ -64,6 +64,7 @@ export const sendDueAutoReminders = (db: Database): Job => ({
   },
 })
 
+/** Notifies the Event's Guests whose Guest Status is one of `statuses`. Users who muted the Event are left out once Mute (#28) lands. */
 async function notifyGuests(tx: Transaction, eventId: string, statuses: GuestStatus[], text: string): Promise<void> {
   const recipients = await tx.select({ userId: guests.userId }).from(guests)
     .where(and(eq(guests.eventId, eventId), inArray(guests.status, statuses)))
