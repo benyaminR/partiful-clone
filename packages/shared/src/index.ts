@@ -284,3 +284,11 @@ export {
   type GifSearchQuery,
   type GifSearchResponse,
 } from './gifs.ts'
+export {
+  inviteMutualsRequestSchema,
+  mutualSchema,
+  mutualsSchema,
+  type InviteMutualsRequest,
+  type Mutual,
+  type Mutuals,
+} from './mutuals.ts'

@@ -50,6 +50,10 @@ _Avoid_: Subscribe, friend, Org, Organization
 Another User who was Going to at least one of the same Events as you.
 _Avoid_: Friend, connection
 
+**Invite Picker**:
+The screen behind Invite (on the Host Action Bar, or Invite Mutuals on the Event page for a Guest allowed to) listing the viewer's Mutuals who are not yet the Event's Host, a Cohost or a Guest. Inviting one makes them Invited and sends them a Notification. Hosts and Cohosts always reach it; Going and Maybe Guests only while Allow Guests To Invite Mutuals is on.
+_Avoid_: Friend picker, contact list
+
 ## Events
 
 **Event**:
@@ -224,7 +228,10 @@ A User's star on a Public Event. Not a Guest Status; it does not make the User a
 _Avoid_: Saved, bookmarked, favorite
 
 **RSVP Options**:
-The Event Settings menu section where a Host or Cohost sets how an Event takes RSVPs: whether Maybe is offered, the RSVP Button Style and the RSVP Deadline.
+The Event Settings menu section where a Host or Cohost sets how an Event takes RSVPs: whether Maybe is offered, Allow Guests To Invite Mutuals, the RSVP Button Style and the RSVP Deadline.
+
+**Allow Guests To Invite Mutuals**:
+The RSVP Options switch that lets an Event's Going and Maybe Guests invite their Mutuals from the Invite Picker, as its Hosts and Cohosts always can. Off by default.
 
 **RSVP Button Style**:
 How an Event's RSVP bar draws its Going / Maybe / Can't Go buttons: Classic (the default), Hearts or Emojis. Visual only.

@@ -19,6 +19,8 @@ import { readConfig } from './config.ts'
 import { createLiveUpdates } from './live-updates.ts'
 import { registerEventRoutes } from './event-routes.ts'
 import { registerEventPreviewRoutes } from './event-preview-routes.ts'
+import { registerInviteRoutes } from './invite-routes.ts'
+import { registerMutualRoutes } from './mutual-routes.ts'
 import { registerNotificationRoutes } from './notification-routes.ts'
 import { isDatabaseReachable, type Sql } from './database.ts'
 import { IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES } from './images.ts'
@@ -69,6 +71,8 @@ export function buildApp(
   registerProfileRoutes(app, db, accessTokenSecret, objectStorage)
   registerLocationRoutes(app, accessTokenSecret, locationSearch)
   registerNotificationRoutes(app, db, accessTokenSecret)
+  registerMutualRoutes(app, db, accessTokenSecret)
+  registerInviteRoutes(app, db, accessTokenSecret)
   registerGifRoutes(app, accessTokenSecret, gifSearch)
 
   // Live routes need the WebSocket plugin loaded first, so they are registered after it.

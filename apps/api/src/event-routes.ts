@@ -42,6 +42,7 @@ import {
   readGuestListPreview, rsvp, type RsvpOutcome,
 } from './guests.ts'
 import { coverStorageKey, IMAGE_CONTENT_TYPES } from './images.ts'
+import { canInviteMutuals } from './mutuals.ts'
 import { hasMuted, notify, setMute } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
 import { photoStorageKey } from './photo-album.ts'
@@ -855,6 +856,7 @@ async function toEventPage(db: Database, event: Event, viewer: SessionUser, now:
     ticketTiers: await readTicketTiers(db, event.id),
     viewerTicketCount: await countTicketsOf(db, event.id, viewer.id),
     viewerHasMuted: await hasMuted(db, event.id, viewer.id),
+    canViewerInviteMutuals: canInviteMutuals(event, guest?.status ?? null, rsvpSettings.rsvpOptions.allowsGuestsToInviteMutuals),
   }
 }
 

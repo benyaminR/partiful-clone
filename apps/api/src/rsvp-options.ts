@@ -17,22 +17,31 @@ export async function readRsvpSettings(db: Database, eventId: string): Promise<R
     isMaybeEnabled: events.isMaybeEnabled,
     rsvpButtonStyle: events.rsvpButtonStyle,
     rsvpDeadline: events.rsvpDeadline,
+    allowsGuestsToInviteMutuals: events.allowsGuestsToInviteMutuals,
     areRsvpsClosed: events.areRsvpsClosed,
   }).from(events).where(eq(events.id, eventId))
   if (row === undefined) throw new Error(`No Event ${eventId}`)
   return {
-    rsvpOptions: { isMaybeEnabled: row.isMaybeEnabled, rsvpButtonStyle: row.rsvpButtonStyle, rsvpDeadline: row.rsvpDeadline?.toISOString() ?? null },
+    rsvpOptions: {
+      isMaybeEnabled: row.isMaybeEnabled,
+      rsvpButtonStyle: row.rsvpButtonStyle,
+      rsvpDeadline: row.rsvpDeadline?.toISOString() ?? null,
+      allowsGuestsToInviteMutuals: row.allowsGuestsToInviteMutuals,
+    },
     areRsvpsClosed: row.areRsvpsClosed,
   }
 }
 
 /** Saves the Event's RSVP Options. A new RSVP Deadline reopens RSVPs, unless it has already passed at `now`. */
-export async function saveRsvpOptions(db: Database, eventId: string, { isMaybeEnabled, rsvpButtonStyle, rsvpDeadline }: RsvpOptionsRequest, now: Date): Promise<void> {
+export async function saveRsvpOptions(
+  db: Database, eventId: string, { isMaybeEnabled, rsvpButtonStyle, rsvpDeadline, allowsGuestsToInviteMutuals = false }: RsvpOptionsRequest, now: Date,
+): Promise<void> {
   const deadline = rsvpDeadline === null || rsvpDeadline === undefined ? null : new Date(rsvpDeadline)
   await db.update(events).set({
     isMaybeEnabled,
     rsvpButtonStyle,
     rsvpDeadline: deadline,
+    allowsGuestsToInviteMutuals,
     areRsvpsClosed: deadline !== null && deadline <= now,
   }).where(eq(events.id, eventId))
 }

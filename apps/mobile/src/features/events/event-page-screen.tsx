@@ -107,6 +107,11 @@ export function EventPageScreen() {
         )}
         {/* Keyed on the viewer's Guest Status, which decides whether they may comment, so an RSVP reads the feed again. */}
         <ActivityFeedSection key={event.viewerGuestStatus ?? 'none'} eventId={event.id} />
+        {event.viewerRole === null && event.canViewerInviteMutuals && event.status === 'Published' && (
+          <Pressable testID="event-page-invite-mutuals" accessibilityRole="button" style={eventStyles.secondaryButton} onPress={() => router.push(`/e/${event.id}/invite`)}>
+            <Text style={eventStyles.secondaryButtonText}>Invite Mutuals</Text>
+          </Pressable>
+        )}
         {event.viewerRole === null && <GuestMoreButton event={event} onChange={setEvent} />}
         {event.status === 'Published' && (
           <View style={eventStyles.linkBox}>

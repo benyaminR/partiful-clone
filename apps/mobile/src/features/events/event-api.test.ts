@@ -1,6 +1,6 @@
 import type { ChipIn, Question, TicketTiersRequest } from '@partiful-clone/shared'
 import {
-  addCohost, approveGuest, cancelEvent, cloneEvent, checkOutTickets, createEvent, declineGuest, deleteEvent, exportQuestionnaireResponses, fetchApprovalQueue, fetchAutoReminders, fetchEvent,
+  addCohost, approveGuest, fetchInvitePicker, inviteMutuals, cancelEvent, cloneEvent, checkOutTickets, createEvent, declineGuest, deleteEvent, exportQuestionnaireResponses, fetchApprovalQueue, fetchAutoReminders, fetchEvent,
   fetchGuestList, fetchHomeEvents, fetchManageHosts, fetchPaidGuests, fetchQuestionnaireResponses, openCohostLink, pickPoster, publishEvent, removeCohost, rsvp, saveAutoReminders,
   saveChipIn, saveDisplayAndPrivacy, saveQuestionnaire, saveRsvpOptions, saveTicketTiers, setCohostLink, setMute, setPaidFlag, updateEvent, uploadCover,
 } from './event-api'
@@ -36,7 +36,7 @@ const eventPage = {
   status: 'Published',
   link: `partiful-clone://e/${event.id}`,
   acceptsRsvps: true,
-  rsvpOptions: { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null },
+  rsvpOptions: { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null, allowsGuestsToInviteMutuals: false },
   viewerGuestStatus: null,
   viewerPlusOnes: 0,
   spotsLeft: null,
@@ -53,6 +53,7 @@ const eventPage = {
   ticketTiers: [],
   viewerTicketCount: 0,
   viewerHasMuted: false,
+  canViewerInviteMutuals: true,
 }
 
 /** A fetch that answers `status` with `body`, and records each request. */
@@ -241,7 +242,7 @@ describe('rsvp', () => {
 
 describe('saveRsvpOptions', () => {
   it('puts the RSVP Options to the Event and gives the updated Event page', async () => {
-    const rsvpOptions = { isMaybeEnabled: false, rsvpButtonStyle: 'Hearts', rsvpDeadline: '2027-01-15T12:00:00.000Z' } as const
+    const rsvpOptions = { isMaybeEnabled: false, rsvpButtonStyle: 'Hearts', rsvpDeadline: '2027-01-15T12:00:00.000Z', allowsGuestsToInviteMutuals: true } as const
     const api = respondWith(200, { ...eventPage, rsvpOptions })
 
     await expect(saveRsvpOptions('http://api', event.id, rsvpOptions, api.fetcher)).resolves.toEqual({ isOk: true, event: { ...eventPage, rsvpOptions } })
@@ -488,6 +489,31 @@ describe('addCohost', () => {
 
     await expect(addCohost('http://api', event.id, '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', api.fetcher)).resolves.toEqual({ isOk: true, manageHosts })
     expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/cohosts`, method: 'POST', body: { userId: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10' } }])
+  })
+})
+
+describe('fetchInvitePicker', () => {
+  it('gets the viewer\'s Mutuals who are not yet Guests of the Event', async () => {
+    const mutuals = [{ id: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'linus' }]
+    const api = respondWith(200, { mutuals })
+
+    await expect(fetchInvitePicker('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true, mutuals })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/mutuals`, method: 'GET', body: undefined }])
+  })
+
+  it('gives the API\'s message when the viewer may not invite Mutuals', async () => {
+    const api = respondWith(403, { error: 'cannot_invite_mutuals', message: 'You can\'t invite Mutuals to this Event' })
+
+    await expect(fetchInvitePicker('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: false, message: 'You can\'t invite Mutuals to this Event' })
+  })
+})
+
+describe('inviteMutuals', () => {
+  it('posts the Mutuals to invite and gives the Mutuals left to invite', async () => {
+    const api = respondWith(200, { mutuals: [] })
+
+    await expect(inviteMutuals('http://api', event.id, ['9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10'], api.fetcher)).resolves.toEqual({ isOk: true, mutuals: [] })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/invites`, method: 'POST', body: { userIds: ['9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10'] } }])
   })
 })
 

@@ -55,12 +55,12 @@ const rsvp = (headers: AuthorizationHeaders, eventId: string, guestStatus: strin
 const viewEventPage = async (headers: AuthorizationHeaders, eventId: string) =>
   eventPageSchema.parse((await app.inject({ method: 'GET', url: `/events/${eventId}`, headers })).json())
 
-const defaultRsvpOptions = { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null }
+const defaultRsvpOptions = { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null, allowsGuestsToInviteMutuals: false }
 
 const RSVPS_CLOSED = { error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' }
 
 describe('PUT /events/:id/rsvp-options', () => {
-  it('starts an Event with Maybe offered, the Classic RSVP Button Style and no RSVP Deadline', async () => {
+  it('starts an Event with Maybe offered, the Classic RSVP Button Style, no RSVP Deadline and Guests not allowed to invite Mutuals', async () => {
     const host = await signUpUser()
     const event = await createPublishedEvent(host.headers)
 
@@ -71,12 +71,12 @@ describe('PUT /events/:id/rsvp-options', () => {
     const host = await signUpUser()
     const guest = await signUpUser()
     const event = await createPublishedEvent(host.headers)
-    const rsvpOptions = { isMaybeEnabled: false, rsvpButtonStyle: 'Hearts', rsvpDeadline: '2026-12-31T23:00:00-05:00' }
+    const rsvpOptions = { isMaybeEnabled: false, rsvpButtonStyle: 'Hearts', rsvpDeadline: '2026-12-31T23:00:00-05:00', allowsGuestsToInviteMutuals: true }
 
     const answer = await setRsvpOptions(host.headers, event.id, rsvpOptions)
 
     expect(answer.statusCode).toBe(200)
-    const expected = { isMaybeEnabled: false, rsvpButtonStyle: 'Hearts', rsvpDeadline: '2027-01-01T04:00:00.000Z' }
+    const expected = { isMaybeEnabled: false, rsvpButtonStyle: 'Hearts', rsvpDeadline: '2027-01-01T04:00:00.000Z', allowsGuestsToInviteMutuals: true }
     expect(eventPageSchema.parse(answer.json()).rsvpOptions).toEqual(expected)
     expect((await viewEventPage(guest.headers, event.id)).rsvpOptions).toEqual(expected)
   })

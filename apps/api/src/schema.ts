@@ -60,6 +60,8 @@ export const events = pgTable('events', {
   isMaybeEnabled: boolean('maybe_enabled').notNull().default(true),
   rsvpButtonStyle: text('rsvp_button_style').$type<RsvpButtonStyle>().notNull().default(DEFAULT_RSVP_BUTTON_STYLE),
   rsvpDeadline: timestamp('rsvp_deadline', { withTimezone: true }),
+  /** Allow Guests To Invite Mutuals: Going and Maybe Guests may invite their Mutuals, not only Hosts and Cohosts. */
+  allowsGuestsToInviteMutuals: boolean('allows_guests_to_invite_mutuals').notNull().default(false),
   /** Set once the RSVP Deadline has passed: by the scheduler's job, or straight away when a Host sets a deadline already past. */
   areRsvpsClosed: boolean('rsvps_closed').notNull().default(false),
   /** Going spots, Plus Ones included; `null` for Unlimited. */

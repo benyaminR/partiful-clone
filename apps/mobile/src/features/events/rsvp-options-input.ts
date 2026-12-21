@@ -13,6 +13,8 @@ export interface RsvpOptionsInput {
   rsvpDeadlineTime: string
   /** The Event's timezone, the one the RSVP Deadline is entered in. */
   timezone: string
+  /** The "Allow Guests to invite Mutuals" toggle. */
+  allowsGuestsToInviteMutuals: boolean
 }
 
 /** The fields checked against the API's contract: the request to send, or the first problem to show. */
@@ -26,13 +28,18 @@ export function readRsvpOptionsInput(input: RsvpOptionsInput): InputReading<Rsvp
     rsvpDeadline = zonedTimeToUtc({ ...date, ...time }, input.timezone).toISOString()
   }
 
-  const parsed = rsvpOptionsRequestSchema.safeParse({ isMaybeEnabled: input.isMaybeEnabled, rsvpButtonStyle: input.rsvpButtonStyle, rsvpDeadline })
+  const parsed = rsvpOptionsRequestSchema.safeParse({
+    isMaybeEnabled: input.isMaybeEnabled,
+    rsvpButtonStyle: input.rsvpButtonStyle,
+    rsvpDeadline,
+    allowsGuestsToInviteMutuals: input.allowsGuestsToInviteMutuals,
+  })
   if (!parsed.success) return { isValid: false, message: parsed.error.issues[0]?.message ?? 'Check your RSVP Options' }
   return { isValid: true, request: parsed.data }
 }
 
 /** The fields filled with the Event's RSVP Options, so a Host can change them. */
-export function toRsvpOptionsInput({ isMaybeEnabled, rsvpButtonStyle, rsvpDeadline }: RsvpOptions, timezone: string): RsvpOptionsInput {
+export function toRsvpOptionsInput({ isMaybeEnabled, rsvpButtonStyle, rsvpDeadline, allowsGuestsToInviteMutuals }: RsvpOptions, timezone: string): RsvpOptionsInput {
   const deadline = rsvpDeadline === null ? undefined : toWallClock(rsvpDeadline, timezone)
   return {
     isMaybeEnabled,
@@ -41,5 +48,6 @@ export function toRsvpOptionsInput({ isMaybeEnabled, rsvpButtonStyle, rsvpDeadli
     rsvpDeadlineDate: deadline?.date ?? '',
     rsvpDeadlineTime: deadline?.time ?? '',
     timezone,
+    allowsGuestsToInviteMutuals,
   }
 }
