@@ -24,8 +24,19 @@ The User who created an Event. Exactly one per Event; cannot be removed.
 _Avoid_: Owner, creator, organizer
 
 **Cohost**:
-A User granted host powers on an Event by the Host, except deleting the Event or removing the Host.
+A User granted host powers on an Event, by the Host or another Cohost in Manage Hosts or by opening its Cohost Link: every host power except deleting the Event or removing the Host.
 _Avoid_: Co-organizer, admin
+
+**Manage Hosts**:
+The Event Settings menu section listing an Event's Host and Cohosts, where a Host or Cohost adds a Guest as Cohost, turns Add Cohost Via Link on or off, and removes Cohosts. Nobody can remove the Host.
+_Avoid_: Team, admins
+
+**Add Cohost Via Link**:
+The Manage Hosts switch that gives an Event a Cohost Link while it is on. Off by default.
+
+**Cohost Link**:
+An Event's custom-scheme link, `partiful-clone://cohost/{token}`, that makes whoever opens it a Cohost (once per User). It exists only while Add Cohost Via Link is on; turning it off retires the link for good, and turning it on again makes a new one.
+_Avoid_: Invite link, admin link
 
 **Guest**:
 A User attached to an Event in any Guest Status. A Guest is always a signed-in User.

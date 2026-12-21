@@ -30,6 +30,12 @@ describe('rememberDeferredLink', () => {
     expect(takeDeferredLink()).toBeUndefined()
   })
 
+  it('keeps the Cohost Link a link opens, to open after sign up or log in', () => {
+    rememberDeferredLink('partiful-clone://cohost/abc123')
+
+    expect(takeDeferredLink()).toBe('/cohost/abc123')
+  })
+
   it('keeps nothing for a link that does not open an Event', () => {
     rememberDeferredLink(`partiful-clone://e/${id}`)
     rememberDeferredLink('partiful-clone://')

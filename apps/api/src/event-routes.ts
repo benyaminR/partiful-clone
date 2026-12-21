@@ -3,6 +3,8 @@ import type { FastifyInstance, FastifyReply } from 'fastify'
 import { and, asc, desc, eq, exists, gt, inArray, ne, not, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import {
+  addCohostRequestSchema,
+  cohostLinkRequestSchema,
   createEventRequestSchema,
   eventLink,
   pickPosterRequestSchema,
@@ -17,6 +19,7 @@ import {
   type LocationCoordinates,
   type SessionUser,
 } from '@partiful-clone/shared'
+import { addCohost, findEventOfCohostLink, joinAsCohost, readManageHosts, removeCohost, setCohostLink } from './cohosts.ts'
 import { readCustomFieldsAndSections, replaceCustomFieldsAndSections } from './custom-fields.ts'
 import type { Database } from './database.ts'
 import { countSpotsLeft, countSpotsTaken, decidePendingGuest, displayNameOf, lockEvent, promoteWaitlist, readApprovalQueue, readGuest, readGuestListPreview, rsvp } from './guests.ts'
@@ -24,7 +27,7 @@ import { IMAGE_CONTENT_TYPES } from './images.ts'
 import { notify } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
 import { haveRsvpsClosed, type RsvpSettings, readRsvpSettings, saveRsvpOptions } from './rsvp-options.ts'
-import { events, guests, users } from './schema.ts'
+import { eventCohosts, events, guests, users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -56,7 +59,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     if (user === undefined) return reply
 
     const event = await findVisibleEvent(db, request.params.id, user)
-    if (event === undefined || event.host.id !== user.id) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event === undefined || event.viewerRole === null) return reply.code(404).send(EVENT_NOT_FOUND)
     if (event.status !== 'Draft') {
       return reply.code(409).send({ error: 'not_a_draft', message: 'Only a Draft can be published' } satisfies ApiError)
     }
@@ -100,6 +103,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
 
   registerCancelAndDeleteRoutes(app, db, objectStorage, requireSignedInUser)
   registerGuestApprovalRoutes(app, db, requireSignedInUser)
+  registerCohostRoutes(app, db, requireSignedInUser)
   registerCoverRoutes(app, db, objectStorage, requireSignedInUser)
   registerHomeRoutes(app, db, requireSignedInUser)
 }
@@ -153,6 +157,94 @@ function registerCancelAndDeleteRoutes(app: FastifyInstance, db: Database, objec
     const [deleted] = await db.delete(events).where(eq(events.id, event.id)).returning({ coverUploadKey: events.coverUploadKey })
     if (deleted?.coverUploadKey) await objectStorage.deleteObject(coverStorageKey(deleted.coverUploadKey))
     return reply.code(204).send()
+  })
+}
+
+/** Manage Hosts: list an Event's Host and Cohosts, add Cohosts and remove them. */
+function registerCohostRoutes(app: FastifyInstance, db: Database, requireSignedInUser: RequireSignedInUser): void {
+  /** The Event `id` if `user` is its Host or a Cohost, or `undefined` after answering 404 or 403. */
+  async function requireHostRole(id: string, user: SessionUser, reply: FastifyReply): Promise<Event | undefined> {
+    const event = await findVisibleEvent(db, id, user)
+    if (event === undefined) await reply.code(404).send(EVENT_NOT_FOUND)
+    else if (event.viewerRole === null) await reply.code(403).send(NOT_A_HOST)
+    else return event
+    return undefined
+  }
+
+  app.get<{ Params: { id: string } }>('/events/:id/hosts', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+    const event = await requireHostRole(request.params.id, user, reply)
+    if (event === undefined) return reply
+
+    return readManageHosts(db, event.id)
+  })
+
+  app.post<{ Params: { id: string } }>('/events/:id/cohosts', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+    const event = await requireHostRole(request.params.id, user, reply)
+    if (event === undefined) return reply
+
+    const parsed = addCohostRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+
+    if (parsed.data.userId === event.host.id) {
+      return reply.code(409).send({ error: 'already_the_host', message: 'The Host already has every host power' } satisfies ApiError)
+    }
+    if (await readGuest(db, event.id, parsed.data.userId) === null) {
+      return reply.code(409).send({ error: 'not_a_guest', message: 'Only a Guest of the Event can become a Cohost' } satisfies ApiError)
+    }
+
+    await addCohost(db, event.id, parsed.data.userId, { addedBy: user, eventTitle: event.title })
+    return readManageHosts(db, event.id)
+  })
+
+  app.delete<{ Params: { id: string, userId: string } }>('/events/:id/cohosts/:userId', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+    const event = await requireHostRole(request.params.id, user, reply)
+    if (event === undefined) return reply
+
+    // Nobody, not even the Host, can remove the Host (SPEC 2.3).
+    if (request.params.userId === event.host.id) {
+      return reply.code(403).send({ error: 'cannot_remove_host', message: 'Nobody can remove the Event\'s Host' } satisfies ApiError)
+    }
+    if (!UUID.test(request.params.userId) || !await removeCohost(db, event.id, request.params.userId)) {
+      return reply.code(404).send({ error: 'not_a_cohost', message: 'This User is not a Cohost of the Event' } satisfies ApiError)
+    }
+    return readManageHosts(db, event.id)
+  })
+
+  app.put<{ Params: { id: string } }>('/events/:id/cohost-link', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+    const event = await requireHostRole(request.params.id, user, reply)
+    if (event === undefined) return reply
+
+    const parsed = cohostLinkRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+
+    await setCohostLink(db, event.id, parsed.data.isEnabled)
+    return readManageHosts(db, event.id)
+  })
+
+  // Opening a Cohost Link grants Cohost to whoever opens it, once per User; the Host stays the Host.
+  app.post<{ Params: { token: string } }>('/cohost-links/:token/open', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const eventId = await findEventOfCohostLink(db, request.params.token)
+    if (eventId === undefined) {
+      return reply.code(404).send({ error: 'cohost_link_not_found', message: 'This Cohost Link no longer works' } satisfies ApiError)
+    }
+    const event = await findEvent(db, eventId, user)
+    if (event?.viewerRole === null) await joinAsCohost(db, eventId, user.id)
+    return findEvent(db, eventId, user)
   })
 }
 
@@ -295,7 +387,7 @@ function registerHomeRoutes(app: FastifyInstance, db: Database, requireSignedInU
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
 
-    return { events: await selectHomeEvents(db, user, eq(events.hostId, user.id)) }
+    return { events: await selectHomeEvents(db, user, or(eq(events.hostId, user.id), isCohostOf(db, user))) }
   })
 
   app.get('/home/next-up', async (request, reply) => {
@@ -306,7 +398,7 @@ function registerHomeRoutes(app: FastifyInstance, db: Database, requireSignedInU
       events: await selectHomeEvents(db, user, and(
         eq(events.status, 'Published'),
         isNotPast,
-        or(eq(events.hostId, user.id), isGuestOf(db, user, ['Going', 'Maybe'])),
+        or(eq(events.hostId, user.id), isCohostOf(db, user), isGuestOf(db, user, ['Going', 'Maybe'])),
       )),
     }
   })
@@ -322,7 +414,7 @@ function registerHomeRoutes(app: FastifyInstance, db: Database, requireSignedInU
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
 
-    const past = await selectEvents(db)
+    const past = await selectEvents(db, user)
       .where(and(eq(events.status, 'Published'), not(isNotPast), or(eq(events.hostId, user.id), isGuestOf(db, user, ['Going']))))
       .orderBy(desc(events.startsAt), desc(events.createdAt))
     return { events: past.map((row) => toEvent(row, user)) }
@@ -405,7 +497,7 @@ const isGuestOf = (db: Database, user: SessionUser, statuses: GuestStatus[]) => 
 )
 
 const selectHomeEvents = (db: Database, viewer: SessionUser, where: SQL | undefined) =>
-  selectEvents(db).where(where).orderBy(asc(events.startsAt), asc(events.createdAt)).then((rows) => rows.map((row) => toEvent(row, viewer)))
+  selectEvents(db, viewer).where(where).orderBy(asc(events.startsAt), asc(events.createdAt)).then((rows) => rows.map((row) => toEvent(row, viewer)))
 
 async function toEventPage(db: Database, event: Event, viewer: SessionUser, now: Date): Promise<EventPage> {
   const rsvpSettings = await readRsvpSettings(db, event.id)
@@ -430,7 +522,7 @@ const EVENT_NOT_FOUND: ApiError = { error: 'event_not_found', message: 'This Eve
 
 const NOT_A_HOST: ApiError = { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' }
 
-/** The Event with `id` if `viewer` may see it: Drafts are visible only to their Hosts. */
+/** The Event with `id` if `viewer` may see it: Drafts are visible only to their Host and Cohosts. */
 async function findVisibleEvent(db: Database, id: string, viewer: SessionUser): Promise<Event | undefined> {
   if (!UUID.test(id)) return undefined
   const event = await findEvent(db, id, viewer)
@@ -438,10 +530,10 @@ async function findVisibleEvent(db: Database, id: string, viewer: SessionUser): 
   return event
 }
 
-/** The Event `id` if `user` hosts it, or `undefined` after answering 404. */
+/** The Event `id` if `user` is its Host or a Cohost, or `undefined` after answering 404. */
 async function requireHostedEvent(db: Database, id: string, user: SessionUser, reply: FastifyReply): Promise<Event | undefined> {
   const event = await findVisibleEvent(db, id, user)
-  if (event === undefined || event.host.id !== user.id) {
+  if (event === undefined || event.viewerRole === null) {
     await reply.code(404).send(EVENT_NOT_FOUND)
     return undefined
   }
@@ -449,16 +541,22 @@ async function requireHostedEvent(db: Database, id: string, user: SessionUser, r
 }
 
 async function findEvent(db: Database, id: string, viewer: SessionUser): Promise<Event | undefined> {
-  const [row] = await selectEvents(db).where(eq(events.id, id))
+  const [row] = await selectEvents(db, viewer).where(eq(events.id, id))
   return row === undefined ? undefined : toEvent(row, viewer)
 }
 
-const selectEvents = (db: Database) => db.select({ event: events, hostEmail: users.email })
+const selectEvents = (db: Database, viewer: SessionUser) => db.select({ event: events, hostEmail: users.email, isViewerCohost: isCohostOf(db, viewer) })
   .from(events)
   .innerJoin(users, eq(users.id, events.hostId))
 
-/** The Event as `viewer` sees it. Cohosts do not exist yet, so the only host role is the Host's. */
-function toEvent({ event, hostEmail }: { event: typeof events.$inferSelect, hostEmail: string }, viewer: SessionUser): Event {
+/** Whether `user` is a Cohost of the Event. */
+const isCohostOf = (db: Database, user: SessionUser) => exists(
+  db.select({ userId: eventCohosts.userId }).from(eventCohosts)
+    .where(and(eq(eventCohosts.eventId, events.id), eq(eventCohosts.userId, user.id))),
+).mapWith(Boolean)
+
+/** The Event as `viewer` sees it. */
+function toEvent({ event, hostEmail, isViewerCohost }: { event: typeof events.$inferSelect, hostEmail: string, isViewerCohost: boolean }, viewer: SessionUser): Event {
   return {
     id: event.id,
     status: event.status,
@@ -475,7 +573,7 @@ function toEvent({ event, hostEmail }: { event: typeof events.$inferSelect, host
     theme: event.theme,
     effect: event.effect,
     host: { id: event.hostId, displayName: displayNameOf(hostEmail) },
-    viewerRole: event.hostId === viewer.id ? 'Host' : null,
+    viewerRole: event.hostId === viewer.id ? 'Host' : isViewerCohost ? 'Cohost' : null,
     cover: toCover(event),
     capacity: event.capacity,
     waitlistEnabled: event.waitlistEnabled,

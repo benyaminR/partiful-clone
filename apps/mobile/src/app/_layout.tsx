@@ -16,7 +16,7 @@ export default function RootLayout() {
 /**
  * Signed-out Users only reach Get Started, Sign up and Log in. Signed-in Users without a name only
  * reach profile setup and its prompts; everyone else reaches the tabs and Events.
- * An Event link opened while signed out opens once the User has signed up or logged in.
+ * An Event link or Cohost Link opened while signed out opens once the User has signed up or logged in.
  */
 function RootNavigator() {
   const { stage } = useSession()
@@ -39,6 +39,8 @@ function RootNavigator() {
         <Stack.Screen name="e/[id]/approval-queue" options={{ headerShown: true, title: 'Approval Queue', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/help-support" options={{ headerShown: true, title: 'Help/Support', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/rsvp-options" options={{ headerShown: true, title: 'RSVP Options', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="e/[id]/manage-hosts" options={{ headerShown: true, title: 'Manage Hosts', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="cohost/[token]" options={{ headerShown: true, title: 'Cohost', headerBackTitle: 'Back' }} />
         <Stack.Screen name="edit-profile" options={{ headerShown: true, title: 'Edit profile' }} />
         <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications', headerBackTitle: 'Back' }} />
       </Stack.Protected>

@@ -4,9 +4,13 @@ import {
   eventPageSchema,
   eventSchema,
   homeEventsResponseSchema,
+  manageHostsSchema,
+  type AddCohostRequest,
+  type CohostLinkRequest,
   type CreateEventRequest,
   type Event,
   type EventPage,
+  type ManageHosts,
   type PendingGuest,
   type PosterId,
   type RsvpOptionsRequest,
@@ -82,6 +86,30 @@ export const saveRsvpOptions = (apiUrl: string, eventId: string, request: RsvpOp
     method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request),
   })
 
+/** What Manage Hosts shows a Host or Cohost: the Host, the Cohosts, the Guests who could become Cohosts and the Cohost Link. */
+export const fetchManageHosts = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ manageHosts: ManageHosts }>> =>
+  requestManageHosts(fetcher, `${apiUrl}/events/${eventId}/hosts`, { method: 'GET' })
+
+/** Makes a Guest of the Event a Cohost. */
+export const addCohost = (apiUrl: string, eventId: string, userId: string, fetcher: typeof fetch): Promise<EventApiResult<{ manageHosts: ManageHosts }>> =>
+  requestManageHosts(fetcher, `${apiUrl}/events/${eventId}/cohosts`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userId } satisfies AddCohostRequest),
+  })
+
+/** Takes a Cohost's host powers away. Nobody can remove the Host. */
+export const removeCohost = (apiUrl: string, eventId: string, userId: string, fetcher: typeof fetch): Promise<EventApiResult<{ manageHosts: ManageHosts }>> =>
+  requestManageHosts(fetcher, `${apiUrl}/events/${eventId}/cohosts/${userId}`, { method: 'DELETE' })
+
+/** Turns Add Cohost Via Link on or off. */
+export const setCohostLink = (apiUrl: string, eventId: string, isEnabled: boolean, fetcher: typeof fetch): Promise<EventApiResult<{ manageHosts: ManageHosts }>> =>
+  requestManageHosts(fetcher, `${apiUrl}/events/${eventId}/cohost-link`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ isEnabled } satisfies CohostLinkRequest),
+  })
+
+/** Opens the Cohost Link with `token`, making the signed-in User a Cohost, and gives the Event. */
+export const openCohostLink = (apiUrl: string, token: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
+  requestEvent(fetcher, `${apiUrl}/cohost-links/${encodeURIComponent(token)}/open`, { method: 'POST' })
+
 /** A Home tab the API lists: Next Up, Invites, Hosting or Past. */
 export type HomeTab = 'next-up' | 'invites' | 'hosting' | 'past'
 
@@ -124,6 +152,13 @@ async function requestEventPage(fetcher: typeof fetch, url: string, init: Reques
   if (!result.isOk) return result
   const parsed = eventPageSchema.safeParse(result.json)
   return parsed.success ? { isOk: true, event: parsed.data } : { isOk: false, message: UNEXPECTED }
+}
+
+async function requestManageHosts(fetcher: typeof fetch, url: string, init: RequestInit): Promise<EventApiResult<{ manageHosts: ManageHosts }>> {
+  const result = await requestJson(fetcher, url, init)
+  if (!result.isOk) return result
+  const parsed = manageHostsSchema.safeParse(result.json)
+  return parsed.success ? { isOk: true, manageHosts: parsed.data } : { isOk: false, message: UNEXPECTED }
 }
 
 async function requestJson(fetcher: typeof fetch, url: string, init: RequestInit): Promise<EventApiResult<{ json: unknown }>> {

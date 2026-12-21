@@ -73,12 +73,12 @@ export function EventPageScreen() {
       <ScrollView contentContainerStyle={[eventStyles.themedScroll, event.viewerRole !== null && eventStyles.scrollAboveActionBar]}>
         <Stack.Screen options={{ title: event.title }} />
         {event.status === 'Cancelled' && <CancelledBanner />}
-        <EventPageCover cover={event.cover} isHost={event.viewerRole === 'Host'} onPick={changeCover} />
+        <EventPageCover cover={event.cover} canChangeCover={event.viewerRole !== null} onPick={changeCover} />
         <EventDetails event={event} />
         <GuestListPreviewCard preview={event.guestListPreview} />
         <EventPageRsvp event={event} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
         {message !== undefined && <Text testID="event-page-message" style={eventStyles.error}>{message}</Text>}
-        {event.viewerRole === 'Host' && event.status === 'Draft' && (
+        {event.viewerRole !== null && event.status === 'Draft' && (
           <PublishButton isPublishing={isPublishing} onPress={publish} />
         )}
         {event.status === 'Published' && (
@@ -218,13 +218,13 @@ function GuestListPreviewCard({ preview }: { preview: GuestListPreview }) {
   )
 }
 
-/** The Event's Cover and, for its Host, the button that opens the Cover picker. */
-function EventPageCover({ cover, isHost, onPick }: { cover: Cover | null, isHost: boolean, onPick: (cover: PickedCover) => void }) {
+/** The Event's Cover and, for its Host or a Cohost, the button that opens the Cover picker. */
+function EventPageCover({ cover, canChangeCover, onPick }: { cover: Cover | null, canChangeCover: boolean, onPick: (cover: PickedCover) => void }) {
   const [isPickingCover, setIsPickingCover] = useState(false)
   return (
     <>
       <CoverImage testID="event-page-cover" cover={cover} />
-      {isHost && (
+      {canChangeCover && (
         <>
           <Pressable testID="event-page-change-cover" accessibilityRole="button" style={eventStyles.secondaryButton} onPress={() => setIsPickingCover(true)}>
             <Text style={eventStyles.secondaryButtonText}>{cover === null ? 'Add a cover' : 'Change cover'}</Text>

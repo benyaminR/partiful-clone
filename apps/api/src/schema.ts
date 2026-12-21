@@ -119,3 +119,17 @@ export const eventSections = pgTable('event_sections', {
   title: text('title').notNull(),
   body: text('body').notNull(),
 }, (table) => [primaryKey({ columns: [table.eventId, table.position] })])
+
+/** A Cohost of an Event: a User the Host or a Cohost granted host powers on it, except deleting it or removing the Host. */
+export const eventCohosts = pgTable('event_cohosts', {
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ columns: [table.eventId, table.userId] }), index('event_cohosts_user_id_idx').on(table.userId)])
+
+/** An Event's Cohost Link, while Add Cohost Via Link is on. Turning it off deletes the row; turning it on again makes a new token. */
+export const cohostLinks = pgTable('cohost_links', {
+  eventId: uuid('event_id').primaryKey().references(() => events.id, { onDelete: 'cascade' }),
+  token: text('token').notNull().unique(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
