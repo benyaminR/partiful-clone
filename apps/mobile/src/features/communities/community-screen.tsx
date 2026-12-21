@@ -99,6 +99,7 @@ export function CommunityScreen() {
 
 /** The selected tab of the Community: its welcome description on Home, then its Events and Photos tabs. */
 function CommunityTabContent({ tab, community }: { tab: CommunityTab, community: CommunityPage }) {
+  const managesRooms = community.viewerRole === 'Owner' || community.viewerRole === 'Admin'
   return (
     <>
       {tab === 'Home' && (
@@ -106,7 +107,7 @@ function CommunityTabContent({ tab, community }: { tab: CommunityTab, community:
           <Text testID="community-welcome-description" style={eventStyles.description}>
             {community.welcomeDescription ?? `Welcome to ${community.name}!`}
           </Text>
-          <RoomsList communityId={id} managesRooms={managesCommunityMembers} />
+          <RoomsList communityId={community.id} managesRooms={managesRooms} />
         </>
       )}
       {tab === 'Events' && <LinkedEventsTab communityId={community.id} />}
