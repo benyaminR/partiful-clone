@@ -169,6 +169,13 @@
       "when": 1797849128335,
       "tag": "0023_blasts",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797849376897,
+      "tag": "0024_calendar_sync",
+      "breakpoints": true
     }
   ]
 }

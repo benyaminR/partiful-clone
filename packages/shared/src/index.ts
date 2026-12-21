@@ -271,6 +271,7 @@ export {
   type BlastRequest,
 } from './blasts.ts'
 export { calendarFilePath, muteRequestSchema, type MuteRequest } from './more-menu.ts'
+export { calendarSyncFeedPath, calendarSyncSchema, type CalendarSync } from './calendar-sync.ts'
 export {
   MAX_GIF_SEARCH_LENGTH,
   gifIdSchema,
