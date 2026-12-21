@@ -149,6 +149,13 @@ export const eventCohosts = pgTable('event_cohosts', {
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [primaryKey({ columns: [table.eventId, table.userId] }), index('event_cohosts_user_id_idx').on(table.userId)])
 
+/** A User's Contact Matches: the Users their device contacts' phone numbers matched, as of their latest Contact Matching. No phone number is kept. */
+export const contactMatches = pgTable('contact_matches', {
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  matchedUserId: uuid('matched_user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ columns: [table.userId, table.matchedUserId] })])
+
 /** An Event's Cohost Link, while Add Cohost Via Link is on. Turning it off deletes the row; turning it on again makes a new token. */
 export const cohostLinks = pgTable('cohost_links', {
   eventId: uuid('event_id').primaryKey().references(() => events.id, { onDelete: 'cascade' }),

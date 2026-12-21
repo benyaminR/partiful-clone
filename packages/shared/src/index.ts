@@ -312,6 +312,18 @@ export {
   type Mutuals,
 } from './mutuals.ts'
 export {
+  MAX_CONTACT_PHONE_NUMBERS,
+  contactMatchSchema,
+  contactMatchesSchema,
+  contactMatchingRequestSchema,
+  contactPhoneNumberToE164,
+  invitePickerSchema,
+  type ContactMatch,
+  type ContactMatches,
+  type ContactMatchingRequest,
+  type InvitePicker,
+} from './contact-matching.ts'
+export {
   MAX_CARD_MESSAGE_LENGTH,
   MAX_CARD_TITLE_LENGTH,
   cardLink,

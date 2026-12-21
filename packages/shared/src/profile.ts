@@ -9,10 +9,17 @@ const PHONE_SEPARATORS = /[\s().-]/g
 /** A national trunk prefix written after the country code, as in `+44 (0)20`; E.164 has no place for it. */
 const TRUNK_PREFIX = /\(0\)/g
 
+/** A phone number in E.164: `+` and up to 15 digits. */
+export const E164 = /^\+[1-9]\d{6,14}$/
+
+/** A phone number as written, without its separators and trunk prefix, and with a leading `00` read as `+`. */
+export const withoutPhoneSeparators = (phone: string): string =>
+  phone.replace(TRUNK_PREFIX, '').replace(PHONE_SEPARATORS, '').replace(/^00/, '+')
+
 /** A phone number in any common writing, normalised to E.164 (`+` and up to 15 digits). */
 const phoneSchema = z.string()
-  .transform((phone) => phone.replace(TRUNK_PREFIX, '').replace(PHONE_SEPARATORS, '').replace(/^00/, '+'))
-  .pipe(z.string().regex(/^\+[1-9]\d{6,14}$/, { error: 'Enter your phone number with its country code, e.g. +1 212 555 0100' }))
+  .transform(withoutPhoneSeparators)
+  .pipe(z.string().regex(E164, { error: 'Enter your phone number with its country code, e.g. +1 212 555 0100' }))
 
 const INVALID_BIRTHDAY = 'Enter a valid birthday'
 

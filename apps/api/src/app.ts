@@ -8,6 +8,7 @@ import { registerBlastRoutes } from './blast-routes.ts'
 import { registerCardRoutes } from './card-routes.ts'
 import { registerCalendarSyncRoutes } from './calendar-sync-routes.ts'
 import { registerCommunityRoutes } from './community-routes.ts'
+import { registerContactMatchingRoutes } from './contact-matching-routes.ts'
 import { registerAuthRoutes } from './auth-routes.ts'
 import { createGiphyGifSearch, type GifSearch } from './gif-search.ts'
 import { registerGifRoutes } from './gif-routes.ts'
@@ -77,6 +78,7 @@ export function buildApp(
   registerLocationRoutes(app, accessTokenSecret, locationSearch)
   registerNotificationRoutes(app, db, accessTokenSecret)
   registerMutualRoutes(app, db, accessTokenSecret)
+  registerContactMatchingRoutes(app, db, accessTokenSecret)
   registerInviteRoutes(app, db, accessTokenSecret, clock)
   registerGifRoutes(app, accessTokenSecret, gifSearch)
   registerCommunityRoutes(app, db, accessTokenSecret, objectStorage)
