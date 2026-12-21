@@ -1,4 +1,7 @@
-import { cancelEvent, createEvent, deleteEvent, fetchEvent, fetchHomeEvents, pickPoster, publishEvent, rsvp, saveRsvpOptions, updateEvent, uploadCover } from './event-api'
+import {
+  addCohost, cancelEvent, createEvent, deleteEvent, fetchEvent, fetchHomeEvents, fetchManageHosts, openCohostLink, pickPoster, publishEvent,
+  removeCohost, rsvp, saveRsvpOptions, setCohostLink, updateEvent, uploadCover,
+} from './event-api'
 
 const event = {
   id: '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
@@ -242,5 +245,76 @@ describe('uploadCover', () => {
 
     await expect(uploadCover('http://api', event.id, { uri: 'file:///cover.gif', mimeType: 'image/gif' }, api.fetcher, readFile))
       .resolves.toEqual({ isOk: false, message: 'Choose a JPEG, PNG, HEIC or WebP image' })
+  })
+})
+
+const manageHosts = {
+  host: event.host,
+  cohosts: [{ id: '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'grace' }],
+  guests: [{ id: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'linus' }],
+  cohostLink: 'partiful-clone://cohost/abc123',
+}
+
+describe('fetchManageHosts', () => {
+  it('gets the Host, Cohosts, Guests and Cohost Link of the Event', async () => {
+    const api = respondWith(200, manageHosts)
+
+    await expect(fetchManageHosts('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true, manageHosts })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/hosts`, method: 'GET', body: undefined }])
+  })
+
+  it('gives the API\'s message when the viewer is not a Host', async () => {
+    const api = respondWith(403, { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' })
+
+    await expect(fetchManageHosts('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: false, message: 'Only the Event\'s Hosts can do this' })
+  })
+})
+
+describe('addCohost', () => {
+  it('posts the Guest to make a Cohost and gives the updated Manage Hosts', async () => {
+    const api = respondWith(200, manageHosts)
+
+    await expect(addCohost('http://api', event.id, '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', api.fetcher)).resolves.toEqual({ isOk: true, manageHosts })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/cohosts`, method: 'POST', body: { userId: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10' } }])
+  })
+})
+
+describe('removeCohost', () => {
+  it('deletes the Cohost and gives the updated Manage Hosts', async () => {
+    const api = respondWith(200, { ...manageHosts, cohosts: [] })
+
+    await expect(removeCohost('http://api', event.id, '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', api.fetcher))
+      .resolves.toEqual({ isOk: true, manageHosts: { ...manageHosts, cohosts: [] } })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/cohosts/8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10`, method: 'DELETE', body: undefined }])
+  })
+
+  it('gives the API\'s message for the Host', async () => {
+    const api = respondWith(403, { error: 'cannot_remove_host', message: 'Nobody can remove the Event\'s Host' })
+
+    await expect(removeCohost('http://api', event.id, event.host.id, api.fetcher)).resolves.toEqual({ isOk: false, message: 'Nobody can remove the Event\'s Host' })
+  })
+})
+
+describe('setCohostLink', () => {
+  it('puts whether Add Cohost Via Link is on and gives the updated Manage Hosts', async () => {
+    const api = respondWith(200, manageHosts)
+
+    await expect(setCohostLink('http://api', event.id, true, api.fetcher)).resolves.toEqual({ isOk: true, manageHosts })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/cohost-link`, method: 'PUT', body: { isEnabled: true } }])
+  })
+})
+
+describe('openCohostLink', () => {
+  it('posts the Cohost Link\'s token and gives the Event the User now cohosts', async () => {
+    const api = respondWith(200, { ...event, viewerRole: 'Cohost' })
+
+    await expect(openCohostLink('http://api', 'abc123', api.fetcher)).resolves.toEqual({ isOk: true, event: { ...event, viewerRole: 'Cohost' } })
+    expect(api.requests).toEqual([{ url: 'http://api/cohost-links/abc123/open', method: 'POST', body: undefined }])
+  })
+
+  it('gives the API\'s message for a Cohost Link that no longer works', async () => {
+    const api = respondWith(404, { error: 'cohost_link_not_found', message: 'This Cohost Link no longer works' })
+
+    await expect(openCohostLink('http://api', 'abc123', api.fetcher)).resolves.toEqual({ isOk: false, message: 'This Cohost Link no longer works' })
   })
 })

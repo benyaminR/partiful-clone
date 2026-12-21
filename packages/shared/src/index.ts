@@ -128,3 +128,12 @@ export {
   type NotificationInbox,
   type NotificationKind,
 } from './notifications.ts'
+export {
+  addCohostRequestSchema,
+  cohostLink,
+  cohostLinkRequestSchema,
+  manageHostsSchema,
+  type AddCohostRequest,
+  type CohostLinkRequest,
+  type ManageHosts,
+} from './cohosts.ts'
