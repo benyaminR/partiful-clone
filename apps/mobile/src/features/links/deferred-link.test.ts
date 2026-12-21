@@ -54,6 +54,18 @@ describe('rememberDeferredLink', () => {
     expect(takeDeferredLink()).toBe(`/u/${id}`)
   })
 
+  it('keeps the Community a Community Link opens', () => {
+    rememberDeferredLink(`partiful-clone://c/${id}`)
+
+    expect(takeDeferredLink()).toBe(`/c/${id}`)
+  })
+
+  it('keeps the invite token of a Community Invite Link, so the User can join after sign up or log in', () => {
+    rememberDeferredLink(`partiful-clone://c/${id}?invite=abc123`)
+
+    expect(takeDeferredLink()).toBe(`/c/${id}?invite=abc123`)
+  })
+
   it('keeps nothing for a link that does not open an Event', () => {
     rememberDeferredLink(`partiful-clone://e/${id}`)
     rememberDeferredLink('partiful-clone://')

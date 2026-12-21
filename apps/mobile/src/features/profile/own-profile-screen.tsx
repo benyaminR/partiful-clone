@@ -4,7 +4,7 @@ import { Alert, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'rea
 import { authStyles } from '@/features/auth/auth-styles'
 import { useSession } from '@/features/auth/session-provider'
 import { YourCardsSection } from '@/features/cards/your-cards-section'
-import { eventStyles } from '@/features/events/event-styles'
+import { MyCommunitiesSection } from '@/features/communities/my-communities-section'
 import { Avatar } from './avatar'
 import { formatBirthday } from './birthday'
 import { MutualsSection } from './mutuals-section'
@@ -12,8 +12,8 @@ import { formatJoinDate, profileShare } from './profile-share'
 import { useOwnProfile } from './use-own-profile'
 
 /**
- * The Profile tab: the signed-in User's avatar, name, birthday month and day and join date, with Edit profile, Share profile,
- * Calendar Sync, Communities, Mutuals, Your Cards and Log out.
+ * The Profile tab: the signed-in User's avatar, name, birthday month and day and join date, their Communities, with Edit profile,
+ * Share profile, Calendar Sync, Mutuals, Your Cards and Log out.
  */
 export function OwnProfileScreen() {
   const { logOut } = useSession()
@@ -39,6 +39,7 @@ export function OwnProfileScreen() {
           <Text style={styles.detail}>{profile.email}</Text>
         </>
       )}
+      {profile !== undefined && <MyCommunitiesSection />}
       {message !== undefined && <Text testID="profile-error" style={authStyles.error}>{message}</Text>}
       <Pressable testID="edit-profile" accessibilityRole="button" style={[authStyles.primaryButton, styles.button]} onPress={() => router.push('/edit-profile')}>
         <Text style={authStyles.primaryButtonText}>Edit profile</Text>
@@ -49,10 +50,6 @@ export function OwnProfileScreen() {
       <Pressable testID="calendar-sync" accessibilityRole="button" style={[authStyles.secondaryButton, styles.button]} onPress={() => router.push('/settings/calendar-sync')}>
         <Text style={authStyles.secondaryButtonText}>Calendar Sync</Text>
       </Pressable>
-      <View testID="profile-communities" style={[eventStyles.card, styles.button]}>
-        <Text style={eventStyles.cardTitle}>Communities</Text>
-        <Text style={eventStyles.hint}>The Communities you own or joined will show here.</Text>
-      </View>
       <MutualsSection />
       <YourCardsSection />
       <Pressable testID="log-out" accessibilityRole="button" style={styles.logOut} onPress={logOut}>

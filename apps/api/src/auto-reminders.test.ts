@@ -254,8 +254,9 @@ describe('the scheduler', () => {
 
     const cancelled = await createPublishedEvent(host.headers, fromNow(2 * DAY + MINUTE))
     await addInvited(cancelled.id)
-    await setAutoReminders(host.headers, cancelled.id, rsvpReminderOnly(2))
+    // Cancelled before its Auto-Reminder is turned on: the schedulers of other test files run over this database too.
     await app.inject({ method: 'POST', url: `/events/${cancelled.id}/cancel`, headers: host.headers })
+    await setAutoReminders(host.headers, cancelled.id, rsvpReminderOnly(2))
 
     const started = await createPublishedEvent(host.headers, fromNow(-HOUR))
     await rsvp(guest.headers, started.id, 'Going')

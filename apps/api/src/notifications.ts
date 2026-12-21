@@ -10,7 +10,7 @@ export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0]
  * Writes one Notification per User into their inbox, leaving out the Users who muted the Event it is about.
  * Delivery is mocked: the inbox is all there is (ADR-0003).
  */
-export async function notify(db: Database | Transaction, userIds: string[], notification: { kind: NotificationKind, eventId: string | null, text: string }): Promise<void> {
+export async function notify(db: Database | Transaction, userIds: string[], notification: { kind: NotificationKind, eventId: string | null, communityId?: string, text: string }): Promise<void> {
   if (userIds.length === 0) return
   const muted = notification.eventId === null ? [] : await db.select({ userId: eventMutes.userId }).from(eventMutes)
     .where(and(eq(eventMutes.eventId, notification.eventId), inArray(eventMutes.userId, userIds)))
@@ -45,6 +45,7 @@ export async function readNotificationInbox(db: Database, userId: string): Promi
       id: row.id,
       kind: row.kind,
       eventId: row.eventId,
+      communityId: row.communityId,
       text: row.text,
       createdAt: row.createdAt.toISOString(),
       readAt: row.readAt?.toISOString() ?? null,

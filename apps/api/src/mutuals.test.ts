@@ -243,7 +243,7 @@ describe('POST /events/:id/invites', () => {
     const answer = await inviteMutuals(host.headers, event.id, [mutual.user.id, stranger.user.id])
 
     expect(answer.statusCode).toBe(409)
-    expect(answer.json()).toEqual({ error: 'not_a_mutual', message: 'You can only invite your Mutuals' })
+    expect(answer.json()).toEqual({ error: 'not_a_mutual', message: 'You can only invite your Mutuals and Contact Matches' })
     expect((await viewEventPage(mutual.headers, event.id)).viewerGuestStatus).toBeNull()
     expect(await notificationsOf(stranger.headers)).toEqual([])
   })

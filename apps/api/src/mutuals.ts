@@ -1,6 +1,7 @@
 import { and, asc, eq, ne, notExists } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import type { Event, GuestStatus, Mutual, SessionUser } from '@partiful-clone/shared'
+import { readContactMatches, readInvitableContactMatches } from './contact-matching.ts'
 import type { Database } from './database.ts'
 import { displayNameOf } from './guests.ts'
 import { notify } from './notifications.ts'
@@ -35,16 +36,18 @@ export const canInviteMutuals = (
 export type InviteMutualsOutcome = 'Invited' | 'Not a Mutual'
 
 /**
- * Makes the inviter's Mutuals Invited Guests of the Event and notifies them. Mutuals who already are the Event's Host,
- * a Cohost or a Guest are left as they are and get no Notification; if any User is not the inviter's Mutual, nobody is
- * invited.
+ * Makes the inviter's Mutuals and Contact Matches Invited Guests of the Event and notifies them. Those who already are
+ * the Event's Host, a Cohost or a Guest are left as they are and get no Notification; if any User is neither the
+ * inviter's Mutual nor their Contact Match, nobody is invited.
  */
 export async function inviteMutuals(
   db: Database, { event, inviter, userIds }: { event: Pick<Event, 'id' | 'title' | 'host'>, inviter: SessionUser, userIds: string[] },
 ): Promise<InviteMutualsOutcome> {
-  const mutualIds = new Set((await readMutuals(db, inviter.id)).map(({ id }) => id))
-  if (!userIds.every((userId) => mutualIds.has(userId))) return 'Not a Mutual'
-  const invitableIds = new Set((await readInvitableMutuals(db, event, inviter.id)).map(({ id }) => id))
+  const reachableIds = new Set([...await readMutuals(db, inviter.id), ...await readContactMatches(db, inviter.id)].map(({ id }) => id))
+  if (!userIds.every((userId) => reachableIds.has(userId))) return 'Not a Mutual'
+  const invitableIds = new Set([
+    ...await readInvitableMutuals(db, event, inviter.id), ...await readInvitableContactMatches(db, event, inviter.id),
+  ].map(({ id }) => id))
   const inviteeIds = [...new Set(userIds)].filter((userId) => invitableIds.has(userId))
   if (inviteeIds.length === 0) return 'Invited'
 

@@ -4,6 +4,7 @@ const cancellation = {
   id: '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
   kind: 'Event cancellation',
   eventId: '7f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
+  communityId: null,
   text: 'Rooftop drinks was cancelled',
   createdAt: '2027-01-16T00:00:00.000Z',
   readAt: null,
