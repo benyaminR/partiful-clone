@@ -15,6 +15,13 @@
       "when": 1797842854941,
       "tag": "0001_events",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797843531839,
+      "tag": "0002_guests",
+      "breakpoints": true
     }
   ]
 }

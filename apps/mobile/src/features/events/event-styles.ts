@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native'
 
-/** The look shared by the Event editor, the Event page and the Hosting tab. */
+/** The look shared by the Event editor, the Event page and the Home tabs. */
 export const eventStyles = StyleSheet.create({
   scroll: { flexGrow: 1, padding: 24, gap: 12, backgroundColor: '#fff' },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12, backgroundColor: '#fff' },
@@ -29,4 +29,10 @@ export const eventStyles = StyleSheet.create({
   tabSelected: { backgroundColor: '#111' },
   tabText: { fontSize: 14, fontWeight: '600', color: '#111' },
   tabTextSelected: { color: '#fff' },
+  rsvpButton: { flex: 1, alignItems: 'center', borderRadius: 999, paddingVertical: 12, backgroundColor: '#eee' },
+  avatarStack: { flexDirection: 'row' },
+  avatar: { width: 36, height: 36, borderRadius: 18, borderWidth: 2, borderColor: '#fff', backgroundColor: '#d0d7de', alignItems: 'center', justifyContent: 'center' },
+  avatarOverlap: { marginLeft: -10 },
+  avatarText: { fontSize: 13, fontWeight: '700', color: '#111' },
+  linkBox: { gap: 4 },
 })

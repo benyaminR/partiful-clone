@@ -1,7 +1,7 @@
 // The database schema (Drizzle). Tables are added by the tickets that need them;
 // run `pnpm db:generate` after a change to write the migration into ./drizzle.
-import { EVENT_STATUSES } from '@partiful-clone/shared'
-import { index, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { EVENT_STATUSES, GUEST_STATUSES } from '@partiful-clone/shared'
+import { index, pgEnum, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -34,3 +34,18 @@ export const events = pgTable('events', {
   description: text('description'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('events_host_id_idx').on(table.hostId)])
+
+export const guestStatus = pgEnum('guest_status', GUEST_STATUSES)
+
+/** A User attached to an Event in some Guest Status. One per User and Event. */
+export const guests = pgTable('guests', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  status: guestStatus('status').notNull(),
+  statusChangedAt: timestamp('status_changed_at', { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  unique('guests_event_id_user_id_unique').on(table.eventId, table.userId),
+  index('guests_user_id_idx').on(table.userId),
+])

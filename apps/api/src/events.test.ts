@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, inject, it } from 'vitest'
-import { eventSchema, hostingEventsResponseSchema, sessionSchema } from '@partiful-clone/shared'
+import { eventSchema, homeEventsResponseSchema, sessionSchema } from '@partiful-clone/shared'
 import { buildApp } from './app.ts'
 import { createDatabase } from './database.ts'
 
@@ -198,7 +198,7 @@ describe('GET /home/hosting', () => {
     const answer = await app.inject({ method: 'GET', url: '/home/hosting', headers: host.headers })
 
     expect(answer.statusCode).toBe(200)
-    const { events } = hostingEventsResponseSchema.parse(answer.json())
+    const { events } = homeEventsResponseSchema.parse(answer.json())
     expect(events.map(({ title, status }) => ({ title, status }))).toEqual([
       { title: 'Sooner', status: 'Draft' },
       { title: 'Later', status: 'Published' },

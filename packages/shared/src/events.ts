@@ -63,9 +63,15 @@ export const eventSchema = z.object({
 
 export type Event = z.infer<typeof eventSchema>
 
-/** `GET /home/hosting`: the Events the signed-in User hosts, Drafts included. */
-export const hostingEventsResponseSchema = z.object({
+/** A Home tab (`GET /home/hosting`, `/home/next-up`, `/home/invites`): its Events, soonest first. */
+export const homeEventsResponseSchema = z.object({
   events: z.array(eventSchema),
 })
 
-export type HostingEventsResponse = z.infer<typeof hostingEventsResponseSchema>
+export type HomeEventsResponse = z.infer<typeof homeEventsResponseSchema>
+
+/** The custom URL scheme of the app's share links (ADR-0005). */
+export const LINK_SCHEME = 'partiful-clone'
+
+/** The deep link that opens an Event in the app, e.g. `partiful-clone://e/{id}` (ADR-0005). */
+export const eventLink = (eventId: string): string => `${LINK_SCHEME}://e/${eventId}`

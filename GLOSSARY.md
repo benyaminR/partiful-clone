@@ -49,6 +49,14 @@ _Avoid_: Unpublished, private (for a Draft)
 The Home tab listing the Events where the viewer is Host or Cohost, Drafts included.
 _Avoid_: My events, organizing
 
+**Next Up**:
+The Home tab listing the upcoming Published Events where the viewer is Going, Maybe, Host or Cohost.
+_Avoid_: Upcoming, my plans
+
+**Invites**:
+The Home tab listing the upcoming Published Events where the viewer's Guest Status is Invited.
+_Avoid_: Inbox, requests
+
 **Visibility**:
 Whether an Event is Private (reachable only by link) or Public (discoverable in Explore, Search and Trending).
 _Avoid_: Privacy (unqualified), audience

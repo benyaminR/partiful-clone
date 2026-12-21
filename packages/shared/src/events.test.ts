@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createEventRequestSchema, eventSchema } from './events.ts'
+import { createEventRequestSchema, eventLink, eventSchema } from './events.ts'
 
 describe('createEventRequestSchema', () => {
   const valid = {
@@ -62,5 +62,11 @@ describe('eventSchema', () => {
   it('rejects an unknown Event Status', () => {
     expect(eventSchema.shape.status.safeParse('Archived').success).toBe(false)
     expect(eventSchema.shape.status.safeParse('Published').success).toBe(true)
+  })
+})
+
+describe('eventLink', () => {
+  it('builds the custom-scheme deep link of an Event', () => {
+    expect(eventLink('6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10')).toBe('partiful-clone://e/6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10')
   })
 })

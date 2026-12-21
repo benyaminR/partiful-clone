@@ -1,9 +1,12 @@
 import {
   apiErrorSchema,
+  eventPageSchema,
   eventSchema,
-  hostingEventsResponseSchema,
+  homeEventsResponseSchema,
   type CreateEventRequest,
   type Event,
+  type EventPage,
+  type RsvpRequest,
 } from '@partiful-clone/shared'
 
 /** What the API made of a request: the answer, or a message to show. */
@@ -20,14 +23,26 @@ export const createEvent = (apiUrl: string, request: CreateEventRequest, fetcher
 export const publishEvent = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
   requestEvent(fetcher, `${apiUrl}/events/${eventId}/publish`, { method: 'POST' })
 
-export const fetchEvent = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
-  requestEvent(fetcher, `${apiUrl}/events/${eventId}`, { method: 'GET' })
+/** The Event page: the Event, its link, the signed-in User's Guest Status and the guest list preview. */
+export const fetchEvent = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}`, { method: 'GET' })
 
-/** The Events the signed-in User hosts, Drafts included, soonest first. */
-export async function fetchHostingEvents(apiUrl: string, fetcher: typeof fetch): Promise<EventApiResult<{ events: Event[] }>> {
-  const result = await requestJson(fetcher, `${apiUrl}/home/hosting`, { method: 'GET' })
+/** RSVPs the signed-in User to the Event and gives the updated Event page. */
+export const rsvp = (apiUrl: string, eventId: string, guestStatus: RsvpRequest['guestStatus'], fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}/rsvp`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ guestStatus } satisfies RsvpRequest),
+  })
+
+/** A Home tab the API lists: Next Up, Invites or Hosting. */
+export type HomeTab = 'next-up' | 'invites' | 'hosting'
+
+/** The Events of a Home tab, soonest first. */
+export async function fetchHomeEvents(apiUrl: string, tab: HomeTab, fetcher: typeof fetch): Promise<EventApiResult<{ events: Event[] }>> {
+  const result = await requestJson(fetcher, `${apiUrl}/home/${tab}`, { method: 'GET' })
   if (!result.isOk) return result
-  const parsed = hostingEventsResponseSchema.safeParse(result.json)
+  const parsed = homeEventsResponseSchema.safeParse(result.json)
   return parsed.success ? { isOk: true, events: parsed.data.events } : { isOk: false, message: UNEXPECTED }
 }
 
@@ -35,6 +50,13 @@ async function requestEvent(fetcher: typeof fetch, url: string, init: RequestIni
   const result = await requestJson(fetcher, url, init)
   if (!result.isOk) return result
   const parsed = eventSchema.safeParse(result.json)
+  return parsed.success ? { isOk: true, event: parsed.data } : { isOk: false, message: UNEXPECTED }
+}
+
+async function requestEventPage(fetcher: typeof fetch, url: string, init: RequestInit): Promise<EventApiResult<{ event: EventPage }>> {
+  const result = await requestJson(fetcher, url, init)
+  if (!result.isOk) return result
+  const parsed = eventPageSchema.safeParse(result.json)
   return parsed.success ? { isOk: true, event: parsed.data } : { isOk: false, message: UNEXPECTED }
 }
 
