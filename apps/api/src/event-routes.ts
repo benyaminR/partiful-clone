@@ -1,13 +1,24 @@
 import type { FastifyInstance, FastifyReply } from 'fastify'
-import { and, asc, eq } from 'drizzle-orm'
-import { createEventRequestSchema, updateEventRequestSchema, type ApiError, type Event, type SessionUser } from '@partiful-clone/shared'
+import { and, asc, eq, exists, gt, inArray, or, sql, type SQL } from 'drizzle-orm'
+import {
+  createEventRequestSchema,
+  eventLink,
+  rsvpRequestSchema,
+  updateEventRequestSchema,
+  type ApiError,
+  type Event,
+  type EventPage,
+  type GuestStatus,
+  type SessionUser,
+} from '@partiful-clone/shared'
 import type { Database } from './database.ts'
-import { events, users } from './schema.ts'
+import { displayNameOf, readGuestListPreview, readGuestStatus, rsvp } from './guests.ts'
+import { events, guests, users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** Create, edit, publish and view Events, and show the Events a User hosts. */
+/** Create, edit, publish, view and RSVP to Events, and show the Events of each Home tab. */
 export function registerEventRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string): void {
   /** The signed-in User, or `undefined` after answering 401. */
   async function requireSignedInUser(authorization: string | undefined, reply: FastifyReply): Promise<SessionUser | undefined> {
@@ -79,16 +90,89 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     if (user === undefined) return reply
 
     const event = await findVisibleEvent(db, request.params.id, user)
-    return event ?? reply.code(404).send(EVENT_NOT_FOUND)
+    return event === undefined ? reply.code(404).send(EVENT_NOT_FOUND) : toEventPage(db, event, user)
+  })
+
+  app.post<{ Params: { id: string } }>('/events/:id/rsvp', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    const parsed = rsvpRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+    if (!acceptsRsvps(event, new Date())) {
+      return reply.code(409).send({ error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' } satisfies ApiError)
+    }
+
+    await rsvp(db, { eventId: event.id, userId: user.id, guestStatus: parsed.data.guestStatus })
+    return toEventPage(db, event, user)
   })
 
   app.get('/home/hosting', async (request, reply) => {
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
 
-    const rows = await selectEvents(db).where(eq(events.hostId, user.id)).orderBy(asc(events.startsAt), asc(events.createdAt))
-    return { events: rows.map((row) => toEvent(row, user)) }
+    return { events: await selectHomeEvents(db, user, eq(events.hostId, user.id)) }
   })
+
+  app.get('/home/next-up', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    return {
+      events: await selectHomeEvents(db, user, and(
+        eq(events.status, 'Published'),
+        isNotPast,
+        or(eq(events.hostId, user.id), isGuestOf(db, user, ['Going', 'Maybe'])),
+      )),
+    }
+  })
+
+  app.get('/home/invites', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    return { events: await selectHomeEvents(db, user, and(eq(events.status, 'Published'), isNotPast, isGuestOf(db, user, ['Invited']))) }
+  })
+}
+
+/** How long an Event with no end is taken to last before it is Past. */
+const DEFAULT_EVENT_HOURS = 6
+
+/** Whether `event` is Past at `now`: its end (or start + 6h if it has none) has passed. */
+function isPast(event: Event, now: Date): boolean {
+  const end = event.endsAt === null
+    ? new Date(new Date(event.startsAt).getTime() + DEFAULT_EVENT_HOURS * 60 * 60 * 1000)
+    : new Date(event.endsAt)
+  return end <= now
+}
+
+/** Only Published, non-Past Events accept RSVPs. */
+const acceptsRsvps = (event: Event, now: Date): boolean => event.status === 'Published' && !isPast(event, now)
+
+/** The SQL twin of `!isPast(event, now())`. */
+const isNotPast = gt(sql`coalesce(${events.endsAt}, ${events.startsAt} + make_interval(hours => ${DEFAULT_EVENT_HOURS}))`, sql`now()`)
+
+/** Whether `user` is a Guest of the Event in one of `statuses`. */
+const isGuestOf = (db: Database, user: SessionUser, statuses: GuestStatus[]) => exists(
+  db.select({ id: guests.id }).from(guests)
+    .where(and(eq(guests.eventId, events.id), eq(guests.userId, user.id), inArray(guests.status, statuses))),
+)
+
+const selectHomeEvents = (db: Database, viewer: SessionUser, where: SQL | undefined) =>
+  selectEvents(db).where(where).orderBy(asc(events.startsAt), asc(events.createdAt)).then((rows) => rows.map((row) => toEvent(row, viewer)))
+
+async function toEventPage(db: Database, event: Event, viewer: SessionUser): Promise<EventPage> {
+  return {
+    ...event,
+    link: eventLink(event.id),
+    acceptsRsvps: acceptsRsvps(event, new Date()),
+    viewerGuestStatus: await readGuestStatus(db, event.id, viewer.id),
+    guestListPreview: await readGuestListPreview(db, event.id),
+  }
 }
 
 const EVENT_NOT_FOUND: ApiError = { error: 'event_not_found', message: 'This Event does not exist' }
@@ -123,8 +207,7 @@ function toEvent({ event, hostEmail }: { event: typeof events.$inferSelect, host
     timezone: event.timezone,
     locationText: event.locationText,
     description: event.description,
-    // Users have no names until profile setup; until then the Host shows as their email's name.
-    host: { id: event.hostId, displayName: hostEmail.slice(0, hostEmail.indexOf('@')) },
+    host: { id: event.hostId, displayName: displayNameOf(hostEmail) },
     viewerRole: event.hostId === viewer.id ? 'Host' : null,
   }
 }

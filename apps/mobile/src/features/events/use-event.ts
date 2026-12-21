@@ -1,4 +1,4 @@
-import type { Event } from '@partiful-clone/shared'
+import type { EventPage } from '@partiful-clone/shared'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { useSession } from '@/features/auth/session-provider'
@@ -8,7 +8,7 @@ import { fetchEvent } from './event-api'
 /** The Event with `id` as the signed-in User sees it, refetched each time the screen is focused. */
 export function useEvent(id: string) {
   const { authorizedFetch } = useSession()
-  const [event, setEvent] = useState<Event>()
+  const [event, setEvent] = useState<EventPage>()
   const [message, setMessage] = useState<string>()
 
   useFocusEffect(useCallback(() => {

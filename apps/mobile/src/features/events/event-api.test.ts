@@ -1,4 +1,4 @@
-import { createEvent, fetchEvent, fetchHostingEvents, publishEvent, updateEvent } from './event-api'
+import { createEvent, fetchEvent, fetchHomeEvents, publishEvent, rsvp, updateEvent } from './event-api'
 
 const event = {
   id: '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
@@ -11,6 +11,18 @@ const event = {
   description: null,
   host: { id: '7f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'ada' },
   viewerRole: 'Host',
+}
+
+const eventPage = {
+  ...event,
+  status: 'Published',
+  link: `partiful-clone://e/${event.id}`,
+  acceptsRsvps: true,
+  viewerGuestStatus: null,
+  guestListPreview: {
+    counts: { Invited: 0, Going: 1, Maybe: 0, 'Can\'t Go': 0, Pending: 0, Declined: 0, Waitlisted: 0 },
+    guests: [{ id: '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'grace' }],
+  },
 }
 
 /** A fetch that answers `status` with `body`, and records each request. */
@@ -76,10 +88,10 @@ describe('updateEvent', () => {
 })
 
 describe('fetchEvent', () => {
-  it('gets the Event', async () => {
-    const api = respondWith(200, event)
+  it('gets the Event page: the Event, its link, the viewer\'s Guest Status and the guest list preview', async () => {
+    const api = respondWith(200, eventPage)
 
-    await expect(fetchEvent('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true, event })
+    await expect(fetchEvent('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true, event: eventPage })
     expect(api.requests).toEqual([{ url: `http://api/events/${event.id}`, method: 'GET', body: undefined }])
   })
 
@@ -95,11 +107,30 @@ describe('fetchEvent', () => {
   })
 })
 
-describe('fetchHostingEvents', () => {
-  it('gets the Events the User hosts', async () => {
+describe('fetchHomeEvents', () => {
+  it.each([
+    ['hosting', 'http://api/home/hosting'],
+    ['next-up', 'http://api/home/next-up'],
+    ['invites', 'http://api/home/invites'],
+  ] as const)('gets the Events of the %s tab', async (tab, url) => {
     const api = respondWith(200, { events: [event] })
 
-    await expect(fetchHostingEvents('http://api', api.fetcher)).resolves.toEqual({ isOk: true, events: [event] })
-    expect(api.requests).toEqual([{ url: 'http://api/home/hosting', method: 'GET', body: undefined }])
+    await expect(fetchHomeEvents('http://api', tab, api.fetcher)).resolves.toEqual({ isOk: true, events: [event] })
+    expect(api.requests).toEqual([{ url, method: 'GET', body: undefined }])
+  })
+})
+
+describe('rsvp', () => {
+  it('posts the chosen Guest Status and gives the updated Event page', async () => {
+    const api = respondWith(200, { ...eventPage, viewerGuestStatus: 'Going' })
+
+    await expect(rsvp('http://api', event.id, 'Going', api.fetcher)).resolves.toEqual({ isOk: true, event: { ...eventPage, viewerGuestStatus: 'Going' } })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/rsvp`, method: 'POST', body: { guestStatus: 'Going' } }])
+  })
+
+  it('gives the API\'s message when the Event accepts no RSVPs', async () => {
+    const api = respondWith(409, { error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' })
+
+    await expect(rsvp('http://api', event.id, 'Maybe', api.fetcher)).resolves.toEqual({ isOk: false, message: 'This Event isn\'t accepting RSVPs' })
   })
 })

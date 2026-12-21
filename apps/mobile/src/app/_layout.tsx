@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SessionProvider, useSession } from '@/features/auth/session-provider'
+import { useOpenDeferredLink } from '@/features/links/use-open-deferred-link'
 
 export default function RootLayout() {
   return (
@@ -13,10 +14,12 @@ export default function RootLayout() {
 
 /**
  * Signed-out Users only reach Get Started, Sign up and Log in. Signed-in Users without a name only
- * reach profile setup and its prompts; everyone else reaches the tabs.
+ * reach profile setup and its prompts; everyone else reaches the tabs and Events.
+ * An Event link opened while signed out opens once the User has signed up or logged in.
  */
 function RootNavigator() {
   const { stage } = useSession()
+  useOpenDeferredLink(stage.status)
   if (stage.status === 'restoring') return null
 
   const isSignedIn = stage.status === 'signed-in'

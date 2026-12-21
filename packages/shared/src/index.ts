@@ -18,17 +18,19 @@ export {
 export {
   EVENT_HOST_ROLES,
   EVENT_STATUSES,
+  LINK_SCHEME,
   createEventRequestSchema,
   eventHostSchema,
+  eventLink,
   eventSchema,
   eventStatusSchema,
-  hostingEventsResponseSchema,
+  homeEventsResponseSchema,
   updateEventRequestSchema,
   type CreateEventRequest,
   type Event,
   type EventHostRole,
   type EventStatus,
-  type HostingEventsResponse,
+  type HomeEventsResponse,
   type UpdateEventRequest,
 } from './events.ts'
 export {
@@ -42,3 +44,17 @@ export {
   type ProfileUpdateRequest,
   type UserProfile,
 } from './profile.ts'
+export {
+  GUEST_STATUSES,
+  RSVP_GUEST_STATUSES,
+  eventPageSchema,
+  guestListPreviewSchema,
+  guestSchema,
+  guestStatusSchema,
+  rsvpRequestSchema,
+  type EventPage,
+  type Guest,
+  type GuestListPreview,
+  type GuestStatus,
+  type RsvpRequest,
+} from './rsvps.ts'

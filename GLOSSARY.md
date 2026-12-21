@@ -65,9 +65,24 @@ _Avoid_: Toolbar, admin bar
 The hub listing an Event's host settings sections (Manage Hosts, RSVP Options, Questionnaire, …), reached from the Host Action Bar's More. Only Hosts and Cohosts reach it.
 _Avoid_: Preferences, options page
 
+**Next Up**:
+The Home tab listing the upcoming Published Events where the viewer is Going, Maybe, Host or Cohost.
+_Avoid_: Upcoming (as the tab's name), my plans
+
+**Invites**:
+The Home tab listing the upcoming Published Events where the viewer's Guest Status is Invited.
+_Avoid_: Inbox, requests
+
 **Visibility**:
 Whether an Event is Private (reachable only by link) or Public (discoverable in Explore, Search and Trending).
 _Avoid_: Privacy (unqualified), audience
+
+**Event Link**:
+An Event's custom-scheme deep link, `partiful-clone://e/{id}`. Opening it shows the Event, after sign up or log in if needed; it creates no Guest.
+_Avoid_: Invite link, share link
+
+**Guest List Preview**:
+The Event page's summary of its Guests: a count per Guest Status and a stack of Going and Maybe Guests' avatars.
 
 **Guest List Display**:
 Who may see an Event's guest list: all Guests, Going Guests only, or Hosts only.
