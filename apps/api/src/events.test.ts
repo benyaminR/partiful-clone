@@ -62,6 +62,9 @@ describe('POST /events', () => {
       timezone: 'America/New_York',
       locationText: 'Ada\'s place, Brooklyn',
       description: 'Bring snacks',
+      titleFont: 'Classic',
+      theme: 'Midnight',
+      effect: 'None',
       host: { id: host.user.id, displayName: emailName },
       viewerRole: 'Host',
     })
@@ -308,5 +311,64 @@ describe('GET /home/hosting', () => {
 
   it('rejects a signed-out request', async () => {
     expect((await app.inject({ method: 'GET', url: '/home/hosting' })).statusCode).toBe(401)
+  })
+})
+
+describe('Event styling: Title Font, Theme and Effect', () => {
+  const styledBirthday = { ...birthday, titleFont: 'Fancy', theme: 'Aurora', effect: 'Confetti' }
+
+  it('gives a new Event the Classic Title Font, the Midnight Theme and no Effect when the Host picks none', async () => {
+    const host = await signUpUser()
+
+    const answer = await createEvent(host.headers)
+
+    expect(answer.json()).toMatchObject({ titleFont: 'Classic', theme: 'Midnight', effect: 'None' })
+  })
+
+  it('creates an Event in the Title Font, Theme and Effect its Host picks', async () => {
+    const host = await signUpUser()
+
+    const answer = await createEvent(host.headers, styledBirthday)
+
+    expect(answer.statusCode).toBe(201)
+    expect(answer.json()).toMatchObject({ titleFont: 'Fancy', theme: 'Aurora', effect: 'Confetti' })
+  })
+
+  it('shows Guests the same Title Font, Theme and Effect the Host picked', async () => {
+    const host = await signUpUser()
+    const guest = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers, styledBirthday)).json())
+    await publishEvent(host.headers, id)
+
+    const answer = await viewEvent(guest.headers, id)
+
+    expect(answer.statusCode).toBe(200)
+    expect(answer.json()).toMatchObject({ titleFont: 'Fancy', theme: 'Aurora', effect: 'Confetti' })
+  })
+
+  it('lets the Host restyle the Event', async () => {
+    const host = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers, styledBirthday)).json())
+
+    const answer = await editEvent(host.headers, id, { ...birthday, titleFont: 'Digital', theme: 'Stripes', effect: 'Snow' })
+
+    expect(answer.statusCode).toBe(200)
+    expect((await viewEvent(host.headers, id)).json()).toMatchObject({ titleFont: 'Digital', theme: 'Stripes', effect: 'Snow' })
+  })
+
+  it('rejects a Title Font, Theme or Effect that is not offered', async () => {
+    const host = await signUpUser()
+
+    const answers = await Promise.all([
+      createEvent(host.headers, { ...birthday, titleFont: 'Comic Sans' }),
+      createEvent(host.headers, { ...birthday, theme: 'Plaid' }),
+      createEvent(host.headers, { ...birthday, effect: 'Fireworks' }),
+    ])
+
+    expect(answers.map((answer) => [answer.statusCode, answer.json()])).toEqual([
+      [400, { error: 'invalid_request', message: 'Pick one of the Title Fonts' }],
+      [400, { error: 'invalid_request', message: 'Pick one of the Themes' }],
+      [400, { error: 'invalid_request', message: 'Pick one of the Effects' }],
+    ])
   })
 })

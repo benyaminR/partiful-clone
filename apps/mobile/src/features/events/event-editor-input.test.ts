@@ -9,6 +9,9 @@ const filled: EventEditorInput = {
   timezone: 'America/New_York',
   locationText: 'Ada\'s place, Brooklyn',
   description: 'Bring snacks',
+  titleFont: 'Classic',
+  theme: 'Midnight',
+  effect: 'None',
 }
 
 describe('readEventEditorInput', () => {
@@ -21,8 +24,16 @@ describe('readEventEditorInput', () => {
         timezone: 'America/New_York',
         locationText: 'Ada\'s place, Brooklyn',
         description: 'Bring snacks',
+        titleFont: 'Classic',
+        theme: 'Midnight',
+        effect: 'None',
       },
     })
+  })
+
+  it('sends the Title Font, Theme and Effect the Host picked', () => {
+    const reading = readEventEditorInput({ ...filled, titleFont: 'Literary', theme: 'Waves', effect: 'Stars' })
+    expect(reading.isValid && reading.request).toMatchObject({ titleFont: 'Literary', theme: 'Waves', effect: 'Stars' })
   })
 
   it('uses the zone\'s summer offset in summer', () => {
@@ -44,7 +55,9 @@ describe('readEventEditorInput', () => {
     const reading = readEventEditorInput({ ...filled, locationText: ' ', description: '' })
     expect(reading).toEqual({
       isValid: true,
-      request: { title: 'Ada\'s birthday', startsAt: '2027-01-16T00:00:00.000Z', timezone: 'America/New_York' },
+      request: {
+        title: 'Ada\'s birthday', startsAt: '2027-01-16T00:00:00.000Z', timezone: 'America/New_York', titleFont: 'Classic', theme: 'Midnight', effect: 'None',
+      },
     })
   })
 
@@ -71,7 +84,10 @@ describe('toEventEditorInput', () => {
     timezone: 'America/New_York',
     locationText: 'Ada\'s place, Brooklyn',
     description: 'Bring snacks',
-  }
+    titleFont: 'Fancy',
+    theme: 'Sunset',
+    effect: 'Hearts',
+  } as const
 
   it('fills the editor with the Event\'s details, its times in the Event timezone', () => {
     expect(toEventEditorInput(event)).toEqual({
@@ -83,6 +99,9 @@ describe('toEventEditorInput', () => {
       timezone: 'America/New_York',
       locationText: 'Ada\'s place, Brooklyn',
       description: 'Bring snacks',
+      titleFont: 'Fancy',
+      theme: 'Sunset',
+      effect: 'Hearts',
     })
   })
 

@@ -1,12 +1,17 @@
-import type { CreateEventRequest } from '@partiful-clone/shared'
+import { EFFECTS, THEMES, TITLE_FONTS, type CreateEventRequest } from '@partiful-clone/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
 import { API_URL } from '@/features/health/api-url'
+import { EffectOverlay } from './effect-overlay'
 import { createEvent, publishEvent, updateEvent } from './event-api'
 import { readEventEditorInput, toEventEditorInput, type EventEditorInput } from './event-editor-input'
+import { EventHeader } from './event-header'
 import { eventStyles } from './event-styles'
+import { ThemeBackground } from './theme-background'
+import { pickRandomTheme, THEME_LOOKS } from './themes'
+import { titleFontFamily } from './title-fonts'
 import { useEvent } from './use-event'
 
 /** The device's IANA timezone, the zone a new Event's times are entered and shown in. */
@@ -14,6 +19,7 @@ const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 const blankInput = (): EventEditorInput => ({
   title: '', startDate: '', startTime: '', endDate: '', endTime: '', timezone: deviceTimezone(), locationText: '', description: '',
+  titleFont: 'Classic', theme: THEMES[0].name, effect: 'None',
 })
 
 /** A button under the editor's fields: it submits the checked request, and gives a message to show if that fails. */
@@ -97,7 +103,9 @@ function EventEditorForm({ initialInput, actions }: { initialInput: EventEditorI
   const [message, setMessage] = useState<string>()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const field = (name: keyof EventEditorInput) => ({
+  const pick = (style: Partial<Pick<EventEditorInput, 'titleFont' | 'theme' | 'effect'>>) => setInput((current) => ({ ...current, ...style }))
+
+  const field = (name: 'title' | 'startDate' | 'startTime' | 'endDate' | 'endTime' | 'locationText' | 'description') => ({
     value: input[name],
     onChangeText: (text: string) => setInput((current) => ({ ...current, [name]: text })),
   })
@@ -114,7 +122,52 @@ function EventEditorForm({ initialInput, actions }: { initialInput: EventEditorI
 
   return (
     <ScrollView contentContainerStyle={eventStyles.scroll} keyboardShouldPersistTaps="handled">
-      <TextInput testID="event-title" style={[eventStyles.input, eventStyles.titleInput]} placeholder="Untitled Event" {...field('title')} />
+      <ThemeBackground testID="event-preview" theme={input.theme} style={eventStyles.preview}>
+        <EventHeader
+          title={input.title.trim() === '' ? 'Untitled Event' : input.title} titleFont={input.titleFont} theme={input.theme}
+          time={[input.startDate, input.startTime].filter((part) => part.trim() !== '').join(' ') || 'Date and time'}
+          locationText={input.locationText.trim() === '' ? null : input.locationText}
+        />
+        <EffectOverlay effect={input.effect} />
+      </ThemeBackground>
+
+      <TextInput
+        testID="event-title" style={[eventStyles.input, eventStyles.titleInput, { fontFamily: titleFontFamily(input.titleFont) }]}
+        placeholder="Untitled Event" {...field('title')}
+      />
+
+      <Text style={eventStyles.label}>Title Font</Text>
+      <View style={eventStyles.chips}>
+        {TITLE_FONTS.map((titleFont) => (
+          <Chip
+            key={titleFont} testID={`event-title-font-${titleFont}`} label={titleFont} isSelected={input.titleFont === titleFont}
+            fontFamily={titleFontFamily(titleFont)} onPress={() => pick({ titleFont })}
+          />
+        ))}
+      </View>
+
+      <View style={eventStyles.row}>
+        <Text style={[eventStyles.label, eventStyles.rowItem]}>Theme: {input.theme}</Text>
+        <Pressable testID="event-theme-randomize" accessibilityRole="button" onPress={() => pick({ theme: pickRandomTheme(input.theme) })}>
+          <Text style={eventStyles.hint}>🎲 Randomize</Text>
+        </Pressable>
+      </View>
+      <View style={eventStyles.chips}>
+        {THEMES.map(({ name }) => (
+          <Pressable
+            key={name} testID={`event-theme-${name}`} accessibilityRole="button" accessibilityLabel={name}
+            accessibilityState={{ selected: input.theme === name }} onPress={() => pick({ theme: name })}
+            style={[eventStyles.swatch, THEME_LOOKS[name].background, input.theme === name && eventStyles.swatchSelected]}
+          />
+        ))}
+      </View>
+
+      <Text style={eventStyles.label}>Effect</Text>
+      <View style={eventStyles.chips}>
+        {EFFECTS.map((effect) => (
+          <Chip key={effect} testID={`event-effect-${effect}`} label={effect} isSelected={input.effect === effect} onPress={() => pick({ effect })} />
+        ))}
+      </View>
 
       <Text style={eventStyles.label}>Starts</Text>
       <View style={eventStyles.row}>
@@ -148,5 +201,22 @@ function EventEditorForm({ initialInput, actions }: { initialInput: EventEditorI
         </Pressable>
       ))}
     </ScrollView>
+  )
+}
+
+function Chip({ label, testID, isSelected, fontFamily, onPress }: {
+  label: string
+  testID: string
+  isSelected: boolean
+  fontFamily?: string
+  onPress: () => void
+}) {
+  return (
+    <Pressable
+      testID={testID} accessibilityRole="button" accessibilityState={{ selected: isSelected }}
+      style={[eventStyles.tab, isSelected && eventStyles.tabSelected]} onPress={onPress}
+    >
+      <Text style={[eventStyles.tabText, isSelected && eventStyles.tabTextSelected, fontFamily !== undefined && { fontFamily }]}>{label}</Text>
+    </Pressable>
   )
 }

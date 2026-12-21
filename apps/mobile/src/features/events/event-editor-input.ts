@@ -1,4 +1,4 @@
-import { createEventRequestSchema, type CreateEventRequest, type Event } from '@partiful-clone/shared'
+import { createEventRequestSchema, type CreateEventRequest, type Effect, type Event, type Theme, type TitleFont } from '@partiful-clone/shared'
 import type { InputReading } from '@/features/auth/auth-input'
 import { zonedTimeToUtc } from './zoned-time'
 
@@ -14,6 +14,9 @@ export interface EventEditorInput {
   timezone: string
   locationText: string
   description: string
+  titleFont: TitleFont
+  theme: Theme
+  effect: Effect
 }
 
 /** The editor's fields checked against the API's contract: the request to send, or the first problem to show. */
@@ -39,13 +42,18 @@ export function readEventEditorInput(input: EventEditorInput): InputReading<Crea
     timezone: input.timezone,
     locationText: input.locationText,
     description: input.description,
+    titleFont: input.titleFont,
+    theme: input.theme,
+    effect: input.effect,
   })
   if (!parsed.success) return { isValid: false, message: parsed.error.issues[0]?.message ?? 'Check your Event' }
   return { isValid: true, request: withoutUndefined(parsed.data) }
 }
 
 /** The editor's fields filled with an Event's details, so its Host can edit them. */
-export function toEventEditorInput(event: Pick<Event, 'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'description'>): EventEditorInput {
+export function toEventEditorInput(
+  event: Pick<Event, 'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'description' | 'titleFont' | 'theme' | 'effect'>,
+): EventEditorInput {
   const start = toWallClock(event.startsAt, event.timezone)
   const end = event.endsAt === null ? undefined : toWallClock(event.endsAt, event.timezone)
   return {
@@ -57,6 +65,9 @@ export function toEventEditorInput(event: Pick<Event, 'title' | 'startsAt' | 'en
     timezone: event.timezone,
     locationText: event.locationText ?? '',
     description: event.description ?? '',
+    titleFont: event.titleFont,
+    theme: event.theme,
+    effect: event.effect,
   }
 }
 
