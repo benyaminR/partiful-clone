@@ -27,3 +27,14 @@ export {
   type EventStatus,
   type HostingEventsResponse,
 } from './events.ts'
+export {
+  MAX_NAME_LENGTH,
+  birthdayMonthDaySchema,
+  ownProfileSchema,
+  profileUpdateRequestSchema,
+  userProfileSchema,
+  type BirthdayMonthDay,
+  type OwnProfile,
+  type ProfileUpdateRequest,
+  type UserProfile,
+} from './profile.ts'

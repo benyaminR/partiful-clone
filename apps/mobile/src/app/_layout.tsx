@@ -11,17 +11,25 @@ export default function RootLayout() {
   )
 }
 
-/** Signed-out Users only reach Get Started, Sign up and Log in; signed-in Users only the tabs. */
+/**
+ * Signed-out Users only reach Get Started, Sign up and Log in. Signed-in Users without a name only
+ * reach profile setup and its prompts; everyone else reaches the tabs.
+ */
 function RootNavigator() {
   const { stage } = useSession()
   if (stage.status === 'restoring') return null
 
   const isSignedIn = stage.status === 'signed-in'
+  const isSettingUpProfile = isSignedIn && stage.isSettingUpProfile
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={isSignedIn} redirectTo="get-started">
+      <Stack.Protected guard={isSettingUpProfile} redirectTo="(tabs)">
+        <Stack.Screen name="profile-setup" />
+      </Stack.Protected>
+      <Stack.Protected guard={isSignedIn && !isSettingUpProfile} redirectTo={isSignedIn ? 'profile-setup' : 'get-started'}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="e/[id]" options={{ headerShown: true, title: 'Event', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="edit-profile" options={{ headerShown: true, title: 'Edit profile' }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn} redirectTo="(tabs)">
         <Stack.Screen name="get-started" />

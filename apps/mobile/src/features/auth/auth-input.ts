@@ -15,7 +15,7 @@ interface InputSchema<Request> {
   safeParse(input: unknown): { success: true, data: Request } | { success: false, error: { issues: { message: string }[] } }
 }
 
-function readInput<Request>(schema: InputSchema<Request>, input: unknown): InputReading<Request> {
+export function readInput<Request>(schema: InputSchema<Request>, input: unknown): InputReading<Request> {
   const parsed = schema.safeParse(input)
   return parsed.success
     ? { isValid: true, request: parsed.data }

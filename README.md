@@ -56,7 +56,7 @@ The Home tab shows "API connected · database ok" when the app reaches the API. 
 | `pnpm --filter ./apps/api run db:generate` | Write a migration after changing `apps/api/src/schema.ts` |
 | `pnpm lint` / `pnpm typecheck` / `pnpm test` | Run a check across every package |
 
-The API's tests need `pnpm services` running. Each test run creates its own database and drops it afterwards.
+The API's tests need `pnpm services` running. Each test run creates its own database and object-storage bucket and drops both afterwards.
 
 ## Test Users
 
@@ -64,7 +64,7 @@ The API's tests need `pnpm services` running. Each test run creates its own data
 
 `ada`, `grace`, `alan`, `linus`, `margaret`, `dennis`, `barbara`, `ken`, `radia`, `tim`, `hedy`, `edsger`, `frances`, `donald`, `katherine`, `john`, `annie`, `guido`, `sophie`, `yukihiro`
 
-For example: `ada@partiful-clone.test` / `partiful-test`.
+For example: `ada@partiful-clone.test` / `partiful-test`. Their profiles are already set up (e.g. Ada Lovelace), so they skip profile setup; `ada`, `grace`, `alan`, `linus` and `margaret` have phone numbers `+1 212 555 0101` to `0105` for contact matching.
 
 ## Scope notes
 
