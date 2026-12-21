@@ -2,7 +2,7 @@
 // run `pnpm db:generate` after a change to write the migration into ./drizzle.
 import {
   DEFAULT_EFFECT, DEFAULT_RSVP_BUTTON_STYLE, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, NOTIFICATION_KINDS,
-  type CustomFieldIcon, type Effect, type RsvpButtonStyle, type Theme, type TitleFont,
+  type CustomFieldIcon, type Effect, type GuestListDisplay, type Visibility, type RsvpButtonStyle, type Theme, type TitleFont,
 } from '@partiful-clone/shared'
 import { boolean, date, doublePrecision, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
@@ -65,6 +65,12 @@ export const events = pgTable('events', {
   plusOneLimit: integer('plus_one_limit').notNull().default(0),
   /** Require Guest Approval: an RSVP of Going or Maybe makes the Guest Pending until a Host decides. */
   requiresGuestApproval: boolean('requires_guest_approval').notNull().default(false),
+  visibility: text('visibility').$type<Visibility>().notNull().default('Private'),
+  guestListDisplay: text('guest_list_display').$type<GuestListDisplay>().notNull().default('All Guests'),
+  /** When on, only Hosts and Going Guests see `location_text`; everyone else sees `location_city`. */
+  isAddressHiddenUntilGoing: boolean('address_hidden_until_going').notNull().default(false),
+  /** The city of the Location Suggestion the Host picked; `null` for a free-text location. */
+  locationCity: text('location_city'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('events_host_id_idx').on(table.hostId)])
 

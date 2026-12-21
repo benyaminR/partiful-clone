@@ -9,6 +9,7 @@ const filled: EventEditorInput = {
   timezone: 'America/New_York',
   locationText: 'Ada\'s place, Brooklyn',
   locationCoordinates: null,
+  locationCity: null,
   description: 'Bring snacks',
   titleFont: 'Classic',
   theme: 'Midnight',
@@ -118,6 +119,7 @@ describe('toEventEditorInput', () => {
     timezone: 'America/New_York',
     locationText: 'Ada\'s place, Brooklyn',
     locationCoordinates: null,
+    locationCity: null,
     description: 'Bring snacks',
     titleFont: 'Fancy',
     theme: 'Sunset',
@@ -140,6 +142,7 @@ describe('toEventEditorInput', () => {
       timezone: 'America/New_York',
       locationText: 'Ada\'s place, Brooklyn',
       locationCoordinates: null,
+      locationCity: null,
       description: 'Bring snacks',
       titleFont: 'Fancy',
       theme: 'Sunset',
@@ -167,7 +170,7 @@ describe('toEventEditorInput', () => {
   })
 
   it('gives back the same request when saved unchanged', () => {
-    const { locationCoordinates: _, ...request } = event
+    const { locationCoordinates: _, locationCity: __, ...request } = event
     const reading = readEventEditorInput(toEventEditorInput(event))
     expect(reading).toEqual({ isValid: true, request })
   })
@@ -178,6 +181,12 @@ describe('toEventEditorInput', () => {
     expect(input.locationCoordinates).toEqual({ latitude: 40.6602, longitude: -73.969 })
     const reading = readEventEditorInput(input)
     expect(reading.isValid && reading.request.locationCoordinates).toEqual({ latitude: 40.6602, longitude: -73.969 })
+  })
+
+  it('keeps the city of the Event\'s picked location, and sends it back unchanged', () => {
+    const located = { ...event, locationText: 'Prospect Park, Brooklyn', locationCity: 'City of New York' }
+    const reading = readEventEditorInput(toEventEditorInput(located))
+    expect(reading.isValid && reading.request.locationCity).toBe('City of New York')
   })
 })
 
@@ -200,13 +209,14 @@ describe('readEventEditorTime', () => {
 })
 
 describe('location', () => {
-  const prospectPark = { label: 'Prospect Park, Brooklyn, New York, United States', latitude: 40.6602, longitude: -73.969 }
+  const prospectPark = { label: 'Prospect Park, Brooklyn, New York, United States', latitude: 40.6602, longitude: -73.969, city: 'City of New York' }
 
-  it('sends the label and coordinates of a picked Location Suggestion', () => {
+  it('sends the label, coordinates and city of a picked Location Suggestion', () => {
     const reading = readEventEditorInput(pickLocationSuggestion(filled, prospectPark))
     expect(reading.isValid && reading.request).toMatchObject({
       locationText: 'Prospect Park, Brooklyn, New York, United States',
       locationCoordinates: { latitude: 40.6602, longitude: -73.969 },
+      locationCity: 'City of New York',
     })
   })
 
@@ -218,6 +228,6 @@ describe('location', () => {
 
   it('drops the picked coordinates once the Host types over the location', () => {
     const typedOver = typeLocation(pickLocationSuggestion(filled, prospectPark), 'Prospect Park, by the lake')
-    expect(typedOver).toMatchObject({ locationText: 'Prospect Park, by the lake', locationCoordinates: null })
+    expect(typedOver).toMatchObject({ locationText: 'Prospect Park, by the lake', locationCoordinates: null, locationCity: null })
   })
 })

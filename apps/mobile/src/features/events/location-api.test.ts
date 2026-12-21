@@ -1,6 +1,6 @@
 import { fetchLocationSuggestions } from './location-api'
 
-const suggestions = [{ label: 'Prospect Park, Brooklyn, New York, United States', latitude: 40.6602, longitude: -73.969 }]
+const suggestions = [{ label: 'Prospect Park, Brooklyn, New York, United States', latitude: 40.6602, longitude: -73.969, city: 'City of New York' }]
 
 function respondWith(status: number, body: unknown) {
   const urls: string[] = []

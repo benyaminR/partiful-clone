@@ -18,6 +18,8 @@ export interface EventEditorInput {
   locationText: string
   /** The coordinates of the Location Suggestion the Host picked; `null` once they type over it, or for free text. */
   locationCoordinates: LocationCoordinates | null
+  /** The city of the Location Suggestion the Host picked; `null` once they type over it, or for free text. */
+  locationCity: string | null
   description: string
   titleFont: TitleFont
   theme: Theme
@@ -46,6 +48,7 @@ export function readEventEditorInput(input: EventEditorInput): InputReading<Crea
     timezone: input.timezone,
     locationText: input.locationText,
     locationCoordinates: input.locationCoordinates ?? undefined,
+    locationCity: input.locationCity ?? undefined,
     description: input.description,
     titleFont: input.titleFont,
     theme: input.theme,
@@ -88,7 +91,7 @@ export function readEventEditorTime(
 export function toEventEditorInput(
   event: Pick<
     EventPage,
-    'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'locationCoordinates' | 'description' | 'titleFont' | 'theme' | 'effect'
+    'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'locationCoordinates' | 'locationCity' | 'description' | 'titleFont' | 'theme' | 'effect'
     | 'capacity' | 'waitlistEnabled' | 'plusOneLimit' | 'customFields' | 'sections' | 'requiresGuestApproval'
   >,
 ): EventEditorInput {
@@ -103,6 +106,7 @@ export function toEventEditorInput(
     timezone: event.timezone,
     locationText: event.locationText ?? '',
     locationCoordinates: event.locationCoordinates,
+    locationCity: event.locationCity,
     description: event.description ?? '',
     titleFont: event.titleFont,
     theme: event.theme,
@@ -116,13 +120,13 @@ export function toEventEditorInput(
   }
 }
 
-/** The editor's fields with a picked Location Suggestion as the Event's location, coordinates and all. */
-export const pickLocationSuggestion = (input: EventEditorInput, { label, latitude, longitude }: LocationSuggestion): EventEditorInput =>
-  ({ ...input, locationText: label, locationCoordinates: { latitude, longitude } })
+/** The editor's fields with a picked Location Suggestion as the Event's location, coordinates, city and all. */
+export const pickLocationSuggestion = (input: EventEditorInput, { label, latitude, longitude, city }: LocationSuggestion): EventEditorInput =>
+  ({ ...input, locationText: label, locationCoordinates: { latitude, longitude }, locationCity: city })
 
-/** The editor's fields with the location the Host typed: free text, which has no coordinates. */
+/** The editor's fields with the location the Host typed: free text, which has no coordinates or city. */
 export const typeLocation = (input: EventEditorInput, locationText: string): EventEditorInput =>
-  ({ ...input, locationText, locationCoordinates: null })
+  ({ ...input, locationText, locationCoordinates: null, locationCity: null })
 
 /** The `YYYY-MM-DD` date and `HH:MM` time `timezone`'s wall clock shows at the UTC instant `instant`. */
 export function toWallClock(instant: string, timezone: string): { date: string, time: string } {

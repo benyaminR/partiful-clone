@@ -6,7 +6,7 @@ import { events } from './schema.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-type PreviewedEvent = Pick<typeof events.$inferSelect, 'id' | 'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText'>
+type PreviewedEvent = Pick<typeof events.$inferSelect, 'id' | 'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'locationCity' | 'isAddressHiddenUntilGoing'>
 
 /**
  * The Event Preview Page (ADR-0005): `GET /e/{id}` answers a minimal HTML card with OG tags, so a
@@ -41,7 +41,9 @@ const originOf = (request: FastifyRequest): string => `${request.protocol}://${r
 function renderPreviewPage(event: PreviewedEvent, origin: string): string {
   const title = escapeHtml(event.title)
   const time = escapeHtml(formatEventTime(event))
-  const description = escapeHtml([formatEventTime(event), event.locationText].filter((part) => part !== null).join(' · '))
+  // Anyone holding the link may open the page, so an address hidden until Going shows only its city.
+  const location = event.isAddressHiddenUntilGoing ? event.locationCity : event.locationText
+  const description = escapeHtml([formatEventTime(event), location].filter((part) => part !== null).join(' · '))
   const pageUrl = escapeHtml(`${origin}/e/${event.id}`)
   const coverUrl = escapeHtml(`${origin}/e/${event.id}/cover.svg`)
   const link = escapeHtml(eventLink(event.id))
@@ -72,7 +74,7 @@ p { margin: 4px 0; color: #ccc; }
 <img class="cover" src="${coverUrl}" alt="">
 <h1>${title}</h1>
 <p>${time}</p>
-${event.locationText === null ? '' : `<p>${escapeHtml(event.locationText)}</p>\n`}<a class="open" href="${link}">Open in the app</a>
+${location === null ? '' : `<p>${escapeHtml(location)}</p>\n`}<a class="open" href="${link}">Open in the app</a>
 </main>
 </body>
 </html>

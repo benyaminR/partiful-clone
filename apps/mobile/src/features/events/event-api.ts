@@ -3,13 +3,16 @@ import {
   approvalQueueSchema,
   eventPageSchema,
   eventSchema,
+  guestListSchema,
   homeEventsResponseSchema,
   manageHostsSchema,
   type AddCohostRequest,
   type CohostLinkRequest,
   type CreateEventRequest,
+  type DisplayAndPrivacyRequest,
   type Event,
   type EventPage,
+  type GuestList,
   type ManageHosts,
   type PendingGuest,
   type PosterId,
@@ -68,7 +71,7 @@ export async function uploadCover(
   })
 }
 
-/** The Event page: the Event, its link, the signed-in User's Guest Status and the guest list preview. */
+/** The Event page: the Event, its link, the signed-in User's Guest Status and the Guest List Preview. */
 export const fetchEvent = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
   requestEventPage(fetcher, `${apiUrl}/events/${eventId}`, { method: 'GET' })
 
@@ -109,6 +112,20 @@ export const setCohostLink = (apiUrl: string, eventId: string, isEnabled: boolea
 /** Opens the Cohost Link with `token`, making the signed-in User a Cohost, and gives the Event. */
 export const openCohostLink = (apiUrl: string, token: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
   requestEvent(fetcher, `${apiUrl}/cohost-links/${encodeURIComponent(token)}/open`, { method: 'POST' })
+
+/** Saves a Host's or Cohost's Visibility, Guest List Display and hidden address for the Event and gives the updated Event page. */
+export const saveDisplayAndPrivacy = (apiUrl: string, eventId: string, request: DisplayAndPrivacyRequest, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}/display-and-privacy`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request),
+  })
+
+/** The Event's Guests the signed-in User may see per its Guest List Display. */
+export async function fetchGuestList(apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<GuestList>> {
+  const result = await requestJson(fetcher, `${apiUrl}/events/${eventId}/guests`, { method: 'GET' })
+  if (!result.isOk) return result
+  const parsed = guestListSchema.safeParse(result.json)
+  return parsed.success ? { isOk: true, guests: parsed.data.guests } : { isOk: false, message: UNEXPECTED }
+}
 
 /** A Home tab the API lists: Next Up, Invites, Hosting or Past. */
 export type HomeTab = 'next-up' | 'invites' | 'hosting' | 'past'

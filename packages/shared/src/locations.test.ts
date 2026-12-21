@@ -54,7 +54,7 @@ describe('locationSuggestionsQuerySchema', () => {
 
 describe('locationSuggestionsResponseSchema', () => {
   it('accepts Location Suggestions with a label and coordinates', () => {
-    const response = { suggestions: [{ label: 'Prospect Park, Brooklyn, New York', latitude: 40.6602, longitude: -73.969 }] }
+    const response = { suggestions: [{ label: 'Prospect Park, Brooklyn, New York', latitude: 40.6602, longitude: -73.969, city: 'City of New York' }] }
     expect(locationSuggestionsResponseSchema.parse(response)).toEqual(response)
   })
 })

@@ -35,6 +35,7 @@ describe('eventPageSchema', () => {
     timezone: 'America/New_York',
     locationText: null,
     locationCoordinates: null,
+    locationCity: null,
     description: null,
     titleFont: 'Classic',
     theme: 'Midnight',
@@ -46,6 +47,9 @@ describe('eventPageSchema', () => {
     waitlistEnabled: true,
     plusOneLimit: 1,
     requiresGuestApproval: false,
+    visibility: 'Public',
+    guestListDisplay: 'Going only',
+    isAddressHiddenUntilGoing: true,
     link: 'partiful-clone://e/6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
     acceptsRsvps: true,
     rsvpOptions: { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null },
@@ -60,7 +64,7 @@ describe('eventPageSchema', () => {
     sections: [],
   }
 
-  it('accepts an Event with its link, the viewer\'s Guest Status and a guest list preview', () => {
+  it('accepts an Event with its link, the viewer\'s Guest Status and a Guest List Preview', () => {
     expect(eventPageSchema.parse(page)).toEqual(page)
   })
 

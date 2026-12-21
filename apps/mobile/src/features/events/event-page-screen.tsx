@@ -1,5 +1,5 @@
 import { formatEventTime, type Cover, type EventPage, type GuestListPreview, type RsvpRequest } from '@partiful-clone/shared'
-import { Stack, useLocalSearchParams } from 'expo-router'
+import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
@@ -7,6 +7,7 @@ import { savePickedCover, type PickedCover } from '@/features/covers/picked-cove
 import { CoverImage } from '@/features/covers/cover-image'
 import { CoverPicker } from '@/features/covers/cover-picker'
 import { API_URL } from '@/features/health/api-url'
+import { hiddenAddressHint } from './display-and-privacy'
 import { EffectOverlay } from './effect-overlay'
 import { publishEvent, rsvp } from './event-api'
 import { EventHeader } from './event-header'
@@ -22,7 +23,7 @@ import { ThemeBackground } from './theme-background'
 import { useEvent } from './use-event'
 
 /**
- * The Event page: title, date/time with timezone, location, description, Custom Fields, Event Sections, Host, guest list preview
+ * The Event page: title, date/time with timezone, location, description, Custom Fields, Event Sections, Host, Guest List Preview
  * and the Event's link with Copy link and Share, drawn in the Event's Title Font and Theme under its
  * Effect, the same for every viewer. Its Host and Cohosts get the Host Action Bar; the Host can
  * publish a Draft here; anyone can RSVP to a Published Event. A Cancelled Event shows a Cancelled banner.
@@ -75,7 +76,7 @@ export function EventPageScreen() {
         {event.status === 'Cancelled' && <CancelledBanner />}
         <EventPageCover cover={event.cover} canChangeCover={event.viewerRole !== null} onPick={changeCover} />
         <EventDetails event={event} />
-        <GuestListPreviewCard preview={event.guestListPreview} />
+        <GuestListPreviewCard preview={event.guestListPreview} onOpen={() => router.push(`/e/${event.id}/guests`)} />
         <EventPageRsvp event={event} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
         {message !== undefined && <Text testID="event-page-message" style={eventStyles.error}>{message}</Text>}
         {event.viewerRole !== null && event.status === 'Draft' && (
@@ -117,6 +118,7 @@ function EventDetails({ event }: { event: EventPage }) {
           locationText={event.locationText} hostLine={`Hosted by ${event.host.displayName}`} description={event.description}
           customFields={event.customFields} sections={event.sections}
         />
+        <HiddenAddressHint event={event} />
     </>
   )
 }
@@ -200,10 +202,16 @@ function RsvpBar({ event, isRsvping, onChoose }: {
   )
 }
 
-/** Guest counts per Guest Status and a stack of Going and Maybe Guests' avatars. */
-function GuestListPreviewCard({ preview }: { preview: GuestListPreview }) {
+/** Under a location hidden until Going: that the viewer sees only the city, or, for the Host, that Guests do. */
+function HiddenAddressHint({ event }: { event: EventPage }) {
+  const hint = hiddenAddressHint(event)
+  return hint === null ? null : <Text testID="event-page-hidden-address" style={eventStyles.hint}>{hint}</Text>
+}
+
+/** Guest counts per Guest Status and a stack of Going and Maybe Guests' avatars; tapping it opens the full Guest List. */
+function GuestListPreviewCard({ preview, onOpen }: { preview: GuestListPreview, onOpen: () => void }) {
   return (
-    <View testID="guest-list-preview" style={eventStyles.card}>
+    <Pressable testID="guest-list-preview" accessibilityRole="button" style={eventStyles.card} onPress={onOpen}>
       {preview.guests.length > 0 && (
         <View style={eventStyles.avatarStack}>
           {preview.guests.map((guest, index) => (
@@ -214,7 +222,7 @@ function GuestListPreviewCard({ preview }: { preview: GuestListPreview }) {
         </View>
       )}
       <Text testID="guest-list-counts" style={eventStyles.detail}>{formatGuestCounts(preview.counts)}</Text>
-    </View>
+    </Pressable>
   )
 }
 
