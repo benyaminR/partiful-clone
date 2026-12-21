@@ -1,7 +1,10 @@
 // The database schema (Drizzle). Tables are added by the tickets that need them;
 // run `pnpm db:generate` after a change to write the migration into ./drizzle.
-import { DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, type Effect, type Theme, type TitleFont } from '@partiful-clone/shared'
-import { date, doublePrecision, index, pgEnum, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+import {
+  DEFAULT_EFFECT, DEFAULT_RSVP_BUTTON_STYLE, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES,
+  type Effect, type RsvpButtonStyle, type Theme, type TitleFont,
+} from '@partiful-clone/shared'
+import { boolean, date, doublePrecision, index, pgEnum, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -50,6 +53,12 @@ export const events = pgTable('events', {
   titleFont: text('title_font').$type<TitleFont>().notNull().default(DEFAULT_TITLE_FONT),
   theme: text('theme').$type<Theme>().notNull().default(DEFAULT_THEME),
   effect: text('effect').$type<Effect>().notNull().default(DEFAULT_EFFECT),
+  /** When off, Guests are offered only Going and Can't Go. */
+  isMaybeEnabled: boolean('maybe_enabled').notNull().default(true),
+  rsvpButtonStyle: text('rsvp_button_style').$type<RsvpButtonStyle>().notNull().default(DEFAULT_RSVP_BUTTON_STYLE),
+  rsvpDeadline: timestamp('rsvp_deadline', { withTimezone: true }),
+  /** Set once the RSVP deadline has passed: by the scheduler's job, or straight away when a Host sets a deadline already past. */
+  areRsvpsClosed: boolean('rsvps_closed').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('events_host_id_idx').on(table.hostId)])
 

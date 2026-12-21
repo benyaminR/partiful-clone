@@ -1,4 +1,4 @@
-import { createEvent, fetchEvent, fetchHomeEvents, pickPoster, publishEvent, rsvp, updateEvent, uploadCover } from './event-api'
+import { createEvent, fetchEvent, fetchHomeEvents, pickPoster, publishEvent, rsvp, saveRsvpOptions, updateEvent, uploadCover } from './event-api'
 
 const event = {
   id: '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
@@ -23,6 +23,7 @@ const eventPage = {
   status: 'Published',
   link: `partiful-clone://e/${event.id}`,
   acceptsRsvps: true,
+  rsvpOptions: { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null },
   viewerGuestStatus: null,
   guestListPreview: {
     counts: { Invited: 0, Going: 1, Maybe: 0, 'Can\'t Go': 0, Pending: 0, Declined: 0, Waitlisted: 0 },
@@ -137,6 +138,23 @@ describe('rsvp', () => {
     const api = respondWith(409, { error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' })
 
     await expect(rsvp('http://api', event.id, 'Maybe', api.fetcher)).resolves.toEqual({ isOk: false, message: 'This Event isn\'t accepting RSVPs' })
+  })
+})
+
+describe('saveRsvpOptions', () => {
+  it('puts the RSVP Options to the Event and gives the updated Event page', async () => {
+    const rsvpOptions = { isMaybeEnabled: false, rsvpButtonStyle: 'Hearts', rsvpDeadline: '2027-01-15T12:00:00.000Z' } as const
+    const api = respondWith(200, { ...eventPage, rsvpOptions })
+
+    await expect(saveRsvpOptions('http://api', event.id, rsvpOptions, api.fetcher)).resolves.toEqual({ isOk: true, event: { ...eventPage, rsvpOptions } })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/rsvp-options`, method: 'PUT', body: rsvpOptions }])
+  })
+
+  it('gives the API\'s message when the viewer is not a Host', async () => {
+    const api = respondWith(403, { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' })
+
+    await expect(saveRsvpOptions('http://api', event.id, { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null }, api.fetcher))
+      .resolves.toEqual({ isOk: false, message: 'Only the Event\'s Hosts can do this' })
   })
 })
 

@@ -151,6 +151,17 @@ _Avoid_: Guest of guest, +1 guest
 A User's star on a Public Event. Not a Guest Status; it does not make the User a Guest.
 _Avoid_: Saved, bookmarked, favorite
 
+**RSVP Options**:
+The Event Settings menu section where a Host or Cohost sets how an Event takes RSVPs: whether Maybe is offered, the RSVP Button Style and the RSVP Deadline.
+
+**RSVP Button Style**:
+How an Event's RSVP bar draws its Going / Maybe / Can't Go buttons: Classic (the default), Hearts or Emojis. Visual only.
+_Avoid_: RSVP theme, button skin
+
+**RSVP Deadline**:
+The date and time after which an Event accepts no more RSVPs. The API's scheduler closes RSVPs once it passes, and the API refuses RSVPs after it even before the scheduler runs.
+_Avoid_: Cutoff, RSVP expiry
+
 **Questionnaire**:
 Host-defined questions a Guest answers when RSVPing.
 _Avoid_: Form, survey

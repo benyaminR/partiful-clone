@@ -7,6 +7,7 @@ import {
   type Event,
   type EventPage,
   type PosterId,
+  type RsvpOptionsRequest,
   type RsvpRequest,
   type UpdateEventRequest,
 } from '@partiful-clone/shared'
@@ -61,6 +62,12 @@ export const rsvp = (apiUrl: string, eventId: string, guestStatus: RsvpRequest['
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ guestStatus } satisfies RsvpRequest),
+  })
+
+/** Saves a Host's or Cohost's RSVP Options for the Event and gives the updated Event page. */
+export const saveRsvpOptions = (apiUrl: string, eventId: string, request: RsvpOptionsRequest, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}/rsvp-options`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request),
   })
 
 /** A Home tab the API lists: Next Up, Invites or Hosting. */

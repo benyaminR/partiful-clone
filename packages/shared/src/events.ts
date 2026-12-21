@@ -10,7 +10,7 @@ export const eventStatusSchema = z.enum(EVENT_STATUSES)
 export type EventStatus = z.infer<typeof eventStatusSchema>
 
 /** A date/time with an offset, normalised to UTC. */
-const instantSchema = z.iso.datetime({ offset: true, error: 'Pick a date and time' })
+export const instantSchema = z.iso.datetime({ offset: true, error: 'Pick a date and time' })
   .transform((dateTime) => new Date(dateTime).toISOString())
 
 /** An IANA timezone such as `America/New_York`, the zone the Event's times are shown in. */

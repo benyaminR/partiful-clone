@@ -1,4 +1,4 @@
-import { RSVP_GUEST_STATUSES, formatEventTime, type Cover, type EventPage, type GuestListPreview, type RsvpRequest } from '@partiful-clone/shared'
+import { formatEventTime, type Cover, type EventPage, type GuestListPreview, type RsvpRequest } from '@partiful-clone/shared'
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
@@ -14,6 +14,7 @@ import { eventStyles } from './event-styles'
 import { formatGuestCounts, initialsOf } from './guest-list-preview'
 import { EventShareButtons } from './event-share-buttons'
 import { HostActionBar } from './host-action-bar'
+import { formatRsvpDeadline, offeredRsvpGuestStatuses, rsvpButtonLook } from './rsvp-bar'
 import { ThemeBackground } from './theme-background'
 import { useEvent } from './use-event'
 
@@ -72,7 +73,12 @@ export function EventPageScreen() {
         <EventDetails event={event} />
         <GuestListPreviewCard preview={event.guestListPreview} />
         {event.acceptsRsvps && (
-          <RsvpBar viewerGuestStatus={event.viewerGuestStatus} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
+          <RsvpBar event={event} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
+        )}
+        {event.status === 'Published' && event.rsvpOptions.rsvpDeadline !== null && (
+          <Text testID="rsvp-deadline" style={eventStyles.hint}>
+            {event.acceptsRsvps ? formatRsvpDeadline(event.rsvpOptions.rsvpDeadline, event.timezone) : 'RSVPs are closed'}
+          </Text>
         )}
         {message !== undefined && <Text testID="event-page-message" style={eventStyles.error}>{message}</Text>}
         {event.viewerRole === 'Host' && event.status === 'Draft' && (
@@ -107,24 +113,25 @@ function EventDetails({ event }: { event: EventPage }) {
   )
 }
 
-/** Going / Maybe / Can't Go, with the viewer's current choice selected. */
-function RsvpBar({ viewerGuestStatus, isRsvping, onChoose }: {
-  viewerGuestStatus: EventPage['viewerGuestStatus']
+/** Going / Maybe / Can't Go (no Maybe while it is disabled) in the Event's RSVP Button Style, with the viewer's current choice selected. */
+function RsvpBar({ event, isRsvping, onChoose }: {
+  event: EventPage
   isRsvping: boolean
   onChoose: (guestStatus: RsvpRequest['guestStatus']) => void
 }) {
   return (
     <View testID="rsvp-bar" style={eventStyles.row}>
-      {RSVP_GUEST_STATUSES.map((guestStatus) => {
-        const isChosen = viewerGuestStatus === guestStatus
+      {offeredRsvpGuestStatuses(event.rsvpOptions).map((guestStatus) => {
+        const isChosen = event.viewerGuestStatus === guestStatus
+        const { label, chosenColor } = rsvpButtonLook(event.rsvpOptions.rsvpButtonStyle, guestStatus)
         return (
           <Pressable
             key={guestStatus} testID={`rsvp-${guestStatus.toLowerCase().replace(/[^a-z]+/g, '-')}`}
             accessibilityRole="button" accessibilityState={{ selected: isChosen, disabled: isRsvping }} disabled={isRsvping}
-            style={[eventStyles.rsvpButton, isChosen && eventStyles.tabSelected, isRsvping && eventStyles.disabled]}
+            style={[eventStyles.rsvpButton, isChosen && { backgroundColor: chosenColor }, isRsvping && eventStyles.disabled]}
             onPress={() => onChoose(guestStatus)}
           >
-            <Text style={[eventStyles.tabText, isChosen && eventStyles.tabTextSelected]}>{guestStatus}</Text>
+            <Text style={[eventStyles.tabText, isChosen && eventStyles.tabTextSelected]}>{label}</Text>
           </Pressable>
         )
       })}

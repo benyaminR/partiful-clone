@@ -16,7 +16,7 @@ export type EventSettingsSection =
 /** Every section in menu order, and whether it is built yet. The Unit that builds a section flips it on. */
 const SECTIONS: readonly { section: EventSettingsSection, isBuilt: boolean }[] = [
   { section: 'Manage Hosts', isBuilt: false },
-  { section: 'RSVP Options', isBuilt: false },
+  { section: 'RSVP Options', isBuilt: true },
   { section: 'Chip In', isBuilt: false },
   { section: 'Questionnaire', isBuilt: false },
   { section: 'Audience/Privacy', isBuilt: false },
