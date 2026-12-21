@@ -3,12 +3,15 @@ import { z } from 'zod'
 /** The longest first or last name a User may have. */
 export const MAX_NAME_LENGTH = 60
 
-/** Separators people type inside phone numbers, dropped before checking the digits. */
+/** Separators typed inside phone numbers, dropped before checking the digits. */
 const PHONE_SEPARATORS = /[\s().-]/g
+
+/** A national trunk prefix written after the country code, as in `+44 (0)20`; E.164 has no place for it. */
+const TRUNK_PREFIX = /\(0\)/g
 
 /** A phone number in any common writing, normalised to E.164 (`+` and up to 15 digits). */
 const phoneSchema = z.string()
-  .transform((phone) => phone.replace(PHONE_SEPARATORS, '').replace(/^00/, '+'))
+  .transform((phone) => phone.replace(TRUNK_PREFIX, '').replace(PHONE_SEPARATORS, '').replace(/^00/, '+'))
   .pipe(z.string().regex(/^\+[1-9]\d{6,14}$/, { error: 'Enter your phone number with its country code, e.g. +1 212 555 0100' }))
 
 const INVALID_BIRTHDAY = 'Enter a valid birthday'

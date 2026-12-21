@@ -4,10 +4,12 @@ import { authStyles } from '@/features/auth/auth-styles'
 import { useSession } from '@/features/auth/session-provider'
 import { Avatar } from './avatar'
 import { formatBirthday } from './birthday'
+import { useOwnProfile } from './use-own-profile'
 
 /** The Profile tab: the signed-in User's avatar, name and birthday month, with Edit profile and Log out. */
 export function OwnProfileScreen() {
-  const { profile, logOut } = useSession()
+  const { logOut } = useSession()
+  const { profile, message } = useOwnProfile()
   return (
     <View style={styles.screen}>
       {profile !== undefined && (
@@ -18,6 +20,7 @@ export function OwnProfileScreen() {
           <Text style={styles.detail}>{profile.email}</Text>
         </>
       )}
+      {message !== undefined && <Text testID="profile-error" style={authStyles.error}>{message}</Text>}
       <Pressable testID="edit-profile" accessibilityRole="button" style={[authStyles.primaryButton, styles.button]} onPress={() => router.push('/edit-profile')}>
         <Text style={authStyles.primaryButtonText}>Edit profile</Text>
       </Pressable>

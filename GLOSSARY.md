@@ -15,6 +15,10 @@ A signed-in User's proof of identity on one device: a short-lived access token a
 A User's first and last name, photo (shown as their avatar), birthday and phone number, set up right after sign up and editable later. Other Users see the name, photo and the birthday's month and day only; the birth year and phone number stay private.
 _Avoid_: Account, bio
 
+**Contact Matching**:
+Finding which of a User's device contacts are Users, by comparing phone numbers normalised to E.164. Needs the contacts permission; the matched phone numbers are never shown.
+_Avoid_: Contact sync, friend finder
+
 **Host**:
 The User who created an Event. Exactly one per Event; cannot be removed.
 _Avoid_: Owner, creator, organizer

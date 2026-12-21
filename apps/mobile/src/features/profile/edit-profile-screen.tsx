@@ -1,10 +1,19 @@
 import { router } from 'expo-router'
-import { useSession } from '@/features/auth/session-provider'
-import { ProfileForm } from './profile-form'
+import { Text, View } from 'react-native'
+import { authStyles } from '@/features/auth/auth-styles'
+import { ProfileFields } from './profile-fields'
+import { profileStyles } from './profile-styles'
+import { useOwnProfile } from './use-own-profile'
 
 /** Edit profile: the same fields as profile setup, any time later. */
 export function EditProfileScreen() {
-  const { profile } = useSession()
-  if (profile === undefined) return null
-  return <ProfileForm profile={profile} submitLabel="Save" onSaved={() => router.back()} />
+  const { profile, message } = useOwnProfile()
+  if (profile === undefined) {
+    return (
+      <View style={profileStyles.centered}>
+        {message !== undefined && <Text testID="profile-error" style={authStyles.error}>{message}</Text>}
+      </View>
+    )
+  }
+  return <ProfileFields profile={profile} submitLabel="Save" onSaved={() => router.back()} />
 }

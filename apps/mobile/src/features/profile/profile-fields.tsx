@@ -11,14 +11,14 @@ import { readProfileInput } from './profile-input'
 import { choosePhoto } from './profile-photo-picker'
 import { profileStyles } from './profile-styles'
 
-interface ProfileFormProps {
+interface ProfileFieldsProps {
   profile: OwnProfile
   submitLabel: string
   onSaved(profile: OwnProfile): void
 }
 
 /** The profile fields: photo, first and last name, birthday and phone number. Used at setup and to edit later. */
-export function ProfileForm({ profile, submitLabel, onSaved }: ProfileFormProps) {
+export function ProfileFields({ profile, submitLabel, onSaved }: ProfileFieldsProps) {
   const { signedInFetch, keepProfile } = useSession()
   const [firstName, setFirstName] = useState(profile.firstName ?? '')
   const [lastName, setLastName] = useState(profile.lastName ?? '')
@@ -69,7 +69,7 @@ export function ProfileForm({ profile, submitLabel, onSaved }: ProfileFormProps)
         testID="profile-phone" style={authStyles.input} placeholder="+1 212 555 0100" value={phone}
         onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" textContentType="telephoneNumber"
       />
-      <Text style={profileStyles.hint}>Only used to match you with people who have your number in their contacts. Never shown to other Users.</Text>
+      <Text style={profileStyles.hint}>Only used to match you with Users who have your number in their contacts. Never shown to other Users.</Text>
       {message !== undefined && <Text testID="profile-error" style={authStyles.error}>{message}</Text>}
       <Pressable
         testID="profile-save" accessibilityRole="button" disabled={isSaving}

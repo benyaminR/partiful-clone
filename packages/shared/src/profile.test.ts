@@ -12,6 +12,10 @@ describe('profileUpdateRequestSchema phone', () => {
     expect(profileUpdateRequestSchema.parse({ phone: '0049 2381 123456' }).phone).toBe('+492381123456')
   })
 
+  it('drops a trunk prefix written as (0) after the country code', () => {
+    expect(profileUpdateRequestSchema.parse({ phone: '+44 (0)20 7946 0000' }).phone).toBe('+442079460000')
+  })
+
   it('rejects a phone number without a country code', () => {
     const parsed = profileUpdateRequestSchema.safeParse({ phone: '212 555 0100' })
     expect(parsed.error?.issues[0]?.message).toBe('Enter your phone number with its country code, e.g. +1 212 555 0100')

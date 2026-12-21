@@ -1,7 +1,7 @@
 import { profileUpdateRequestSchema, type ProfileUpdateRequest } from '@partiful-clone/shared'
 import { readInput, type InputReading } from '@/features/auth/auth-input'
 
-/** The profile form as the User filled it in: a birthday picked on the device, a phone number as typed. */
+/** The profile fields as the User filled them in: a birthday picked on the device, a phone number as typed. */
 export interface ProfileInput {
   firstName: string
   lastName: string
