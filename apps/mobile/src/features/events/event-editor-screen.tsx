@@ -1,4 +1,6 @@
-import { EFFECTS, THEMES, TITLE_FONTS, type CreateEventRequest } from '@partiful-clone/shared'
+import {
+  DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EFFECTS, THEMES, TITLE_FONTS, hostDisplayName, type CreateEventRequest,
+} from '@partiful-clone/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
@@ -6,8 +8,9 @@ import { useSession } from '@/features/auth/session-provider'
 import { API_URL } from '@/features/health/api-url'
 import { EffectOverlay } from './effect-overlay'
 import { createEvent, publishEvent, updateEvent } from './event-api'
-import { readEventEditorInput, toEventEditorInput, type EventEditorInput } from './event-editor-input'
+import { readEventEditorInput, readEventEditorTime, toEventEditorInput, type EventEditorInput } from './event-editor-input'
 import { EventHeader } from './event-header'
+import { formatEventTime } from './format-event-time'
 import { eventStyles } from './event-styles'
 import { ThemeBackground } from './theme-background'
 import { pickRandomTheme, THEME_LOOKS } from './themes'
@@ -19,7 +22,7 @@ const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 const blankInput = (): EventEditorInput => ({
   title: '', startDate: '', startTime: '', endDate: '', endTime: '', timezone: deviceTimezone(), locationText: '', description: '',
-  titleFont: 'Classic', theme: THEMES[0].name, effect: 'None',
+  titleFont: DEFAULT_TITLE_FONT, theme: DEFAULT_THEME, effect: DEFAULT_EFFECT,
 })
 
 /** A button under the editor's fields: it submits the checked request, and gives a message to show if that fails. */
@@ -32,7 +35,7 @@ interface EditorAction {
 
 /** The single scrolling Event editor: a Host fills in the Event, then saves it as a Draft or Publishes it. */
 export function EventEditorScreen() {
-  const { authorizedFetch } = useSession()
+  const { authorizedFetch, stage } = useSession()
   const [formKey, setFormKey] = useState(0)
 
   async function submit(request: CreateEventRequest, { shouldPublish }: { shouldPublish: boolean }) {
@@ -52,6 +55,7 @@ export function EventEditorScreen() {
     <EventEditorForm
       key={formKey}
       initialInput={blankInput()}
+      hostName={stage.status === 'signed-in' ? hostDisplayName(stage.session.user.email) : ''}
       actions={[
         { label: 'Publish', testID: 'event-publish', isPrimary: true, submit: (request) => submit(request, { shouldPublish: true }) },
         { label: 'Save Draft', testID: 'event-save-draft', isPrimary: false, submit: (request) => submit(request, { shouldPublish: false }) },
@@ -93,17 +97,20 @@ export function EventEditScreen() {
     <EventEditorForm
       key={event.id}
       initialInput={toEventEditorInput(event)}
+      hostName={event.host.displayName}
       actions={[{ label: 'Save', testID: 'event-save', isPrimary: true, submit: save }]}
     />
   )
 }
 
-function EventEditorForm({ initialInput, actions }: { initialInput: EventEditorInput, actions: EditorAction[] }) {
+/** The editor's fields under a live preview of the Event as its Guests will see it, Hosted by `hostName`. */
+function EventEditorForm({ initialInput, hostName, actions }: { initialInput: EventEditorInput, hostName: string, actions: EditorAction[] }) {
   const [input, setInput] = useState(initialInput)
   const [message, setMessage] = useState<string>()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const pick = (style: Partial<Pick<EventEditorInput, 'titleFont' | 'theme' | 'effect'>>) => setInput((current) => ({ ...current, ...style }))
+  const pick = (picked: Partial<Pick<EventEditorInput, 'titleFont' | 'theme' | 'effect'>>) => setInput((current) => ({ ...current, ...picked }))
+  const previewTime = readEventEditorTime(input)
 
   const field = (name: 'title' | 'startDate' | 'startTime' | 'endDate' | 'endTime' | 'locationText' | 'description') => ({
     value: input[name],
@@ -125,8 +132,9 @@ function EventEditorForm({ initialInput, actions }: { initialInput: EventEditorI
       <ThemeBackground testID="event-preview" theme={input.theme} style={eventStyles.preview}>
         <EventHeader
           title={input.title.trim() === '' ? 'Untitled Event' : input.title} titleFont={input.titleFont} theme={input.theme}
-          time={[input.startDate, input.startTime].filter((part) => part.trim() !== '').join(' ') || 'Date and time'}
-          locationText={input.locationText.trim() === '' ? null : input.locationText}
+          time={previewTime.isValid ? formatEventTime(previewTime.request) : 'Date and time'}
+          locationText={input.locationText.trim() === '' ? null : input.locationText} hostLine={`Hosted by ${hostName}`}
+          description={input.description.trim() === '' ? null : input.description}
         />
         <EffectOverlay effect={input.effect} />
       </ThemeBackground>

@@ -16,6 +16,9 @@ export {
   type SignUpRequest,
 } from './auth.ts'
 export {
+  DEFAULT_EFFECT,
+  DEFAULT_THEME,
+  DEFAULT_TITLE_FONT,
   EFFECTS,
   EVENT_HOST_ROLES,
   EVENT_STATUSES,
@@ -27,6 +30,7 @@ export {
   eventHostSchema,
   eventSchema,
   eventStatusSchema,
+  hostDisplayName,
   hostingEventsResponseSchema,
   themeSchema,
   titleFontSchema,

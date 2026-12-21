@@ -5,17 +5,15 @@ import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepe
 
 type Motion = 'fall' | 'rise' | 'twinkle'
 
-/** What each Effect draws and how its pieces move. */
-const EFFECT_PIECES: Record<Exclude<Effect, 'None'>, { glyphs: string[], motion: Motion }> = {
-  Confetti: { glyphs: ['▬', '■', '●', '▲'], motion: 'fall' },
-  Snow: { glyphs: ['❄', '•', '❅'], motion: 'fall' },
-  Hearts: { glyphs: ['♥', '❤'], motion: 'rise' },
-  Sparkles: { glyphs: ['✦', '✧', '✨'], motion: 'twinkle' },
-  Bubbles: { glyphs: ['○', '◯'], motion: 'rise' },
-  Stars: { glyphs: ['★', '☆', '✶'], motion: 'twinkle' },
+/** What each Effect draws, in which colours, and how its pieces move. */
+const EFFECT_PIECES: Record<Exclude<Effect, 'None'>, { glyphs: string[], colours: string[], motion: Motion }> = {
+  Confetti: { glyphs: ['▬', '■', '●', '▲'], colours: ['#ff4f79', '#ffd23f', '#3bceac', '#5d8bf4', '#ee6c4d'], motion: 'fall' },
+  Snow: { glyphs: ['❄', '•', '❅'], colours: ['#ffffff'], motion: 'fall' },
+  Hearts: { glyphs: ['♥', '❤'], colours: ['#ff4f79'], motion: 'rise' },
+  Sparkles: { glyphs: ['✦', '✧', '✨'], colours: ['#ffd23f'], motion: 'twinkle' },
+  Bubbles: { glyphs: ['○', '◯'], colours: ['#8fd3ff'], motion: 'rise' },
+  Stars: { glyphs: ['★', '☆', '✶'], colours: ['#ffe066'], motion: 'twinkle' },
 }
-
-const CONFETTI_COLOURS = ['#ff4f79', '#ffd23f', '#3bceac', '#5d8bf4', '#ee6c4d']
 
 const PIECE_COUNT = 18
 
@@ -24,7 +22,7 @@ export function EffectOverlay({ effect }: { effect: Effect }) {
   const [size, setSize] = useState({ width: 0, height: 0 })
   if (effect === 'None') return null
 
-  const { glyphs, motion } = EFFECT_PIECES[effect]
+  const { glyphs, colours, motion } = EFFECT_PIECES[effect]
   return (
     <View
       testID="event-effect" style={styles.overlay}
@@ -34,20 +32,11 @@ export function EffectOverlay({ effect }: { effect: Effect }) {
         <Piece
           key={`${effect}-${index}`} index={index} motion={motion} size={size}
           glyph={glyphs[index % glyphs.length]!}
-          colour={effect === 'Confetti' ? CONFETTI_COLOURS[index % CONFETTI_COLOURS.length]! : EFFECT_COLOURS[effect]}
+          colour={colours[index % colours.length]!}
         />
       ))}
     </View>
   )
-}
-
-const EFFECT_COLOURS: Record<Exclude<Effect, 'None'>, string> = {
-  Confetti: '#ff4f79',
-  Snow: '#ffffff',
-  Hearts: '#ff4f79',
-  Sparkles: '#ffd23f',
-  Bubbles: '#8fd3ff',
-  Stars: '#ffe066',
 }
 
 /** A spread that looks random but stays put between renders: the `index`-th of `PIECE_COUNT` evenly mixed values in [0, 1). */

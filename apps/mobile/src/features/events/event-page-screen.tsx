@@ -10,7 +10,6 @@ import { formatEventTime } from './format-event-time'
 import { eventStyles } from './event-styles'
 import { HostActionBar } from './host-action-bar'
 import { ThemeBackground } from './theme-background'
-import { THEME_LOOKS } from './themes'
 import { useEvent } from './use-event'
 
 /**
@@ -49,11 +48,8 @@ export function EventPageScreen() {
         )}
         <EventHeader
           title={event.title} titleFont={event.titleFont} theme={event.theme} time={formatEventTime(event)}
-          locationText={event.locationText} hostLine={`Hosted by ${event.host.displayName}`}
+          locationText={event.locationText} hostLine={`Hosted by ${event.host.displayName}`} description={event.description}
         />
-        {event.description !== null && (
-          <Text testID="event-page-description" style={[eventStyles.description, { color: THEME_LOOKS[event.theme].textColor }]}>{event.description}</Text>
-        )}
         {message !== undefined && <Text style={eventStyles.error}>{message}</Text>}
         {event.viewerRole === 'Host' && event.status === 'Draft' && (
           <PublishButton isPublishing={isPublishing} onPress={publish} />

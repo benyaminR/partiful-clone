@@ -34,12 +34,15 @@ export const titleFontSchema = z.enum(TITLE_FONTS, { error: 'Pick one of the Tit
 
 export type TitleFont = z.infer<typeof titleFontSchema>
 
+/** A new Event's Title Font. */
+export const DEFAULT_TITLE_FONT: TitleFont = 'Classic'
+
 /** How a Theme fills the Event page's background. */
 export const THEME_KINDS = ['solid', 'gradient', 'texture'] as const
 
 export type ThemeKind = (typeof THEME_KINDS)[number]
 
-/** The original background Themes a Host can pick for an Event. The first is a new Event's. */
+/** The original background Themes a Host can pick for an Event. */
 export const THEMES = [
   { name: 'Midnight', kind: 'solid' },
   { name: 'Blush', kind: 'solid' },
@@ -59,12 +62,18 @@ export type Theme = (typeof THEMES)[number]['name']
 
 export const themeSchema = z.enum(THEMES.map((theme) => theme.name) as [Theme, ...Theme[]], { error: 'Pick one of the Themes' })
 
+/** A new Event's Theme. */
+export const DEFAULT_THEME: Theme = 'Midnight'
+
 /** The animated overlays an Event page can play, or None. */
 export const EFFECTS = ['None', 'Confetti', 'Snow', 'Hearts', 'Sparkles', 'Bubbles', 'Stars'] as const
 
 export const effectSchema = z.enum(EFFECTS, { error: 'Pick one of the Effects' })
 
 export type Effect = z.infer<typeof effectSchema>
+
+/** A new Event's Effect. */
+export const DEFAULT_EFFECT: Effect = 'None'
 
 /** `POST /events`: a new Event, created as a Draft. */
 export const createEventRequestSchema = z.object({
@@ -74,9 +83,9 @@ export const createEventRequestSchema = z.object({
   timezone: timezoneSchema,
   locationText: optionalTextSchema,
   description: optionalTextSchema,
-  titleFont: titleFontSchema.default('Classic'),
-  theme: themeSchema.default(THEMES[0].name),
-  effect: effectSchema.default('None'),
+  titleFont: titleFontSchema.default(DEFAULT_TITLE_FONT),
+  theme: themeSchema.default(DEFAULT_THEME),
+  effect: effectSchema.default(DEFAULT_EFFECT),
 }).refine((event) => event.endsAt === undefined || event.endsAt > event.startsAt, {
   error: 'The end must be after the start',
   path: ['endsAt'],
@@ -93,6 +102,9 @@ export type UpdateEventRequest = z.input<typeof updateEventRequestSchema>
 export const EVENT_HOST_ROLES = ['Host', 'Cohost'] as const
 
 export type EventHostRole = (typeof EVENT_HOST_ROLES)[number]
+
+/** The name an Event shows for its Host. Users have no names until profile setup; until then the Host shows as their email's name. */
+export const hostDisplayName = (hostEmail: string) => hostEmail.slice(0, hostEmail.indexOf('@'))
 
 /** The Host as an Event shows them. */
 export const eventHostSchema = z.object({

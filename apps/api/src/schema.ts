@@ -1,6 +1,6 @@
 // The database schema (Drizzle). Tables are added by the tickets that need them;
 // run `pnpm db:generate` after a change to write the migration into ./drizzle.
-import { EVENT_STATUSES, THEMES, type Effect, type Theme, type TitleFont } from '@partiful-clone/shared'
+import { DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, type Effect, type Theme, type TitleFont } from '@partiful-clone/shared'
 import { date, index, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users', {
@@ -40,8 +40,8 @@ export const events = pgTable('events', {
   timezone: text('timezone').notNull(),
   locationText: text('location_text'),
   description: text('description'),
-  titleFont: text('title_font').$type<TitleFont>().notNull().default('Classic'),
-  theme: text('theme').$type<Theme>().notNull().default(THEMES[0].name),
-  effect: text('effect').$type<Effect>().notNull().default('None'),
+  titleFont: text('title_font').$type<TitleFont>().notNull().default(DEFAULT_TITLE_FONT),
+  theme: text('theme').$type<Theme>().notNull().default(DEFAULT_THEME),
+  effect: text('effect').$type<Effect>().notNull().default(DEFAULT_EFFECT),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('events_host_id_idx').on(table.hostId)])

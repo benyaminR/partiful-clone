@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { and, asc, eq } from 'drizzle-orm'
-import { createEventRequestSchema, updateEventRequestSchema, type ApiError, type Event, type SessionUser } from '@partiful-clone/shared'
+import { createEventRequestSchema, hostDisplayName, updateEventRequestSchema, type ApiError, type Event, type SessionUser } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
 import { events, users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
@@ -129,8 +129,7 @@ function toEvent({ event, hostEmail }: { event: typeof events.$inferSelect, host
     titleFont: event.titleFont,
     theme: event.theme,
     effect: event.effect,
-    // Users have no names until profile setup; until then the Host shows as their email's name.
-    host: { id: event.hostId, displayName: hostEmail.slice(0, hostEmail.indexOf('@')) },
+    host: { id: event.hostId, displayName: hostDisplayName(hostEmail) },
     viewerRole: event.hostId === viewer.id ? 'Host' : null,
   }
 }

@@ -21,24 +21,13 @@ export interface EventEditorInput {
 
 /** The editor's fields checked against the API's contract: the request to send, or the first problem to show. */
 export function readEventEditorInput(input: EventEditorInput): InputReading<CreateEventRequest> {
-  const startDate = readDate(input.startDate)
-  if (startDate === undefined) return { isValid: false, message: 'Enter the start date as YYYY-MM-DD' }
-  const startTime = readTime(input.startTime)
-  if (startTime === undefined) return { isValid: false, message: 'Enter the start time as HH:MM (24-hour)' }
-
-  let endsAt: string | undefined
-  if (input.endTime.trim() !== '') {
-    const endDate = input.endDate.trim() === '' ? startDate : readDate(input.endDate)
-    if (endDate === undefined) return { isValid: false, message: 'Enter the end date as YYYY-MM-DD' }
-    const endTime = readTime(input.endTime)
-    if (endTime === undefined) return { isValid: false, message: 'Enter the end time as HH:MM (24-hour)' }
-    endsAt = zonedTimeToUtc({ ...endDate, ...endTime }, input.timezone).toISOString()
-  }
+  const time = readEventEditorTime(input)
+  if (!time.isValid) return time
 
   const parsed = createEventRequestSchema.safeParse({
     title: input.title,
-    startsAt: zonedTimeToUtc({ ...startDate, ...startTime }, input.timezone).toISOString(),
-    endsAt,
+    startsAt: time.request.startsAt,
+    endsAt: time.request.endsAt ?? undefined,
     timezone: input.timezone,
     locationText: input.locationText,
     description: input.description,
@@ -48,6 +37,28 @@ export function readEventEditorInput(input: EventEditorInput): InputReading<Crea
   })
   if (!parsed.success) return { isValid: false, message: parsed.error.issues[0]?.message ?? 'Check your Event' }
   return { isValid: true, request: withoutUndefined(parsed.data) }
+}
+
+/** The editor's date and time fields as UTC instants, the way an Event holds them, or the first problem to show. */
+export function readEventEditorTime(
+  input: Pick<EventEditorInput, 'startDate' | 'startTime' | 'endDate' | 'endTime' | 'timezone'>,
+): InputReading<Pick<Event, 'startsAt' | 'endsAt' | 'timezone'>> {
+  const startDate = readDate(input.startDate)
+  if (startDate === undefined) return { isValid: false, message: 'Enter the start date as YYYY-MM-DD' }
+  const startTime = readTime(input.startTime)
+  if (startTime === undefined) return { isValid: false, message: 'Enter the start time as HH:MM (24-hour)' }
+
+  let endsAt: string | null = null
+  if (input.endTime.trim() !== '') {
+    const endDate = input.endDate.trim() === '' ? startDate : readDate(input.endDate)
+    if (endDate === undefined) return { isValid: false, message: 'Enter the end date as YYYY-MM-DD' }
+    const endTime = readTime(input.endTime)
+    if (endTime === undefined) return { isValid: false, message: 'Enter the end time as HH:MM (24-hour)' }
+    endsAt = zonedTimeToUtc({ ...endDate, ...endTime }, input.timezone).toISOString()
+  }
+
+  const startsAt = zonedTimeToUtc({ ...startDate, ...startTime }, input.timezone).toISOString()
+  return { isValid: true, request: { startsAt, endsAt, timezone: input.timezone } }
 }
 
 /** The editor's fields filled with an Event's details, so its Host can edit them. */

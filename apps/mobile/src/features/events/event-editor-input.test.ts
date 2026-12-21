@@ -1,4 +1,4 @@
-import { readEventEditorInput, toEventEditorInput, type EventEditorInput } from './event-editor-input'
+import { readEventEditorInput, readEventEditorTime, toEventEditorInput, type EventEditorInput } from './event-editor-input'
 
 const filled: EventEditorInput = {
   title: 'Ada\'s birthday',
@@ -117,5 +117,23 @@ describe('toEventEditorInput', () => {
   it('gives back the same request when saved unchanged', () => {
     const reading = readEventEditorInput(toEventEditorInput(event))
     expect(reading).toEqual({ isValid: true, request: event })
+  })
+})
+
+describe('readEventEditorTime', () => {
+  it('reads the start and end as UTC instants without needing a title, so the live preview can show them', () => {
+    const untitled: EventEditorInput = { ...filled, title: '', endTime: '23:30' }
+    expect(readEventEditorTime(untitled)).toEqual({
+      isValid: true,
+      request: { startsAt: '2027-01-16T00:00:00.000Z', endsAt: '2027-01-16T04:30:00.000Z', timezone: 'America/New_York' },
+    })
+  })
+
+  it('reads no end when the end time is blank', () => {
+    expect(readEventEditorTime(filled)).toMatchObject({ isValid: true, request: { endsAt: null } })
+  })
+
+  it('says what to fix when the start date is not filled in yet', () => {
+    expect(readEventEditorTime({ ...filled, startDate: '' })).toEqual({ isValid: false, message: 'Enter the start date as YYYY-MM-DD' })
   })
 })

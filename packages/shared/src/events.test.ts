@@ -118,8 +118,8 @@ describe('Event styling: Title Font, Theme and Effect', () => {
     expect(EFFECTS).toEqual(['None', 'Confetti', 'Snow', 'Hearts', 'Sparkles', 'Bubbles', 'Stars'])
   })
 
-  it('gives a new Event the Classic Title Font, the first Theme and no Effect when the Host picks none', () => {
-    expect(createEventRequestSchema.parse(valid)).toMatchObject({ titleFont: 'Classic', theme: THEMES[0]!.name, effect: 'None' })
+  it('gives a new Event the Classic Title Font, the Midnight Theme and no Effect when the Host picks none', () => {
+    expect(createEventRequestSchema.parse(valid)).toMatchObject({ titleFont: 'Classic', theme: 'Midnight', effect: 'None' })
   })
 
   it('accepts the Title Font, Theme and Effect the Host picks', () => {
