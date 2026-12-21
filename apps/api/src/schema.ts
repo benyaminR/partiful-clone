@@ -83,8 +83,10 @@ export const events = pgTable('events', {
   isQuestionnaireEnabled: boolean('questionnaire_enabled').notNull().default(false),
   /** The Event this one is a Clone of; `null` for an Event made from scratch, or once the original is deleted. */
   clonedFromId: uuid('cloned_from_id').references((): AnyPgColumn => events.id, { onDelete: 'set null' }),
+  /** The Community the Event is a Linked Event of: at most one; `null` when it is linked to none. */
+  communityId: uuid('community_id').references((): AnyPgColumn => communities.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [index('events_host_id_idx').on(table.hostId)])
+}, (table) => [index('events_host_id_idx').on(table.hostId), index('events_community_id_idx').on(table.communityId)])
 
 export const guestStatus = pgEnum('guest_status', GUEST_STATUSES)
 

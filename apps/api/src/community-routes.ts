@@ -5,14 +5,16 @@ import { z } from 'zod'
 import { addCommunityMemberRequestSchema, communityRoleRequestSchema, createCommunityRequestSchema, joinCommunityRequestSchema, type ApiError, type SessionUser } from '@partiful-clone/shared'
 import { addCommunityMember, addToCommunity, areMutuals, createCommunity, findCommunity, findVisibleCommunity, managesCommunityMembers, readAddableMutuals, readCommunityMembers, readCommunityPage, readCommunityRole, readMyCommunities, removeCommunityMember, setCommunityAvatar, setCommunityRole } from './communities.ts'
 import type { Database } from './database.ts'
+import { readLinkedEvents } from './event-routes.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
 import type { ObjectStorage } from './object-storage.ts'
+import { readCommunityPhotos } from './photo-album.ts'
 import { avatarStorageKey } from './profile-routes.ts'
 import { users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
 
-/** Create Communities, view them, and manage their Community Members. */
-export function registerCommunityRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string, objectStorage: ObjectStorage): void {
+/** Create Communities, view them and their Events and Photos tabs, and manage their Community Members. */
+export function registerCommunityRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string, objectStorage: ObjectStorage, clock: () => Date): void {
   const requireSignedInUser = async (request: FastifyRequest, reply: FastifyReply): Promise<SessionUser | undefined> => {
     const user = await readSignedInUser(request.headers.authorization, accessTokenSecret)
     if (user === undefined) await reply.code(401).send(UNAUTHENTICATED)
@@ -87,6 +89,26 @@ export function registerCommunityRoutes(app: FastifyInstance, db: Database, acce
     const updated = await setCommunityAvatar(db, community.id, avatarKey)
     if (community.avatarKey !== null) await objectStorage.deleteObject(avatarStorageKey(community.avatarKey))
     return readCommunityPage(db, updated!, user.id)
+  })
+
+  app.get<{ Params: { id: string } }>('/communities/:id/events', async (request, reply) => {
+    const user = await requireSignedInUser(request, reply)
+    if (user === undefined) return reply
+
+    const community = await findCommunityFor(request.params.id, user)
+    if (community === undefined) return reply.code(404).send(COMMUNITY_NOT_FOUND)
+    const isCommunityMember = await readCommunityRole(db, community.id, user.id) !== undefined
+    return readLinkedEvents(db, community.id, user, isCommunityMember, clock())
+  })
+
+  app.get<{ Params: { id: string } }>('/communities/:id/photos', async (request, reply) => {
+    const user = await requireSignedInUser(request, reply)
+    if (user === undefined) return reply
+
+    const community = await findCommunityFor(request.params.id, user)
+    if (community === undefined) return reply.code(404).send(COMMUNITY_NOT_FOUND)
+    const isCommunityMember = await readCommunityRole(db, community.id, user.id) !== undefined
+    return readCommunityPhotos(db, community.id, isCommunityMember)
   })
 
   app.get<{ Params: { id: string } }>('/communities/:id/members', async (request, reply) => {

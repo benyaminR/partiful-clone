@@ -299,7 +299,8 @@ A topic-based chat channel inside a Community, e.g. Announcements (Admins post o
 _Avoid_: Channel, thread, chat
 
 **Linked Event**:
-An Event attached to exactly one Community, visible to its Community Members who may RSVP without a separate invite.
+An Event attached to exactly one Community, visible to its Community Members who may RSVP without a separate invite. A Host or Cohost who is also the Community's Owner or an Admin links it in the Community section of the Event Settings menu (linking it to another Community moves it there), and any Host or Cohost unlinks it. Linking does not change its Visibility. The Community's Events tab lists its Linked Events, never a Draft (only the Public ones to a User who is not a Community Member), and its Photos tab gathers those Events' Photo Album photos.
+_Avoid_: Community event, attached event
 
 ## Discovery
 

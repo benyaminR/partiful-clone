@@ -81,7 +81,7 @@ export function buildApp(
   registerContactMatchingRoutes(app, db, accessTokenSecret)
   registerInviteRoutes(app, db, accessTokenSecret, clock)
   registerGifRoutes(app, accessTokenSecret, gifSearch)
-  registerCommunityRoutes(app, db, accessTokenSecret, objectStorage)
+  registerCommunityRoutes(app, db, accessTokenSecret, objectStorage, clock)
 
   // Live routes need the WebSocket plugin loaded first, so they are registered after it.
   const liveUpdates = createLiveUpdates()

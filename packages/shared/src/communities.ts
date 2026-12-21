@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { LINK_SCHEME, visibilitySchema } from './events.ts'
+import { eventSchema, LINK_SCHEME, visibilitySchema } from './events.ts'
 
 /** A Community Member's role: exactly one Owner, any number of Admins and Members. Owners and Admins manage members. */
 export const COMMUNITY_ROLES = ['Owner', 'Admin', 'Member'] as const
@@ -111,3 +111,29 @@ export const addableMutualsSchema = z.object({
 })
 
 export type AddableMutuals = z.infer<typeof addableMutualsSchema>
+
+/** `PUT /events/:id/linked-community`: the Community a Host or Cohost who is its Owner or Admin links the Event to, or `null` to unlink it. */
+export const linkedCommunityRequestSchema = z.object({
+  communityId: z.uuid({ error: 'Choose a Community' }).nullable(),
+})
+
+export type LinkedCommunityRequest = z.infer<typeof linkedCommunityRequestSchema>
+
+/** The Community an Event is linked to, as its Event page names it. */
+export const linkedCommunitySchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+})
+
+export type LinkedCommunity = z.infer<typeof linkedCommunitySchema>
+
+/**
+ * `GET /communities/:id/events`: the Events tab, the Community's Linked Events the viewer may see (never a Draft): upcoming
+ * soonest first, Past most recent first. Community Members see every one; anyone else only the Public ones.
+ */
+export const communityEventsSchema = z.object({
+  upcoming: z.array(eventSchema),
+  past: z.array(eventSchema),
+})
+
+export type CommunityEvents = z.infer<typeof communityEventsSchema>
