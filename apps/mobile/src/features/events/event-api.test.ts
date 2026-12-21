@@ -1,6 +1,6 @@
 import type { ChipIn } from '@partiful-clone/shared'
 import {
-  addCohost, approveGuest, cancelEvent, createEvent, declineGuest, deleteEvent, fetchApprovalQueue, fetchEvent, fetchGuestList, fetchHomeEvents, fetchManageHosts,
+  addCohost, approveGuest, fetchAutoReminders, saveAutoReminders, cancelEvent, createEvent, declineGuest, deleteEvent, fetchApprovalQueue, fetchEvent, fetchGuestList, fetchHomeEvents, fetchManageHosts,
   fetchPaidGuests, openCohostLink, pickPoster, publishEvent, removeCohost, rsvp, saveChipIn, saveDisplayAndPrivacy, saveRsvpOptions, setCohostLink, setPaidFlag, updateEvent, uploadCover,
 } from './event-api'
 
@@ -454,5 +454,35 @@ describe('openCohostLink', () => {
     const api = respondWith(404, { error: 'cohost_link_not_found', message: 'This Cohost Link no longer works' })
 
     await expect(openCohostLink('http://api', 'abc123', api.fetcher)).resolves.toEqual({ isOk: false, message: 'This Cohost Link no longer works' })
+  })
+})
+
+const autoReminders = {
+  rsvpReminder: { isEnabled: true, daysBefore: 2, sentAt: '2027-01-14T00:00:00.000Z' },
+  startReminder: { isEnabled: false, hoursBefore: 3, sentAt: null },
+}
+
+describe('fetchAutoReminders', () => {
+  it('gets the Event\'s Auto-Reminders', async () => {
+    const api = respondWith(200, autoReminders)
+
+    await expect(fetchAutoReminders('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true, autoReminders })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/auto-reminders`, method: 'GET', body: undefined }])
+  })
+
+  it('gives the API\'s message when the viewer is not a Host', async () => {
+    const api = respondWith(403, { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' })
+
+    await expect(fetchAutoReminders('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: false, message: 'Only the Event\'s Hosts can do this' })
+  })
+})
+
+describe('saveAutoReminders', () => {
+  it('puts the Auto-Reminders and gives them back with when each was sent', async () => {
+    const api = respondWith(200, autoReminders)
+    const request = { rsvpReminder: { isEnabled: true, daysBefore: 2 }, startReminder: { isEnabled: false, hoursBefore: 3 } }
+
+    await expect(saveAutoReminders('http://api', event.id, request, api.fetcher)).resolves.toEqual({ isOk: true, autoReminders })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/auto-reminders`, method: 'PUT', body: request }])
   })
 })

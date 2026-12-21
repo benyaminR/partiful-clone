@@ -174,3 +174,10 @@ export {
   type PaidGuest,
   type PaidGuests,
 } from './chip-in.ts'
+export {
+  DEFAULT_AUTO_REMINDERS,
+  autoRemindersRequestSchema,
+  autoRemindersSchema,
+  type AutoReminders,
+  type AutoRemindersRequest,
+} from './auto-reminders.ts'

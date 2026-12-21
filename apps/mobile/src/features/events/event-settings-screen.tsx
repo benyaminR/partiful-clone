@@ -12,6 +12,7 @@ const SECTION_PATHS: Partial<Record<EventSettingsSection, (eventId: string) => s
   // Visibility and Guest List Display are set together, on one screen (SPEC 3.3, "Audience/Privacy & Display").
   'Audience/Privacy': (eventId) => `/e/${eventId}/display-and-privacy`,
   'Display & Privacy': (eventId) => `/e/${eventId}/display-and-privacy`,
+  'Auto-Reminders': (eventId) => `/e/${eventId}/auto-reminders`,
   'Help/Support': (eventId) => `/e/${eventId}/help-support`,
 }
 

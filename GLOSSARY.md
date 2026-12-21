@@ -266,6 +266,16 @@ _Avoid_: Wall, timeline
 An entry in a User's in-app inbox (the Notification inbox), unread until the User opens it or marks all read; Home's unread badge counts the unread ones. Delivery is mocked; there is no push or email.
 _Avoid_: Alert, push, message
 
+**Auto-Reminder**:
+A Notification the API's scheduler sends on a Host's behalf before an Event starts: the RSVP Reminder or the Start Reminder. A Host or Cohost turns each on in the Event Settings menu (both off by default); each is sent once, only for a Published Event that has not started.
+_Avoid_: Scheduled message, nudge, alert
+
+**RSVP Reminder**:
+The Auto-Reminder ("Remind to RSVP") that asks an Event's Invited and Maybe Guests to RSVP, 1 to 14 days before it starts (2 by default). Not sent once RSVPs are closed.
+
+**Start Reminder**:
+The Auto-Reminder ("Before the event") sent to an Event's Going Guests 1 to 72 hours before it starts (3 by default).
+
 ## Money
 
 **Chip In**:

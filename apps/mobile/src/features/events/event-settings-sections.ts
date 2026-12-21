@@ -22,7 +22,7 @@ const SECTIONS: readonly { section: EventSettingsSection, isBuilt: boolean }[] =
   { section: 'Audience/Privacy', isBuilt: true },
   { section: 'Display & Privacy', isBuilt: true },
   { section: 'Photo Album', isBuilt: false },
-  { section: 'Auto-Reminders', isBuilt: false },
+  { section: 'Auto-Reminders', isBuilt: true },
   { section: 'Tickets', isBuilt: false },
   { section: 'Help/Support', isBuilt: true },
 ]

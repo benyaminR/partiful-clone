@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance } from 'fastify'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import type { HealthResponse } from '@partiful-clone/shared'
+import { sendDueAutoReminders } from './auto-reminders.ts'
 import { registerAuthRoutes } from './auth-routes.ts'
 import { createNominatimLocationSearch, type LocationSearch } from './location-search.ts'
 import { registerLocationRoutes } from './location-routes.ts'
@@ -21,7 +22,7 @@ export interface AppDependencies {
   accessTokenSecret?: string
   objectStorage?: ObjectStorage
   locationSearch?: LocationSearch
-  /** The time the API runs at: when RSVP Deadlines pass. */
+  /** The time the API runs at: when RSVP Deadlines pass and Auto-Reminders fall due. */
   clock?: () => Date
 }
 
@@ -59,7 +60,7 @@ export function buildApp(
 
   // The scheduler runs while the app is ready, and stops with it.
   const scheduler = createScheduler({
-    jobs: [closeRsvpsPastDeadline(db)],
+    jobs: [closeRsvpsPastDeadline(db), sendDueAutoReminders(db)],
     intervalMs: schedulerIntervalMs,
     clock,
     onError: (job, error) => app.log.error({ err: error }, `Job failed: ${job.name}`),
