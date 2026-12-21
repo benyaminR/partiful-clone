@@ -56,13 +56,19 @@ export function EventPageScreen() {
       {event.description !== null && <Text testID="event-page-description" style={eventStyles.description}>{event.description}</Text>}
       {message !== undefined && <Text style={eventStyles.error}>{message}</Text>}
       {isHost && event.status === 'Draft' && (
-        <Pressable
-          testID="event-page-publish" accessibilityRole="button" disabled={isPublishing}
-          style={[eventStyles.primaryButton, isPublishing && eventStyles.disabled]} onPress={publish}
-        >
-          <Text style={eventStyles.primaryButtonText}>Publish</Text>
-        </Pressable>
+        <PublishButton isPublishing={isPublishing} onPress={publish} />
       )}
     </ScrollView>
+  )
+}
+
+function PublishButton({ isPublishing, onPress }: { isPublishing: boolean, onPress: () => void }) {
+  return (
+    <Pressable
+      testID="event-page-publish" accessibilityRole="button" disabled={isPublishing}
+      style={[eventStyles.primaryButton, isPublishing && eventStyles.disabled]} onPress={onPress}
+    >
+      <Text style={eventStyles.primaryButtonText}>Publish</Text>
+    </Pressable>
   )
 }
