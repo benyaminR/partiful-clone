@@ -204,6 +204,13 @@
       "when": 1797850657405,
       "tag": "0028_communities",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797850848757,
+      "tag": "0029_community_rooms",
+      "breakpoints": true
     }
   ]
 }
