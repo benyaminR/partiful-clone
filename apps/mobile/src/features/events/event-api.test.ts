@@ -16,6 +16,7 @@ const eventPage = {
   ...event,
   status: 'Published',
   link: `partiful-clone://e/${event.id}`,
+  acceptsRsvps: true,
   viewerGuestStatus: null,
   guestListPreview: {
     counts: { Invited: 0, Going: 1, Maybe: 0, 'Can\'t Go': 0, Pending: 0, Declined: 0, Waitlisted: 0 },

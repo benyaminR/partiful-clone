@@ -99,7 +99,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     return {
       events: await selectHomeEvents(db, and(
         eq(events.status, 'Published'),
-        isUpcoming,
+        isNotPast,
         or(eq(events.hostId, user.id), isGuestOf(db, user, ['Going', 'Maybe'])),
       )),
     }
@@ -109,7 +109,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
 
-    return { events: await selectHomeEvents(db, and(eq(events.status, 'Published'), isUpcoming, isGuestOf(db, user, ['Invited']))) }
+    return { events: await selectHomeEvents(db, and(eq(events.status, 'Published'), isNotPast, isGuestOf(db, user, ['Invited']))) }
   })
 }
 
@@ -128,7 +128,7 @@ function isPast(event: Event, now: Date): boolean {
 const acceptsRsvps = (event: Event, now: Date): boolean => event.status === 'Published' && !isPast(event, now)
 
 /** The SQL twin of `!isPast(event, now())`. */
-const isUpcoming = gt(sql`coalesce(${events.endsAt}, ${events.startsAt} + make_interval(hours => ${DEFAULT_EVENT_HOURS}))`, sql`now()`)
+const isNotPast = gt(sql`coalesce(${events.endsAt}, ${events.startsAt} + make_interval(hours => ${DEFAULT_EVENT_HOURS}))`, sql`now()`)
 
 /** Whether `user` is a Guest of the Event in one of `statuses`. */
 const isGuestOf = (db: Database, user: SessionUser, statuses: GuestStatus[]) => exists(
@@ -143,6 +143,7 @@ async function toEventPage(db: Database, event: Event, viewer: SessionUser): Pro
   return {
     ...event,
     link: eventLink(event.id),
+    acceptsRsvps: acceptsRsvps(event, new Date()),
     viewerGuestStatus: await readGuestStatus(db, event.id, viewer.id),
     guestListPreview: await readGuestListPreview(db, event.id),
   }

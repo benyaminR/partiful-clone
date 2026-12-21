@@ -1,4 +1,4 @@
-import { eventPathOfLink, pendingLinkActionOn, rememberPendingLink, takePendingLink } from './pending-link'
+import { eventPathOfLink, deferredLinkActionOn, rememberDeferredLink, takeDeferredLink } from './deferred-link'
 
 const id = '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10'
 
@@ -22,37 +22,37 @@ describe('eventPathOfLink', () => {
   })
 })
 
-describe('rememberPendingLink', () => {
+describe('rememberDeferredLink', () => {
   it('keeps the Event a link opens until it is taken, once', () => {
-    rememberPendingLink(`partiful-clone://e/${id}`)
+    rememberDeferredLink(`partiful-clone://e/${id}`)
 
-    expect(takePendingLink()).toBe(`/e/${id}`)
-    expect(takePendingLink()).toBeUndefined()
+    expect(takeDeferredLink()).toBe(`/e/${id}`)
+    expect(takeDeferredLink()).toBeUndefined()
   })
 
   it('keeps nothing for a link that does not open an Event', () => {
-    rememberPendingLink(`partiful-clone://e/${id}`)
-    rememberPendingLink('partiful-clone://')
+    rememberDeferredLink(`partiful-clone://e/${id}`)
+    rememberDeferredLink('partiful-clone://')
 
-    expect(takePendingLink()).toBeUndefined()
+    expect(takeDeferredLink()).toBeUndefined()
   })
 })
 
-describe('pendingLinkActionOn', () => {
-  it('opens the pending link when a signed-out User signs up or logs in', () => {
-    expect(pendingLinkActionOn('signed-out', 'signed-in')).toBe('open')
+describe('deferredLinkActionOn', () => {
+  it('opens the deferred link when a signed-out User signs up or logs in', () => {
+    expect(deferredLinkActionOn('signed-out', 'signed-in')).toBe('open')
   })
 
   it('forgets it when a restored Session lets the link open on its own', () => {
-    expect(pendingLinkActionOn('restoring', 'signed-in')).toBe('forget')
+    expect(deferredLinkActionOn('restoring', 'signed-in')).toBe('forget')
   })
 
   it('forgets it on log out, so a link opened while signed in is not reopened at the next log in', () => {
-    expect(pendingLinkActionOn('signed-in', 'signed-out')).toBe('forget')
+    expect(deferredLinkActionOn('signed-in', 'signed-out')).toBe('forget')
   })
 
   it('keeps it while the app learns the User is signed out', () => {
-    expect(pendingLinkActionOn('restoring', 'signed-out')).toBe('keep')
-    expect(pendingLinkActionOn('signed-in', 'signed-in')).toBe('keep')
+    expect(deferredLinkActionOn('restoring', 'signed-out')).toBe('keep')
+    expect(deferredLinkActionOn('signed-in', 'signed-in')).toBe('keep')
   })
 })

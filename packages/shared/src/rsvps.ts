@@ -37,6 +37,8 @@ export type GuestListPreview = z.infer<typeof guestListPreviewSchema>
 /** An Event as its Event page shows it to the signed-in User. */
 export const eventPageSchema = eventSchema.extend({
   link: z.string(),
+  /** Only Published, non-Past Events accept RSVPs. */
+  acceptsRsvps: z.boolean(),
   viewerGuestStatus: guestStatusSchema.nullable(),
   guestListPreview: guestListPreviewSchema,
 })

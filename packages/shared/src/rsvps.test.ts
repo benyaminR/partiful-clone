@@ -29,6 +29,7 @@ describe('eventPageSchema', () => {
     description: null,
     host: { id: '7f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'ada' },
     link: 'partiful-clone://e/6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
+    acceptsRsvps: true,
     viewerGuestStatus: 'Going',
     guestListPreview: {
       counts: { Invited: 0, Going: 1, Maybe: 0, 'Can\'t Go': 0, Pending: 0, Declined: 0, Waitlisted: 0 },

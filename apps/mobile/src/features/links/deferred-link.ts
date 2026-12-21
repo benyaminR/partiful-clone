@@ -7,27 +7,27 @@ export function eventPathOfLink(link: string): string | undefined {
   return match === null ? undefined : `/e/${match[1]}`
 }
 
-let pendingEventPath: string | undefined
+let deferredEventPath: string | undefined
 
 /** Keeps the Event `link` opens, or forgets the kept one if it opens none. */
-export function rememberPendingLink(link: string): void {
-  pendingEventPath = eventPathOfLink(link)
+export function rememberDeferredLink(link: string): void {
+  deferredEventPath = eventPathOfLink(link)
 }
 
 /** The kept Event path, which is then forgotten. */
-export function takePendingLink(): string | undefined {
-  const path = pendingEventPath
-  pendingEventPath = undefined
+export function takeDeferredLink(): string | undefined {
+  const path = deferredEventPath
+  deferredEventPath = undefined
   return path
 }
 
 export type SessionStatus = 'restoring' | 'signed-out' | 'signed-in'
 
 /**
- * What to do with the pending link when the Session moves from `previous` to `current`: open it
+ * What to do with the deferred link when the Session moves from `previous` to `current`: open it
  * after sign up or log in, forget it when it opened on its own or the User logged out, else keep it.
  */
-export function pendingLinkActionOn(previous: SessionStatus, current: SessionStatus): 'open' | 'forget' | 'keep' {
+export function deferredLinkActionOn(previous: SessionStatus, current: SessionStatus): 'open' | 'forget' | 'keep' {
   if (previous === 'signed-out' && current === 'signed-in') return 'open'
   if (previous === 'restoring' && current === 'signed-in') return 'forget'
   if (previous === 'signed-in' && current === 'signed-out') return 'forget'

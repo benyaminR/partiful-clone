@@ -1,7 +1,7 @@
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SessionProvider, useSession } from '@/features/auth/session-provider'
-import { useOpenPendingLink } from '@/features/links/use-open-pending-link'
+import { useOpenDeferredLink } from '@/features/links/use-open-deferred-link'
 
 export default function RootLayout() {
   return (
@@ -18,7 +18,7 @@ export default function RootLayout() {
  */
 function RootNavigator() {
   const { stage } = useSession()
-  useOpenPendingLink(stage.status)
+  useOpenDeferredLink(stage.status)
   if (stage.status === 'restoring') return null
 
   const isSignedIn = stage.status === 'signed-in'

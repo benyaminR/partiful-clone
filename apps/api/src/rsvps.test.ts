@@ -28,13 +28,13 @@ async function signUpUser(emailName = `user-${randomUUID()}`) {
 const HOUR = 60 * 60 * 1000
 const hoursFromNow = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString()
 
-const party = { title: 'Rooftop party', startsAt: '2027-01-15T19:00:00-05:00', timezone: 'America/New_York' }
+const rooftop = { title: 'Rooftop drinks', startsAt: '2027-01-15T19:00:00-05:00', timezone: 'America/New_York' }
 
-async function createEvent(headers: AuthorizationHeaders, payload: object = party) {
+async function createEvent(headers: AuthorizationHeaders, payload: object = rooftop) {
   return eventSchema.parse((await app.inject({ method: 'POST', url: '/events', headers, payload })).json())
 }
 
-async function createPublishedEvent(headers: AuthorizationHeaders, payload: object = party) {
+async function createPublishedEvent(headers: AuthorizationHeaders, payload: object = rooftop) {
   const event = await createEvent(headers, payload)
   await app.inject({ method: 'POST', url: `/events/${event.id}/publish`, headers })
   return event
@@ -137,7 +137,7 @@ describe('POST /events/:id/rsvp', () => {
   it('accepts no RSVP once the Event has ended', async () => {
     const host = await signUpUser()
     const guest = await signUpUser()
-    const event = await createPublishedEvent(host.headers, { ...party, startsAt: hoursFromNow(-3), endsAt: hoursFromNow(-1) })
+    const event = await createPublishedEvent(host.headers, { ...rooftop, startsAt: hoursFromNow(-3), endsAt: hoursFromNow(-1) })
 
     const answer = await rsvp(guest.headers, event.id, 'Going')
 
@@ -148,8 +148,8 @@ describe('POST /events/:id/rsvp', () => {
   it('treats an Event with no end as Past 6 hours after it starts', async () => {
     const host = await signUpUser()
     const guest = await signUpUser()
-    const past = await createPublishedEvent(host.headers, { ...party, startsAt: hoursFromNow(-7) })
-    const ongoing = await createPublishedEvent(host.headers, { ...party, startsAt: hoursFromNow(-5) })
+    const past = await createPublishedEvent(host.headers, { ...rooftop, startsAt: hoursFromNow(-7) })
+    const ongoing = await createPublishedEvent(host.headers, { ...rooftop, startsAt: hoursFromNow(-5) })
 
     expect((await rsvp(guest.headers, past.id, 'Going')).statusCode).toBe(409)
     expect((await rsvp(guest.headers, ongoing.id, 'Going')).statusCode).toBe(200)
@@ -158,7 +158,7 @@ describe('POST /events/:id/rsvp', () => {
   it('accepts an RSVP on an Event that has started but not ended', async () => {
     const host = await signUpUser()
     const guest = await signUpUser()
-    const event = await createPublishedEvent(host.headers, { ...party, startsAt: hoursFromNow(-10), endsAt: hoursFromNow(1) })
+    const event = await createPublishedEvent(host.headers, { ...rooftop, startsAt: hoursFromNow(-10), endsAt: hoursFromNow(1) })
 
     expect((await rsvp(guest.headers, event.id, 'Going')).statusCode).toBe(200)
   })
@@ -184,6 +184,17 @@ describe('GET /events/:id', () => {
     const event = await createPublishedEvent(host.headers)
 
     expect((await viewEventPage(host.headers, event.id)).link).toBe(`partiful-clone://e/${event.id}`)
+  })
+
+  it('says whether the Event accepts RSVPs: only Published, non-Past Events do', async () => {
+    const host = await signUpUser()
+    const draft = await createEvent(host.headers)
+    const published = await createPublishedEvent(host.headers)
+    const past = await createPublishedEvent(host.headers, { ...rooftop, startsAt: hoursFromNow(-3), endsAt: hoursFromNow(-1) })
+
+    expect((await viewEventPage(host.headers, draft.id)).acceptsRsvps).toBe(false)
+    expect((await viewEventPage(host.headers, published.id)).acceptsRsvps).toBe(true)
+    expect((await viewEventPage(host.headers, past.id)).acceptsRsvps).toBe(false)
   })
 
   it('creates no Guest when a User opens the Event', async () => {
@@ -250,17 +261,17 @@ const homeTab = async (headers: AuthorizationHeaders, tab: string) => {
 }
 
 /** Makes `userId` an Invited Guest. Inviting has no route yet, so the test writes the Guest itself. */
-const invite = (eventId: string, userId: string) =>
+const addInvitedGuest = (eventId: string, userId: string) =>
   sql`insert into guests (event_id, user_id, status) values (${eventId}, ${userId}, 'Invited')`
 
 describe('GET /home/next-up', () => {
   it('shows upcoming Events the viewer is Going or Maybe to or hosts, soonest first', async () => {
     const viewer = await signUpUser()
     const other = await signUpUser()
-    const going = await createPublishedEvent(other.headers, { ...party, title: 'Going', startsAt: hoursFromNow(72) })
-    const maybe = await createPublishedEvent(other.headers, { ...party, title: 'Maybe', startsAt: hoursFromNow(24) })
-    await createPublishedEvent(viewer.headers, { ...party, title: 'Hosting', startsAt: hoursFromNow(48) })
-    const ongoing = await createPublishedEvent(other.headers, { ...party, title: 'Ongoing', startsAt: hoursFromNow(-2) })
+    const going = await createPublishedEvent(other.headers, { ...rooftop, title: 'Going', startsAt: hoursFromNow(72) })
+    const maybe = await createPublishedEvent(other.headers, { ...rooftop, title: 'Maybe', startsAt: hoursFromNow(24) })
+    await createPublishedEvent(viewer.headers, { ...rooftop, title: 'Hosting', startsAt: hoursFromNow(48) })
+    const ongoing = await createPublishedEvent(other.headers, { ...rooftop, title: 'Ongoing', startsAt: hoursFromNow(-2) })
     await rsvp(viewer.headers, going.id, 'Going')
     await rsvp(viewer.headers, maybe.id, 'Maybe')
     await rsvp(viewer.headers, ongoing.id, 'Going')
@@ -271,16 +282,16 @@ describe('GET /home/next-up', () => {
   it('leaves out Can\'t Go and Invited Events, Drafts, Past Events and Events the viewer has no part in', async () => {
     const viewer = await signUpUser()
     const other = await signUpUser()
-    const cantGo = await createPublishedEvent(other.headers, { ...party, title: 'Can\'t Go', startsAt: hoursFromNow(24) })
-    const invited = await createPublishedEvent(other.headers, { ...party, title: 'Invited', startsAt: hoursFromNow(24) })
-    const ongoing = await createPublishedEvent(other.headers, { ...party, title: 'Past', startsAt: hoursFromNow(-5) })
-    await createEvent(viewer.headers, { ...party, title: 'Draft', startsAt: hoursFromNow(24) })
-    await createPublishedEvent(viewer.headers, { ...party, title: 'Past hosted', startsAt: hoursFromNow(-30), endsAt: hoursFromNow(-28) })
-    await createPublishedEvent(other.headers, { ...party, title: 'Not mine', startsAt: hoursFromNow(24) })
+    const cantGo = await createPublishedEvent(other.headers, { ...rooftop, title: 'Can\'t Go', startsAt: hoursFromNow(24) })
+    const invited = await createPublishedEvent(other.headers, { ...rooftop, title: 'Invited', startsAt: hoursFromNow(24) })
+    const past = await createPublishedEvent(other.headers, { ...rooftop, title: 'Past', startsAt: hoursFromNow(-5) })
+    await createEvent(viewer.headers, { ...rooftop, title: 'Draft', startsAt: hoursFromNow(24) })
+    await createPublishedEvent(viewer.headers, { ...rooftop, title: 'Past hosted', startsAt: hoursFromNow(-30), endsAt: hoursFromNow(-28) })
+    await createPublishedEvent(other.headers, { ...rooftop, title: 'Not mine', startsAt: hoursFromNow(24) })
     await rsvp(viewer.headers, cantGo.id, 'Can\'t Go')
-    await invite(invited.id, viewer.user.id)
-    await rsvp(viewer.headers, ongoing.id, 'Going')
-    await sql`update events set starts_at = ${hoursFromNow(-7)} where id = ${ongoing.id}`
+    await addInvitedGuest(invited.id, viewer.user.id)
+    await rsvp(viewer.headers, past.id, 'Going')
+    await sql`update events set starts_at = ${hoursFromNow(-7)} where id = ${past.id}`
 
     expect(await homeTab(viewer.headers, 'next-up')).toEqual([])
   })
@@ -294,10 +305,10 @@ describe('GET /home/invites', () => {
   it('shows upcoming Events the viewer is Invited to, soonest first', async () => {
     const viewer = await signUpUser()
     const host = await signUpUser()
-    const later = await createPublishedEvent(host.headers, { ...party, title: 'Later', startsAt: hoursFromNow(48) })
-    const sooner = await createPublishedEvent(host.headers, { ...party, title: 'Sooner', startsAt: hoursFromNow(24) })
-    await invite(later.id, viewer.user.id)
-    await invite(sooner.id, viewer.user.id)
+    const later = await createPublishedEvent(host.headers, { ...rooftop, title: 'Later', startsAt: hoursFromNow(48) })
+    const sooner = await createPublishedEvent(host.headers, { ...rooftop, title: 'Sooner', startsAt: hoursFromNow(24) })
+    await addInvitedGuest(later.id, viewer.user.id)
+    await addInvitedGuest(sooner.id, viewer.user.id)
 
     expect(await homeTab(viewer.headers, 'invites')).toEqual(['Sooner', 'Later'])
   })
@@ -305,11 +316,11 @@ describe('GET /home/invites', () => {
   it('leaves out an Event once the Invited Guest RSVPs, and Past Events', async () => {
     const viewer = await signUpUser()
     const host = await signUpUser()
-    const answered = await createPublishedEvent(host.headers, { ...party, title: 'Answered', startsAt: hoursFromNow(24) })
-    const past = await createPublishedEvent(host.headers, { ...party, title: 'Past', startsAt: hoursFromNow(-30), endsAt: hoursFromNow(-28) })
-    await createPublishedEvent(host.headers, { ...party, title: 'Not invited', startsAt: hoursFromNow(24) })
-    await invite(answered.id, viewer.user.id)
-    await invite(past.id, viewer.user.id)
+    const answered = await createPublishedEvent(host.headers, { ...rooftop, title: 'Answered', startsAt: hoursFromNow(24) })
+    const past = await createPublishedEvent(host.headers, { ...rooftop, title: 'Past', startsAt: hoursFromNow(-30), endsAt: hoursFromNow(-28) })
+    await createPublishedEvent(host.headers, { ...rooftop, title: 'Not invited', startsAt: hoursFromNow(24) })
+    await addInvitedGuest(answered.id, viewer.user.id)
+    await addInvitedGuest(past.id, viewer.user.id)
     await rsvp(viewer.headers, answered.id, 'Going')
 
     expect(await homeTab(viewer.headers, 'invites')).toEqual([])

@@ -72,7 +72,7 @@ export function EventPageScreen() {
       <Text testID="event-page-host" style={eventStyles.hint}>Hosted by {event.host.displayName}</Text>
       {event.description !== null && <Text testID="event-page-description" style={eventStyles.description}>{event.description}</Text>}
       <GuestListPreviewCard preview={event.guestListPreview} />
-      {event.status === 'Published' && (
+      {event.acceptsRsvps && (
         <RsvpBar viewerGuestStatus={event.viewerGuestStatus} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
       )}
       {message !== undefined && <Text testID="event-page-message" style={eventStyles.error}>{message}</Text>}
