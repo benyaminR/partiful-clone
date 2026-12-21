@@ -86,10 +86,9 @@ function RoomMessageComposer({ mentionableUsers, uploadPhoto, onPost }: {
   const [isPosting, setIsPosting] = useState(false)
   const [message, setMessage] = useState<string>()
   const isGifPickerAvailable = useIsGifPickerAvailable()
-  const canPost = (text.trim().length > 0 || gif !== undefined || photo !== undefined) && !isPosting && !isUploading
+  const canPost = hasRoomMessageContent(text, gif, photo) && !isPosting && !isUploading
 
   const mentionQuery = findMentionQuery(text, cursor)
-  const suggestions = mentionQuery === undefined ? [] : suggestMentions(mentionableUsers, mentionQuery.query)
 
   function mention(user: MentionableUser) {
     if (mentionQuery === undefined) return
@@ -129,15 +128,7 @@ function RoomMessageComposer({ mentionableUsers, uploadPhoto, onPost }: {
 
   return (
     <View style={styles.composer}>
-      {suggestions.length > 0 && (
-        <View testID="room-mention-suggestions" style={styles.suggestions}>
-          {suggestions.map((user) => (
-            <Pressable key={user.id} testID={`room-mention-suggestion-${user.id}`} accessibilityRole="button" style={styles.suggestion} onPress={() => mention(user)}>
-              <Text style={eventStyles.detail}>@{user.displayName}</Text>
-            </Pressable>
-          ))}
-        </View>
-      )}
+      {mentionQuery !== undefined && <MentionSuggestions suggestions={suggestMentions(mentionableUsers, mentionQuery.query)} onMention={mention} />}
       {gif !== undefined && <PickedImage testID="room-picked-gif" uri={gif.previewUrl} onRemove={() => setGif(undefined)} />}
       {photo !== undefined && <PickedImage testID="room-picked-photo" uri={photo.localUri} onRemove={() => setPhoto(undefined)} />}
       {message !== undefined && <Text testID="room-message-error" style={eventStyles.error}>{message}</Text>}
@@ -147,9 +138,7 @@ function RoomMessageComposer({ mentionableUsers, uploadPhoto, onPost }: {
             <Text style={eventStyles.textButton}>GIF</Text>
           </Pressable>
         )}
-        <Pressable testID="room-add-photo" accessibilityRole="button" disabled={isUploading} onPress={pickPhoto}>
-          <Text style={eventStyles.textButton}>{isUploading ? '…' : 'Photo'}</Text>
-        </Pressable>
+        <AddPhotoButton isUploading={isUploading} onPress={pickPhoto} />
         <TextInput
           testID="room-message-input" style={[eventStyles.input, styles.input]} multiline value={text}
           onChangeText={(changed) => {
@@ -166,6 +155,34 @@ function RoomMessageComposer({ mentionableUsers, uploadPhoto, onPost }: {
       </View>
       {isGifPickerAvailable && <GifPicker isVisible={isPickingGif} onClose={() => setIsPickingGif(false)} onPick={setGif} />}
     </View>
+  )
+}
+
+/** Whether the Room Message being written has text, a GIF or a Room Photo to post. */
+function hasRoomMessageContent(text: string, gif: Gif | undefined, photo: { uploaded: RoomPhoto, localUri: string } | undefined): boolean {
+  return text.trim().length > 0 || gif !== undefined || photo !== undefined
+}
+
+/** The Community Members whose names match the @mention being written, to pick one from. */
+function MentionSuggestions({ suggestions, onMention }: { suggestions: MentionableUser[], onMention: (user: MentionableUser) => void }) {
+  if (suggestions.length === 0) return null
+  return (
+    <View testID="room-mention-suggestions" style={styles.suggestions}>
+      {suggestions.map((user) => (
+        <Pressable key={user.id} testID={`room-mention-suggestion-${user.id}`} accessibilityRole="button" style={styles.suggestion} onPress={() => onMention(user)}>
+          <Text style={eventStyles.detail}>@{user.displayName}</Text>
+        </Pressable>
+      ))}
+    </View>
+  )
+}
+
+/** Picks a photo to attach as a Room Photo; shows `…` while it uploads. */
+function AddPhotoButton({ isUploading, onPress }: { isUploading: boolean, onPress: () => void }) {
+  return (
+    <Pressable testID="room-add-photo" accessibilityRole="button" disabled={isUploading} onPress={onPress}>
+      <Text style={eventStyles.textButton}>{isUploading ? '…' : 'Photo'}</Text>
+    </Pressable>
   )
 }
 
