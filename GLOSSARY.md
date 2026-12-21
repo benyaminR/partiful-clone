@@ -322,6 +322,14 @@ _Avoid_: Attachment, Comment Photo
 An Event attached to exactly one Community, visible to its Community Members who may RSVP without a separate invite. A Host or Cohost who is also the Community's Owner or an Admin links it in the Community section of the Event Settings menu (linking it to another Community moves it there), and any Host or Cohost unlinks it. Linking does not change its Visibility. The Community's Events tab lists its Linked Events, never a Draft (only the Public ones to a User who is not a Community Member), and its Photos tab gathers those Events' Photo Album photos. The Event page names a Private Community only to its Community Members and the Event's Hosts and Cohosts.
 _Avoid_: Community event, attached event
 
+**Linked Community**:
+The one Community a Linked Event is attached to, as seen from the Event: its Event page names it ("Part of …"), and its Event Settings menu links or unlinks it.
+_Avoid_: Parent community, event community
+
+**Community Photo**:
+A photo in a Community's Photos tab: a Photo Album photo of one of its Linked Events the viewer may see, shown with that Event's title, newest first.
+_Avoid_: Room Photo (for a Photos tab photo), community album
+
 ## Discovery
 
 **Collection**:
