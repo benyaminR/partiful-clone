@@ -127,6 +127,13 @@
       "when": 1797847655460,
       "tag": "0017_auto_reminders",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797847809819,
+      "tag": "0018_activity_feed",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,54 @@
+import { z } from 'zod'
+
+/** The most characters a Comment may have. */
+export const MAX_COMMENT_LENGTH = 2000
+
+/** `POST /events/:id/comments`: a Comment on the Event's Activity Feed, or a reply to one of its Comments. */
+export const commentRequestSchema = z.object({
+  text: z.string().trim()
+    .min(1, { error: 'Write something to post' })
+    .max(MAX_COMMENT_LENGTH, { error: `A Comment is at most ${MAX_COMMENT_LENGTH} characters` }),
+  /** The Comment this one replies to. Replies are one level deep: a reply can't be replied to. */
+  parentId: z.uuid().optional(),
+})
+
+export type CommentRequest = z.input<typeof commentRequestSchema>
+
+/** A Comment on an Event's Activity Feed, or a reply to one. */
+export const commentSchema = z.object({
+  id: z.uuid(),
+  eventId: z.uuid(),
+  /** The Comment this one replies to; `null` for a Comment that is not a reply. */
+  parentId: z.uuid().nullable(),
+  author: z.object({ id: z.uuid(), displayName: z.string() }),
+  text: z.string(),
+  createdAt: z.iso.datetime(),
+})
+
+export type Comment = z.infer<typeof commentSchema>
+
+/** A Comment with its replies, earliest first. */
+export const commentWithRepliesSchema = commentSchema.extend({
+  replies: z.array(commentSchema),
+})
+
+export type CommentWithReplies = z.infer<typeof commentWithRepliesSchema>
+
+/**
+ * `GET /events/:id/activity-feed`: the Event's Comments in chronological order, each with its replies, and whether the
+ * viewer may comment (SPEC 2.3: Hosts, Cohosts and Going or Maybe Guests; everyone else reads only).
+ */
+export const activityFeedSchema = z.object({
+  comments: z.array(commentWithRepliesSchema),
+  viewerCanComment: z.boolean(),
+})
+
+export type ActivityFeed = z.infer<typeof activityFeedSchema>
+
+/** What the Event's live Activity Feed socket sends while the Event page is open. */
+export const activityFeedUpdateSchema = z.object({
+  kind: z.literal('Comment posted'),
+  comment: commentSchema,
+})
+
+export type ActivityFeedUpdate = z.infer<typeof activityFeedUpdateSchema>

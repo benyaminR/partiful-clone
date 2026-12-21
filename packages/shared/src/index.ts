@@ -221,3 +221,16 @@ export {
   type AutoReminders,
   type AutoRemindersRequest,
 } from './auto-reminders.ts'
+export {
+  MAX_COMMENT_LENGTH,
+  activityFeedSchema,
+  activityFeedUpdateSchema,
+  commentRequestSchema,
+  commentSchema,
+  commentWithRepliesSchema,
+  type ActivityFeed,
+  type ActivityFeedUpdate,
+  type Comment,
+  type CommentRequest,
+  type CommentWithReplies,
+} from './activity-feed.ts'
