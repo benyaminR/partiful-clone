@@ -1,0 +1,64 @@
+import { readEventEditorInput, type EventEditorInput } from './event-editor-input'
+
+const filled: EventEditorInput = {
+  title: 'Ada\'s birthday',
+  startDate: '2027-01-15',
+  startTime: '19:00',
+  endDate: '',
+  endTime: '',
+  timezone: 'America/New_York',
+  locationText: 'Ada\'s place, Brooklyn',
+  description: 'Bring snacks',
+}
+
+describe('readEventEditorInput', () => {
+  it('turns the editor\'s date and time in the Event timezone into a UTC start', () => {
+    expect(readEventEditorInput(filled)).toEqual({
+      isValid: true,
+      request: {
+        title: 'Ada\'s birthday',
+        startsAt: '2027-01-16T00:00:00.000Z',
+        timezone: 'America/New_York',
+        locationText: 'Ada\'s place, Brooklyn',
+        description: 'Bring snacks',
+      },
+    })
+  })
+
+  it('uses the zone\'s summer offset in summer', () => {
+    const reading = readEventEditorInput({ ...filled, startDate: '2027-07-04', startTime: '20:30' })
+    expect(reading.isValid && reading.request.startsAt).toBe('2027-07-05T00:30:00.000Z')
+  })
+
+  it('adds an optional end, defaulting its date to the start date', () => {
+    const reading = readEventEditorInput({ ...filled, endTime: '23:30' })
+    expect(reading.isValid && reading.request.endsAt).toBe('2027-01-16T04:30:00.000Z')
+  })
+
+  it('adds an end on another date', () => {
+    const reading = readEventEditorInput({ ...filled, endDate: '2027-01-16', endTime: '02:00' })
+    expect(reading.isValid && reading.request.endsAt).toBe('2027-01-16T07:00:00.000Z')
+  })
+
+  it('leaves out a blank location and description', () => {
+    const reading = readEventEditorInput({ ...filled, locationText: ' ', description: '' })
+    expect(reading).toEqual({
+      isValid: true,
+      request: { title: 'Ada\'s birthday', startsAt: '2027-01-16T00:00:00.000Z', timezone: 'America/New_York' },
+    })
+  })
+
+  it('asks for a title', () => {
+    expect(readEventEditorInput({ ...filled, title: '' })).toEqual({ isValid: false, message: 'Give your Event a title' })
+  })
+
+  it('asks for a start date and time it can read', () => {
+    expect(readEventEditorInput({ ...filled, startDate: '15/01/2027' })).toEqual({ isValid: false, message: 'Enter the start date as YYYY-MM-DD' })
+    expect(readEventEditorInput({ ...filled, startTime: '7pm' })).toEqual({ isValid: false, message: 'Enter the start time as HH:MM (24-hour)' })
+    expect(readEventEditorInput({ ...filled, startDate: '2027-02-30' })).toEqual({ isValid: false, message: 'Enter the start date as YYYY-MM-DD' })
+  })
+
+  it('rejects an end before the start', () => {
+    expect(readEventEditorInput({ ...filled, endTime: '18:00' })).toEqual({ isValid: false, message: 'The end must be after the start' })
+  })
+})

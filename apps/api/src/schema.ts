@@ -1,6 +1,7 @@
 // The database schema (Drizzle). Tables are added by the tickets that need them;
 // run `pnpm db:generate` after a change to write the migration into ./drizzle.
-import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { EVENT_STATUSES } from '@partiful-clone/shared'
+import { index, pgEnum, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -17,3 +18,19 @@ export const refreshTokens = pgTable('refresh_tokens', {
   expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
+
+export const eventStatus = pgEnum('event_status', EVENT_STATUSES)
+
+/** An Event. Times are stored in UTC with the IANA zone they are shown in. */
+export const events = pgTable('events', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  hostId: uuid('host_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  status: eventStatus('status').notNull().default('Draft'),
+  title: text('title').notNull(),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+  endsAt: timestamp('ends_at', { withTimezone: true }),
+  timezone: text('timezone').notNull(),
+  locationText: text('location_text'),
+  description: text('description'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index('events_host_id_idx').on(table.hostId)])

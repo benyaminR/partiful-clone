@@ -1,0 +1,212 @@
+import { randomUUID } from 'node:crypto'
+import { afterAll, describe, expect, inject, it } from 'vitest'
+import { eventSchema, hostingEventsResponseSchema, sessionSchema } from '@partiful-clone/shared'
+import { buildApp } from './app.ts'
+import { createDatabase } from './database.ts'
+
+const { sql } = createDatabase(inject('databaseUrl'))
+const app = buildApp({ sql })
+
+afterAll(async () => {
+  await app.close()
+  await sql.end()
+})
+
+/**
+ * Signs up a new User as `<emailName>@example.com` and gives the `Authorization` header that proves
+ * them. Until profiles have names, the Host is shown by `emailName`.
+ */
+async function signUpUser(emailName = `user-${randomUUID()}`) {
+  const answer = await app.inject({
+    method: 'POST',
+    url: '/auth/sign-up',
+    payload: { email: `${emailName}@example.com`, password: 'correct-horse', acceptedTerms: true },
+  })
+  const session = sessionSchema.parse(answer.json())
+  return { user: session.user, headers: { authorization: `Bearer ${session.accessToken}` } }
+}
+
+type AuthorizationHeaders = Record<string, string>
+
+const birthday = {
+  title: 'Ada\'s birthday',
+  startsAt: '2027-01-15T19:00:00-05:00',
+  endsAt: '2027-01-15T23:30:00-05:00',
+  timezone: 'America/New_York',
+  locationText: 'Ada\'s place, Brooklyn',
+  description: 'Bring snacks',
+}
+
+const createEvent = (headers: AuthorizationHeaders, payload: object = birthday) =>
+  app.inject({ method: 'POST', url: '/events', headers, payload })
+
+const viewEvent = (headers: AuthorizationHeaders, id: string) => app.inject({ method: 'GET', url: `/events/${id}`, headers })
+
+const publishEvent = (headers: AuthorizationHeaders, id: string) => app.inject({ method: 'POST', url: `/events/${id}/publish`, headers })
+
+describe('POST /events', () => {
+  it('creates a Draft Event hosted by the signed-in User', async () => {
+    const emailName = `ada-${randomUUID()}`
+    const host = await signUpUser(emailName)
+
+    const answer = await createEvent(host.headers)
+
+    expect(answer.statusCode).toBe(201)
+    const event = eventSchema.parse(answer.json())
+    expect(event).toEqual({
+      id: event.id,
+      status: 'Draft',
+      title: 'Ada\'s birthday',
+      startsAt: '2027-01-16T00:00:00.000Z',
+      endsAt: '2027-01-16T04:30:00.000Z',
+      timezone: 'America/New_York',
+      locationText: 'Ada\'s place, Brooklyn',
+      description: 'Bring snacks',
+      host: { id: host.user.id, displayName: emailName },
+    })
+  })
+
+  it('creates an Event with no end, location or description', async () => {
+    const host = await signUpUser()
+
+    const answer = await createEvent(host.headers, { title: 'Picnic', startsAt: '2027-06-01T12:00:00Z', timezone: 'Europe/Berlin' })
+
+    expect(answer.statusCode).toBe(201)
+    expect(answer.json()).toMatchObject({ title: 'Picnic', endsAt: null, locationText: null, description: null })
+  })
+
+  it('rejects an Event without a title', async () => {
+    const host = await signUpUser()
+
+    const answer = await createEvent(host.headers, { ...birthday, title: '' })
+
+    expect(answer.statusCode).toBe(400)
+    expect(answer.json()).toEqual({ error: 'invalid_request', message: 'Give your Event a title' })
+  })
+
+  it('rejects an Event that ends before it starts', async () => {
+    const host = await signUpUser()
+
+    const answer = await createEvent(host.headers, { ...birthday, endsAt: '2027-01-15T18:00:00-05:00' })
+
+    expect(answer.statusCode).toBe(400)
+    expect(answer.json()).toEqual({ error: 'invalid_request', message: 'The end must be after the start' })
+  })
+
+  it('rejects a signed-out request', async () => {
+    const answer = await createEvent({})
+
+    expect(answer.statusCode).toBe(401)
+  })
+})
+
+describe('POST /events/:id/publish', () => {
+  it('moves the Event Status from Draft to Published', async () => {
+    const host = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers)).json())
+
+    const answer = await publishEvent(host.headers, id)
+
+    expect(answer.statusCode).toBe(200)
+    expect(answer.json()).toMatchObject({ id, status: 'Published' })
+    expect((await viewEvent(host.headers, id)).json()).toMatchObject({ status: 'Published' })
+  })
+
+  it('lets only the Host publish', async () => {
+    const host = await signUpUser()
+    const other = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers)).json())
+
+    const answer = await publishEvent(other.headers, id)
+
+    expect(answer.statusCode).toBe(404)
+    expect((await viewEvent(host.headers, id)).json()).toMatchObject({ status: 'Draft' })
+  })
+
+  it('rejects publishing an Event that is already Published', async () => {
+    const host = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers)).json())
+    await publishEvent(host.headers, id)
+
+    const answer = await publishEvent(host.headers, id)
+
+    expect(answer.statusCode).toBe(409)
+    expect(answer.json()).toEqual({ error: 'not_a_draft', message: 'Only a Draft can be published' })
+  })
+})
+
+describe('GET /events/:id', () => {
+  it('shows a Draft to its Host', async () => {
+    const host = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers)).json())
+
+    const answer = await viewEvent(host.headers, id)
+
+    expect(answer.statusCode).toBe(200)
+    expect(answer.json()).toMatchObject({ id, status: 'Draft', title: 'Ada\'s birthday' })
+  })
+
+  it('hides a Draft from every other User', async () => {
+    const host = await signUpUser()
+    const other = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers)).json())
+
+    const answer = await viewEvent(other.headers, id)
+
+    expect(answer.statusCode).toBe(404)
+    expect(answer.json()).toEqual({ error: 'event_not_found', message: 'This Event does not exist' })
+  })
+
+  it('shows a Published Event to any signed-in User', async () => {
+    const emailName = `grace-${randomUUID()}`
+    const host = await signUpUser(emailName)
+    const other = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers)).json())
+    await publishEvent(host.headers, id)
+
+    const answer = await viewEvent(other.headers, id)
+
+    expect(answer.statusCode).toBe(200)
+    expect(answer.json()).toMatchObject({ id, status: 'Published', host: { id: host.user.id, displayName: emailName } })
+  })
+
+  it('rejects a signed-out request', async () => {
+    const host = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers)).json())
+    await publishEvent(host.headers, id)
+
+    expect((await viewEvent({}, id)).statusCode).toBe(401)
+  })
+
+  it('answers 404 for an id that is not an Event', async () => {
+    const user = await signUpUser()
+
+    expect((await viewEvent(user.headers, 'not-a-uuid')).statusCode).toBe(404)
+    expect((await viewEvent(user.headers, randomUUID())).statusCode).toBe(404)
+  })
+})
+
+describe('GET /home/hosting', () => {
+  it('shows the Drafts and Published Events the signed-in User hosts, soonest first', async () => {
+    const host = await signUpUser()
+    const other = await signUpUser()
+    const later = eventSchema.parse((await createEvent(host.headers, { ...birthday, title: 'Later', startsAt: '2027-03-01T19:00:00Z', endsAt: undefined })).json())
+    const sooner = eventSchema.parse((await createEvent(host.headers, { ...birthday, title: 'Sooner', startsAt: '2027-02-01T19:00:00Z', endsAt: undefined })).json())
+    await publishEvent(host.headers, later.id)
+    await createEvent(other.headers, { ...birthday, title: 'Not hosted by me' })
+
+    const answer = await app.inject({ method: 'GET', url: '/home/hosting', headers: host.headers })
+
+    expect(answer.statusCode).toBe(200)
+    const { events } = hostingEventsResponseSchema.parse(answer.json())
+    expect(events.map(({ title, status }) => ({ title, status }))).toEqual([
+      { title: 'Sooner', status: 'Draft' },
+      { title: 'Later', status: 'Published' },
+    ])
+    expect(events[0]?.id).toBe(sooner.id)
+  })
+
+  it('rejects a signed-out request', async () => {
+    expect((await app.inject({ method: 'GET', url: '/home/hosting' })).statusCode).toBe(401)
+  })
+})

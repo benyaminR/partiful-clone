@@ -41,6 +41,14 @@ _Avoid_: Party, invite, listing
 Where an Event is in its lifecycle: Draft, Published, or Cancelled. An Event is Past once its end time (or start + 6h) has passed.
 _Avoid_: State
 
+**Draft**:
+An Event whose Event Status is Draft: saved by its Host but not yet Published, and visible only to its Host and Cohosts.
+_Avoid_: Unpublished, private (for a Draft)
+
+**Hosting**:
+The Home tab listing the Events where the viewer is Host or Cohost, Drafts included.
+_Avoid_: My events, organizing
+
 **Visibility**:
 Whether an Event is Private (reachable only by link) or Public (discoverable in Explore, Search and Trending).
 _Avoid_: Privacy (unqualified), audience

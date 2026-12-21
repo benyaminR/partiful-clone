@@ -1,0 +1,63 @@
+import { createEventRequestSchema, type CreateEventRequest } from '@partiful-clone/shared'
+import type { InputReading } from '@/features/auth/auth-input'
+import { zonedTimeToUtc } from './zoned-time'
+
+/** What the Event editor's fields hold. Dates are `YYYY-MM-DD`, times `HH:MM`, both in `timezone`. */
+export interface EventEditorInput {
+  title: string
+  startDate: string
+  startTime: string
+  /** Blank means the end is on the start date. */
+  endDate: string
+  /** Blank means the Event has no end. */
+  endTime: string
+  timezone: string
+  locationText: string
+  description: string
+}
+
+/** The editor's fields checked against the API's contract: the request to send, or the first problem to show. */
+export function readEventEditorInput(input: EventEditorInput): InputReading<CreateEventRequest> {
+  const startDate = readDate(input.startDate)
+  if (startDate === undefined) return { isValid: false, message: 'Enter the start date as YYYY-MM-DD' }
+  const startTime = readTime(input.startTime)
+  if (startTime === undefined) return { isValid: false, message: 'Enter the start time as HH:MM (24-hour)' }
+
+  let endsAt: string | undefined
+  if (input.endTime.trim() !== '') {
+    const endDate = input.endDate.trim() === '' ? startDate : readDate(input.endDate)
+    if (endDate === undefined) return { isValid: false, message: 'Enter the end date as YYYY-MM-DD' }
+    const endTime = readTime(input.endTime)
+    if (endTime === undefined) return { isValid: false, message: 'Enter the end time as HH:MM (24-hour)' }
+    endsAt = zonedTimeToUtc({ ...endDate, ...endTime }, input.timezone).toISOString()
+  }
+
+  const parsed = createEventRequestSchema.safeParse({
+    title: input.title,
+    startsAt: zonedTimeToUtc({ ...startDate, ...startTime }, input.timezone).toISOString(),
+    endsAt,
+    timezone: input.timezone,
+    locationText: input.locationText,
+    description: input.description,
+  })
+  if (!parsed.success) return { isValid: false, message: parsed.error.issues[0]?.message ?? 'Check your Event' }
+  return { isValid: true, request: withoutUndefined(parsed.data) }
+}
+
+function readDate(text: string): { year: number, month: number, day: number } | undefined {
+  const match = text.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/)
+  if (match === null) return undefined
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
+  const date = new Date(Date.UTC(year, month - 1, day))
+  return date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? { year, month, day } : undefined
+}
+
+function readTime(text: string): { hour: number, minute: number } | undefined {
+  const match = text.trim().match(/^(\d{1,2}):(\d{2})$/)
+  if (match === null) return undefined
+  const [hour, minute] = [Number(match[1]), Number(match[2])]
+  return hour < 24 && minute < 60 ? { hour, minute } : undefined
+}
+
+const withoutUndefined = <T extends object>(object: T): T =>
+  Object.fromEntries(Object.entries(object).filter(([, value]) => value !== undefined)) as T

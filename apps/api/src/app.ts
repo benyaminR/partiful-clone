@@ -3,6 +3,7 @@ import { drizzle } from 'drizzle-orm/postgres-js'
 import type { HealthResponse } from '@partiful-clone/shared'
 import { registerAuthRoutes } from './auth-routes.ts'
 import { readConfig } from './config.ts'
+import { registerEventRoutes } from './event-routes.ts'
 import { isDatabaseReachable, type Sql } from './database.ts'
 import * as schema from './schema.ts'
 
@@ -25,6 +26,7 @@ export function buildApp(
   }))
 
   registerAuthRoutes(app, db, accessTokenSecret)
+  registerEventRoutes(app, db, accessTokenSecret)
 
   return app
 }

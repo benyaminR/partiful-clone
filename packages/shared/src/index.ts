@@ -15,3 +15,15 @@ export {
   type SessionUser,
   type SignUpRequest,
 } from './auth.ts'
+export {
+  EVENT_STATUSES,
+  createEventRequestSchema,
+  eventHostSchema,
+  eventSchema,
+  eventStatusSchema,
+  hostingEventsResponseSchema,
+  type CreateEventRequest,
+  type Event,
+  type EventStatus,
+  type HostingEventsResponse,
+} from './events.ts'
