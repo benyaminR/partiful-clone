@@ -9,7 +9,7 @@ import { useNotificationInbox } from './use-notification-inbox'
 
 /**
  * The Notification inbox, newest first, unread Notifications marked. Tapping one marks it read and
- * opens its Event; "Mark all read" clears the unread badge. Delivery is mocked: this is all there is.
+ * opens its Event or Community; "Mark all read" clears the unread badge. Delivery is mocked: this is all there is.
  */
 export function NotificationInboxScreen() {
   const { authorizedFetch } = useSession()
@@ -22,6 +22,7 @@ export function NotificationInboxScreen() {
       else setMessage(result.message)
     }
     if (notification.eventId !== null) router.push(`/e/${notification.eventId}`)
+    else if (notification.communityId !== null) router.push(`/c/${notification.communityId}`)
   }
 
   async function markAllRead() {

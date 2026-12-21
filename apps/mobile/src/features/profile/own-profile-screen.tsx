@@ -3,11 +3,12 @@ import { Pressable, ScrollView, StyleSheet, Text } from 'react-native'
 import { authStyles } from '@/features/auth/auth-styles'
 import { useSession } from '@/features/auth/session-provider'
 import { YourCardsSection } from '@/features/cards/your-cards-section'
+import { MyCommunitiesSection } from '@/features/communities/my-communities-section'
 import { Avatar } from './avatar'
 import { formatBirthday } from './birthday'
 import { useOwnProfile } from './use-own-profile'
 
-/** The Profile tab: the signed-in User's avatar, name and birthday month, with Edit profile, Calendar Sync, Your Cards and Log out. */
+/** The Profile tab: the signed-in User's avatar, name and birthday month, their Communities, with Edit profile, Calendar Sync, Your Cards and Log out. */
 export function OwnProfileScreen() {
   const { logOut } = useSession()
   const { profile, message } = useOwnProfile()
@@ -21,6 +22,7 @@ export function OwnProfileScreen() {
           <Text style={styles.detail}>{profile.email}</Text>
         </>
       )}
+      {profile !== undefined && <MyCommunitiesSection />}
       {message !== undefined && <Text testID="profile-error" style={authStyles.error}>{message}</Text>}
       <Pressable testID="edit-profile" accessibilityRole="button" style={[authStyles.primaryButton, styles.button]} onPress={() => router.push('/edit-profile')}>
         <Text style={authStyles.primaryButtonText}>Edit profile</Text>

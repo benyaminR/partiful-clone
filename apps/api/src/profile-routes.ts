@@ -80,8 +80,8 @@ export function registerProfileRoutes(app: FastifyInstance, db: Database, access
   })
 }
 
-/** Avatars live under their own prefix in object storage, keyed by a random id per upload. */
-const avatarStorageKey = (avatarKey: string) => `avatars/${avatarKey}`
+/** Avatars (of Users and of Communities) live under their own prefix in object storage, keyed by a random id per upload. */
+export const avatarStorageKey = (avatarKey: string) => `avatars/${avatarKey}`
 
 const unauthenticated: ApiError = { error: 'unauthenticated', message: 'Log in to continue' }
 

@@ -271,12 +271,24 @@ _Avoid_: Submission, form entry
 ## Communities
 
 **Community**:
-A standing group of Users with Rooms, linked Events and shared photos. Private (join by invite) or Public (anyone can join).
+A standing group of Users with Rooms, linked Events and shared photos, with a name, an avatar, a welcome description and an optional location shown as a badge. Private (the default: seen and joined only through its Community Invite Link or by being added) or Public (anyone can see and join it). Its page has Home, Events and Photos tabs.
 _Avoid_: Group, club, hub
 
 **Community Member**:
-A User who belongs to a Community, with a role of Owner, Admin, or Member.
+A User who belongs to a Community, with a role of Owner, Admin, or Member. The Owner is the User who created the Community: exactly one per Community, who can't be removed, leave, or lose the role. The Owner and Admins add and remove Community Members and make them Admins or Members; anyone but the Owner can leave.
 _Avoid_: Follower, subscriber
+
+**Community Link**:
+A Community's custom-scheme deep link, `partiful-clone://c/{id}`. Opening it shows the Community, after sign up or log in if needed, when the User may see it; it makes no Community Member.
+_Avoid_: Invite link, share link
+
+**Community Invite Link**:
+A Community's Community Link carrying its invite token, `partiful-clone://c/{id}?invite={token}`, shown only to its Owner and Admins. Whoever opens it can see and join the Community, even a Private one.
+_Avoid_: Cohost Link, share link
+
+**Add members**:
+The Owner's and Admins' way to grow a Community: share its Community Invite Link, or add one of their Mutuals straight away, who gets a Notification.
+_Avoid_: Invite (unqualified)
 
 **Room**:
 A topic-based chat channel inside a Community, e.g. Announcements (Admins post only) or General.
