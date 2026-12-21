@@ -407,3 +407,15 @@ export {
   type BlockList,
   type OptOutList,
 } from './safety.ts'
+export {
+  SEARCH_TABS,
+  searchEventResultSchema,
+  searchPersonResultSchema,
+  searchQuerySchema,
+  searchResultsSchema,
+  type SearchEventResult,
+  type SearchPersonResult,
+  type SearchQuery,
+  type SearchResults,
+  type SearchTab,
+} from './search.ts'

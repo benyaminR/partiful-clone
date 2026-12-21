@@ -477,3 +477,7 @@ Settings → Opt-Out List: the Hosts the signed-in User opted out of, by display
 
 **Device Settings**:
 The Accessibility (Reduce Motion, Larger Text), Language and App Icon settings, kept on the device only, across app restarts. In v1 they change nothing.
+
+**Search**:
+The global search with All, Events and People tabs. Events lists upcoming Published Public Events matching the text in title, description or location, each with an Interested star; People lists any User matching it by name, Mutuals first, each with Follow. Blocked Users (either way) and Private Events never appear.
+_Avoid_: Find, lookup

@@ -19,6 +19,7 @@ import { sendDuePersonalReminders } from './personal-reminders.ts'
 import { registerPhotoAlbumRoutes } from './photo-album-routes.ts'
 import { registerProfileRoutes } from './profile-routes.ts'
 import { registerRoomRoutes } from './room-routes.ts'
+import { registerSearchRoutes } from './search-routes.ts'
 import { closeRsvpsPastDeadline } from './rsvp-options.ts'
 import { createScheduler } from './scheduler.ts'
 import { readConfig } from './config.ts'
@@ -80,6 +81,7 @@ export function buildApp(
   registerLocationRoutes(app, accessTokenSecret, locationSearch)
   registerNotificationRoutes(app, db, accessTokenSecret)
   registerMutualRoutes(app, db, accessTokenSecret)
+  registerSearchRoutes(app, db, accessTokenSecret)
   registerContactMatchingRoutes(app, db, accessTokenSecret)
   registerInviteRoutes(app, db, accessTokenSecret, clock)
   registerGifRoutes(app, accessTokenSecret, gifSearch)
