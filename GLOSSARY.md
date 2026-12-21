@@ -97,6 +97,10 @@ _Avoid_: Inbox, requests
 Whether an Event is Private (reachable only by link) or Public (discoverable in Explore, Search and Trending).
 _Avoid_: Privacy (unqualified), audience
 
+**Location Suggestion**:
+A match OpenStreetMap (Nominatim) finds for what a Host types as an Event's location: a label and its coordinates. Picking one stores the coordinates with the location; a location typed as free text has none.
+_Avoid_: Geocode result, place, autocomplete result
+
 **Event Link**:
 An Event's custom-scheme deep link, `partiful-clone://e/{id}`. Opening it shows the Event, after sign up or log in if needed; it creates no Guest.
 _Avoid_: Invite link, share link

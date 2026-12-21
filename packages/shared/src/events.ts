@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { coverSchema } from './covers.ts'
+import { locationCoordinatesSchema } from './locations.ts'
 
 /** Where an Event is in its lifecycle. Drafts are visible only to their Host and Cohosts. */
 export const EVENT_STATUSES = ['Draft', 'Published', 'Cancelled'] as const
@@ -83,6 +84,8 @@ export const createEventRequestSchema = z.object({
   endsAt: instantSchema.optional(),
   timezone: timezoneSchema,
   locationText: optionalTextSchema,
+  /** Only when the Host picked a Location Suggestion; a free-text location has none. */
+  locationCoordinates: locationCoordinatesSchema.optional(),
   description: optionalTextSchema,
   titleFont: titleFontSchema.default(DEFAULT_TITLE_FONT),
   theme: themeSchema.default(DEFAULT_THEME),
@@ -90,6 +93,9 @@ export const createEventRequestSchema = z.object({
 }).refine((event) => event.endsAt === undefined || event.endsAt > event.startsAt, {
   error: 'The end must be after the start',
   path: ['endsAt'],
+}).refine((event) => event.locationCoordinates === undefined || event.locationText !== undefined, {
+  error: 'Coordinates need a location',
+  path: ['locationCoordinates'],
 })
 
 export type CreateEventRequest = z.input<typeof createEventRequestSchema>
@@ -122,6 +128,8 @@ export const eventSchema = z.object({
   endsAt: z.iso.datetime().nullable(),
   timezone: z.string(),
   locationText: z.string().nullable(),
+  /** `null` for a free-text location. */
+  locationCoordinates: locationCoordinatesSchema.nullable(),
   description: z.string().nullable(),
   titleFont: titleFontSchema,
   theme: themeSchema,

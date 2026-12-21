@@ -26,6 +26,7 @@ describe('eventPageSchema', () => {
     endsAt: null,
     timezone: 'America/New_York',
     locationText: null,
+    locationCoordinates: null,
     description: null,
     titleFont: 'Classic',
     theme: 'Midnight',

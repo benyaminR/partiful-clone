@@ -2,6 +2,8 @@ import Fastify, { type FastifyInstance } from 'fastify'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import type { HealthResponse } from '@partiful-clone/shared'
 import { registerAuthRoutes } from './auth-routes.ts'
+import { createNominatimLocationSearch, type LocationSearch } from './location-search.ts'
+import { registerLocationRoutes } from './location-routes.ts'
 import { createObjectStorage, type ObjectStorage } from './object-storage.ts'
 import { registerProfileRoutes } from './profile-routes.ts'
 import { readConfig } from './config.ts'
@@ -15,6 +17,7 @@ export interface AppDependencies {
   sql: Sql
   accessTokenSecret?: string
   objectStorage?: ObjectStorage
+  locationSearch?: LocationSearch
 }
 
 /** The Fastify app with every route, built over its dependencies so tests can inject their own. */
@@ -23,6 +26,7 @@ export function buildApp(
     sql,
     accessTokenSecret = readConfig().accessTokenSecret,
     objectStorage = createObjectStorage(readConfig().objectStorage),
+    locationSearch = createNominatimLocationSearch(readConfig().nominatim),
   }: AppDependencies,
   { logger = false } = {},
 ): FastifyInstance {
@@ -41,6 +45,7 @@ export function buildApp(
   registerEventRoutes(app, db, accessTokenSecret, objectStorage)
   registerEventPreviewRoutes(app, db)
   registerProfileRoutes(app, db, accessTokenSecret, objectStorage)
+  registerLocationRoutes(app, accessTokenSecret, locationSearch)
 
   return app
 }

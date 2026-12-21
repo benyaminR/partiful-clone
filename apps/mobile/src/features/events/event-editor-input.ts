@@ -1,4 +1,6 @@
-import { createEventRequestSchema, type CreateEventRequest, type Effect, type Event, type Theme, type TitleFont } from '@partiful-clone/shared'
+import {
+  createEventRequestSchema, type CreateEventRequest, type Effect, type Event, type LocationCoordinates, type LocationSuggestion, type Theme, type TitleFont,
+} from '@partiful-clone/shared'
 import type { InputReading } from '@/features/auth/auth-input'
 import { zonedTimeToUtc } from './zoned-time'
 
@@ -13,6 +15,8 @@ export interface EventEditorInput {
   endTime: string
   timezone: string
   locationText: string
+  /** The coordinates of the Location Suggestion the Host picked; `null` once they type over it, or for free text. */
+  locationCoordinates: LocationCoordinates | null
   description: string
   titleFont: TitleFont
   theme: Theme
@@ -30,6 +34,7 @@ export function readEventEditorInput(input: EventEditorInput): InputReading<Crea
     endsAt: time.request.endsAt ?? undefined,
     timezone: input.timezone,
     locationText: input.locationText,
+    locationCoordinates: input.locationCoordinates ?? undefined,
     description: input.description,
     titleFont: input.titleFont,
     theme: input.theme,
@@ -63,7 +68,7 @@ export function readEventEditorTime(
 
 /** The editor's fields filled with an Event's details, so its Host can edit them. */
 export function toEventEditorInput(
-  event: Pick<Event, 'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'description' | 'titleFont' | 'theme' | 'effect'>,
+  event: Pick<Event, 'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'locationCoordinates' | 'description' | 'titleFont' | 'theme' | 'effect'>,
 ): EventEditorInput {
   const start = toWallClock(event.startsAt, event.timezone)
   const end = event.endsAt === null ? undefined : toWallClock(event.endsAt, event.timezone)
@@ -75,12 +80,21 @@ export function toEventEditorInput(
     endTime: end?.time ?? '',
     timezone: event.timezone,
     locationText: event.locationText ?? '',
+    locationCoordinates: event.locationCoordinates,
     description: event.description ?? '',
     titleFont: event.titleFont,
     theme: event.theme,
     effect: event.effect,
   }
 }
+
+/** The editor's fields with a picked Location Suggestion as the Event's location, coordinates and all. */
+export const pickLocationSuggestion = (input: EventEditorInput, { label, latitude, longitude }: LocationSuggestion): EventEditorInput =>
+  ({ ...input, locationText: label, locationCoordinates: { latitude, longitude } })
+
+/** The editor's fields with the location the Host typed: free text, which has no coordinates. */
+export const typeLocation = (input: EventEditorInput, locationText: string): EventEditorInput =>
+  ({ ...input, locationText, locationCoordinates: null })
 
 /** The `YYYY-MM-DD` date and `HH:MM` time `timezone`'s wall clock shows at the UTC instant `instant`. */
 function toWallClock(instant: string, timezone: string): { date: string, time: string } {

@@ -11,19 +11,22 @@ import { CoverPicker } from '@/features/covers/cover-picker'
 import { API_URL } from '@/features/health/api-url'
 import { EffectOverlay } from './effect-overlay'
 import { createEvent, publishEvent, updateEvent } from './event-api'
-import { readEventEditorInput, readEventEditorTime, toEventEditorInput, type EventEditorInput } from './event-editor-input'
+import {
+  pickLocationSuggestion, readEventEditorInput, readEventEditorTime, toEventEditorInput, typeLocation, type EventEditorInput,
+} from './event-editor-input'
 import { EventHeader } from './event-header'
 import { eventStyles } from './event-styles'
 import { ThemeBackground } from './theme-background'
 import { pickRandomTheme, THEME_LOOKS } from './themes'
 import { titleFontFamily } from './title-fonts'
 import { useEvent } from './use-event'
+import { useLocationSuggestions } from './use-location-suggestions'
 
 /** The device's IANA timezone, the zone a new Event's times are entered and shown in. */
 const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 const blankInput = (): EventEditorInput => ({
-  title: '', startDate: '', startTime: '', endDate: '', endTime: '', timezone: deviceTimezone(), locationText: '', description: '',
+  title: '', startDate: '', startTime: '', endDate: '', endTime: '', timezone: deviceTimezone(), locationText: '', locationCoordinates: null, description: '',
   titleFont: DEFAULT_TITLE_FONT, theme: DEFAULT_THEME, effect: DEFAULT_EFFECT,
 })
 
@@ -139,11 +142,12 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
   const [input, setInput] = useState(initialInput)
   const [message, setMessage] = useState<string>()
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const locationSuggestions = useLocationSuggestions()
 
   const pick = (picked: Partial<Pick<EventEditorInput, 'titleFont' | 'theme' | 'effect'>>) => setInput((current) => ({ ...current, ...picked }))
   const previewTime = readEventEditorTime(input)
 
-  const field = (name: 'title' | 'startDate' | 'startTime' | 'endDate' | 'endTime' | 'locationText' | 'description') => ({
+  const field = (name: 'title' | 'startDate' | 'startTime' | 'endDate' | 'endTime' | 'description') => ({
     value: input[name],
     onChangeText: (text: string) => setInput((current) => ({ ...current, [name]: text })),
   })
@@ -223,7 +227,26 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
       <Text testID="event-timezone" style={eventStyles.hint}>Times are in {input.timezone}</Text>
 
       <Text style={eventStyles.label}>Location</Text>
-      <TextInput testID="event-location" style={eventStyles.input} placeholder="Where is it?" {...field('locationText')} />
+      <TextInput
+        testID="event-location" style={eventStyles.input} placeholder="Where is it?" value={input.locationText}
+        onChangeText={(text) => {
+          setInput((current) => typeLocation(current, text))
+          locationSuggestions.type(text)
+        }}
+      />
+      {locationSuggestions.suggestions.map((suggestion, index) => (
+        <Pressable
+          key={`${suggestion.label}-${index}`} testID={`event-location-suggestion-${index}`} accessibilityRole="button"
+          style={eventStyles.menuRow}
+          onPress={() => {
+            setInput((current) => pickLocationSuggestion(current, suggestion))
+            locationSuggestions.clear()
+          }}
+        >
+          <Text style={eventStyles.menuRowText}>{suggestion.label}</Text>
+        </Pressable>
+      ))}
+      {input.locationCoordinates !== null && <Text testID="event-location-pinned" style={eventStyles.hint}>📍 Pinned on the map</Text>}
 
       <Text style={eventStyles.label}>Description</Text>
       <TextInput

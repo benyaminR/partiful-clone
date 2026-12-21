@@ -8,6 +8,7 @@ const event = {
   endsAt: null,
   timezone: 'America/New_York',
   locationText: 'Ada\'s place, Brooklyn',
+  locationCoordinates: null,
   description: null,
   titleFont: 'Classic',
   theme: 'Midnight',
