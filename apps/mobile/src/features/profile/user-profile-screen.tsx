@@ -74,45 +74,66 @@ export function UserProfileScreen() {
       <Text testID="user-profile-name" style={styles.name}>{name}</Text>
       {profile.birthday !== null && <Text testID="user-profile-birthday" style={styles.detail}>🎂 {formatBirthday(profile.birthday)}</Text>}
       <Text testID="user-profile-joined" style={styles.detail}>{formatJoinDate(profile.joinedAt)}</Text>
-      <View style={styles.counts}>
-        <Text testID="user-profile-follower-count" style={styles.detail}>
-          <Text style={styles.count}>{profile.followerCount}</Text> {profile.followerCount === 1 ? 'Follower' : 'Followers'}
-        </Text>
-        <Text testID="user-profile-following-count" style={styles.detail}>
-          <Text style={styles.count}>{profile.followingCount}</Text> Following
-        </Text>
-      </View>
+      <FollowCounts profile={profile} />
       <View style={eventStyles.row}>
-        <Pressable
-          testID="user-profile-follow" accessibilityRole="button" accessibilityState={{ selected: profile.viewerFollows, busy: isUpdatingFollow }}
-          disabled={isUpdatingFollow} style={[profile.viewerFollows ? eventStyles.secondaryButton : eventStyles.primaryButton, eventStyles.shareButton]}
-          onPress={toggleFollow}
-        >
-          <Text style={profile.viewerFollows ? eventStyles.secondaryButtonText : eventStyles.primaryButtonText}>
-            {profile.viewerFollows ? 'Following' : 'Follow'}
-          </Text>
-        </Pressable>
+        <FollowButton viewerFollows={profile.viewerFollows} isUpdating={isUpdatingFollow} onPress={toggleFollow} />
         <Pressable testID="user-profile-share" accessibilityRole="button" style={[eventStyles.secondaryButton, eventStyles.shareButton]} onPress={share}>
           <Text style={eventStyles.secondaryButtonText}>Share profile</Text>
         </Pressable>
       </View>
-      <View testID="user-profile-events" style={[eventStyles.card, styles.section]}>
-        <Text style={eventStyles.cardTitle}>Upcoming Public Events</Text>
-        {events?.length === 0 && <Text style={eventStyles.hint}>{name === '' ? 'This User' : name} has no upcoming Public Events.</Text>}
-        {events?.map((event) => (
-          <Pressable
-            key={event.id} testID={`user-profile-event-${event.id}`} accessibilityRole="button" style={eventStyles.cardRow}
-            onPress={() => router.push(`/e/${event.id}`)}
-          >
-            <CoverImage cover={event.cover} style={eventStyles.cardCover} />
-            <View style={eventStyles.cardDetails}>
-              <Text style={eventStyles.detail} numberOfLines={1}>{event.title}</Text>
-              <Text style={eventStyles.hint}>{eventTimeLabel(event)}</Text>
-            </View>
-          </Pressable>
-        ))}
-      </View>
+      <UpcomingPublicEventList events={events} name={name} />
     </ScrollView>
+  )
+}
+
+/** A User's Follower and Following counts. */
+function FollowCounts({ profile }: { profile: UserProfile }) {
+  return (
+    <View style={styles.counts}>
+      <Text testID="user-profile-follower-count" style={styles.detail}>
+        <Text style={styles.count}>{profile.followerCount}</Text> {profile.followerCount === 1 ? 'Follower' : 'Followers'}
+      </Text>
+      <Text testID="user-profile-following-count" style={styles.detail}>
+        <Text style={styles.count}>{profile.followingCount}</Text> Following
+      </Text>
+    </View>
+  )
+}
+
+/** Follow, or Following once the viewer follows the User. */
+function FollowButton({ viewerFollows, isUpdating, onPress }: { viewerFollows: boolean, isUpdating: boolean, onPress: () => void }) {
+  return (
+    <Pressable
+      testID="user-profile-follow" accessibilityRole="button" accessibilityState={{ selected: viewerFollows, busy: isUpdating }}
+      disabled={isUpdating} style={[viewerFollows ? eventStyles.secondaryButton : eventStyles.primaryButton, eventStyles.shareButton]}
+      onPress={onPress}
+    >
+      <Text style={viewerFollows ? eventStyles.secondaryButtonText : eventStyles.primaryButtonText}>
+        {viewerFollows ? 'Following' : 'Follow'}
+      </Text>
+    </Pressable>
+  )
+}
+
+/** The upcoming Public Events the User hosts, each opening its Event page. */
+function UpcomingPublicEventList({ events, name }: { events: Event[] | undefined, name: string }) {
+  return (
+    <View testID="user-profile-events" style={[eventStyles.card, styles.section]}>
+      <Text style={eventStyles.cardTitle}>Upcoming Public Events</Text>
+      {events?.length === 0 && <Text style={eventStyles.hint}>{name === '' ? 'This User' : name} has no upcoming Public Events.</Text>}
+      {events?.map((event) => (
+        <Pressable
+          key={event.id} testID={`user-profile-event-${event.id}`} accessibilityRole="button" style={eventStyles.cardRow}
+          onPress={() => router.push(`/e/${event.id}`)}
+        >
+          <CoverImage cover={event.cover} style={eventStyles.cardCover} />
+          <View style={eventStyles.cardDetails}>
+            <Text style={eventStyles.detail} numberOfLines={1}>{event.title}</Text>
+            <Text style={eventStyles.hint}>{eventTimeLabel(event)}</Text>
+          </View>
+        </Pressable>
+      ))}
+    </View>
   )
 }
 
