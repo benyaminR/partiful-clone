@@ -1,6 +1,6 @@
 // The database schema (Drizzle). Tables are added by the tickets that need them;
 // run `pnpm db:generate` after a change to write the migration into ./drizzle.
-import { DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, type Effect, type Theme, type TitleFont } from '@partiful-clone/shared'
+import { DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, NOTIFICATION_KINDS, type Effect, type Theme, type TitleFont } from '@partiful-clone/shared'
 import { date, doublePrecision, index, pgEnum, pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users', {
@@ -67,3 +67,19 @@ export const guests = pgTable('guests', {
   unique('guests_event_id_user_id_unique').on(table.eventId, table.userId),
   index('guests_user_id_idx').on(table.userId),
 ])
+
+export const notificationKind = pgEnum('notification_kind', NOTIFICATION_KINDS)
+
+/**
+ * An entry in a User's in-app inbox (ADR-0003). `event_id` has no foreign key: a Notification about
+ * an Event outlives the Event, so a Guest keeps the cancellation after the Host deletes it.
+ */
+export const notifications = pgTable('notifications', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  kind: notificationKind('kind').notNull(),
+  eventId: uuid('event_id'),
+  text: text('text').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  readAt: timestamp('read_at', { withTimezone: true }),
+}, (table) => [index('notifications_user_id_created_at_idx').on(table.userId, table.createdAt)])

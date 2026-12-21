@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { FastifyInstance, FastifyReply } from 'fastify'
-import { and, asc, eq, exists, gt, inArray, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, desc, eq, exists, gt, inArray, ne, not, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import {
   createEventRequestSchema,
@@ -19,13 +19,14 @@ import {
 import type { Database } from './database.ts'
 import { displayNameOf, readGuestListPreview, readGuestStatus, rsvp } from './guests.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
+import { notify } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
 import { events, guests, users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** Create, edit, publish, view and RSVP to Events, set their Covers, and show the Events of each Home tab. */
+/** Create, edit, publish, cancel, delete, view and RSVP to Events, set their Covers, and show the Events of each Home tab. */
 export function registerEventRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string, objectStorage: ObjectStorage): void {
   /** The signed-in User, or `undefined` after answering 401. */
   async function requireSignedInUser(authorization: string | undefined, reply: FastifyReply): Promise<SessionUser | undefined> {
@@ -97,8 +98,6 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     return findEvent(db, event.id, user)
   })
 
-  registerCoverRoutes(app, db, objectStorage, requireSignedInUser)
-
   app.get<{ Params: { id: string } }>('/events/:id', async (request, reply) => {
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
@@ -125,41 +124,61 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     return toEventPage(db, event, user)
   })
 
-  app.get('/home/hosting', async (request, reply) => {
+  registerCancelAndDeleteRoutes(app, db, objectStorage, requireSignedInUser)
+  registerCoverRoutes(app, db, objectStorage, requireSignedInUser)
+  registerHomeRoutes(app, db, requireSignedInUser)
+}
+
+/** Answers 401 and gives `undefined` unless the request is from a signed-in User. */
+type RequireSignedInUser = (authorization: string | undefined, reply: FastifyReply) => Promise<SessionUser | undefined>
+
+/** Cancel an Event, notifying its Guests, or delete it. */
+function registerCancelAndDeleteRoutes(app: FastifyInstance, db: Database, objectStorage: ObjectStorage, requireSignedInUser: RequireSignedInUser): void {
+  app.post<{ Params: { id: string } }>('/events/:id/cancel', async (request, reply) => {
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
 
-    return { events: await selectHomeEvents(db, user, eq(events.hostId, user.id)) }
-  })
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
 
-  app.get('/home/next-up', async (request, reply) => {
-    const user = await requireSignedInUser(request.headers.authorization, reply)
-    if (user === undefined) return reply
-
-    return {
-      events: await selectHomeEvents(db, user, and(
-        eq(events.status, 'Published'),
-        isNotPast,
-        or(eq(events.hostId, user.id), isGuestOf(db, user, ['Going', 'Maybe'])),
-      )),
+    // One transaction, so a Cancelled Event always comes with every Guest's Notification.
+    const wasCancelled = await db.transaction(async (tx) => {
+      const cancelled = await tx.update(events).set({ status: 'Cancelled' })
+        .where(and(eq(events.id, event.id), eq(events.status, 'Published')))
+        .returning({ id: events.id })
+      if (cancelled.length === 0) return false
+      const notified = await tx.select({ userId: guests.userId }).from(guests)
+        .where(and(eq(guests.eventId, event.id), ne(guests.userId, user.id)))
+      await notify(tx, notified.map(({ userId }) => userId), { kind: 'Event cancellation', eventId: event.id, text: `${event.title} was cancelled` })
+      return true
+    })
+    if (!wasCancelled) {
+      return reply.code(409).send({ error: 'not_published', message: 'Only a Published Event can be cancelled' } satisfies ApiError)
     }
+    return findEvent(db, event.id, user)
   })
 
-  app.get('/home/invites', async (request, reply) => {
+  app.delete<{ Params: { id: string } }>('/events/:id', async (request, reply) => {
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
 
-    return { events: await selectHomeEvents(db, user, and(eq(events.status, 'Published'), isNotPast, isGuestOf(db, user, ['Invited']))) }
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    // Deleting is the one host power Cohosts lack (SPEC 2.3).
+    if (event.viewerRole !== 'Host') {
+      return reply.code(403).send({ error: 'not_the_host', message: 'Only the Event\'s Host can delete it' } satisfies ApiError)
+    }
+
+    // Guests and every other row that references the Event go with it (`on delete cascade`).
+    const [deleted] = await db.delete(events).where(eq(events.id, event.id)).returning({ coverUploadKey: events.coverUploadKey })
+    if (deleted?.coverUploadKey) await objectStorage.deleteObject(coverStorageKey(deleted.coverUploadKey))
+    return reply.code(204).send()
   })
 }
 
-/** Set an Event's Cover, from the library or an upload, and serve uploaded Covers. */
-function registerCoverRoutes(
-  app: FastifyInstance,
-  db: Database,
-  objectStorage: ObjectStorage,
-  requireSignedInUser: (authorization: string | undefined, reply: FastifyReply) => Promise<SessionUser | undefined>,
-): void {
+/** Set an Event's Cover to a Poster or an uploaded image, and serve uploaded Covers. */
+function registerCoverRoutes(app: FastifyInstance, db: Database, objectStorage: ObjectStorage, requireSignedInUser: RequireSignedInUser): void {
   /** The Event `id` if `user` hosts it, or `undefined` after answering 404. */
   async function requireHostedEvent(id: string, user: SessionUser, reply: FastifyReply): Promise<Event | undefined> {
     const event = await findVisibleEvent(db, id, user)
@@ -212,6 +231,46 @@ function registerCoverRoutes(
     const image = key.success ? await objectStorage.readObject(coverStorageKey(key.data)) : undefined
     if (image === undefined) return reply.code(404).send({ error: 'cover_not_found', message: 'This Cover does not exist' } satisfies ApiError)
     return reply.type(image.contentType).header('cache-control', 'public, max-age=31536000, immutable').send(Buffer.from(image.body))
+  })
+}
+
+/** The Events of each Home tab. */
+function registerHomeRoutes(app: FastifyInstance, db: Database, requireSignedInUser: RequireSignedInUser): void {
+  app.get('/home/hosting', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    return { events: await selectHomeEvents(db, user, eq(events.hostId, user.id)) }
+  })
+
+  app.get('/home/next-up', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    return {
+      events: await selectHomeEvents(db, user, and(
+        eq(events.status, 'Published'),
+        isNotPast,
+        or(eq(events.hostId, user.id), isGuestOf(db, user, ['Going', 'Maybe'])),
+      )),
+    }
+  })
+
+  app.get('/home/invites', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    return { events: await selectHomeEvents(db, user, and(eq(events.status, 'Published'), isNotPast, isGuestOf(db, user, ['Invited']))) }
+  })
+
+  app.get('/home/past', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const past = await selectEvents(db)
+      .where(and(eq(events.status, 'Published'), not(isNotPast), or(eq(events.hostId, user.id), isGuestOf(db, user, ['Going']))))
+      .orderBy(desc(events.startsAt), desc(events.createdAt))
+    return { events: past.map((row) => toEvent(row, user)) }
   })
 }
 

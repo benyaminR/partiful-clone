@@ -6,6 +6,8 @@ import { useSession } from '@/features/auth/session-provider'
 import { CoverImage } from '@/features/covers/cover-image'
 import { ApiHealthBadge } from '@/features/health/api-health-badge'
 import { API_URL } from '@/features/health/api-url'
+import { formatUnreadBadge } from '@/features/notifications/unread-badge'
+import { useNotificationInbox } from '@/features/notifications/use-notification-inbox'
 import { fetchHomeEvents, type HomeTab } from './event-api'
 import { eventStyles } from './event-styles'
 
@@ -13,18 +15,21 @@ const HOME_TABS: { tab: HomeTab, title: string, empty: string }[] = [
   { tab: 'next-up', title: 'Next Up', empty: 'Nothing coming up. RSVP Going or Maybe to an Event and it shows here.' },
   { tab: 'invites', title: 'Invites', empty: 'No Events you\'re Invited to right now.' },
   { tab: 'hosting', title: 'Hosting', empty: 'You aren\'t hosting any Events yet. Create one from the Create tab.' },
+  { tab: 'past', title: 'Past', empty: 'No Past Events yet. Events you were Going to or hosted show here once they end.' },
 ]
 
 /**
- * Home with its Next Up, Invites and Hosting tabs. Next Up: upcoming Events the User is Going or
- * Maybe to or hosts; Invites: upcoming Events they are Invited to; Hosting: Events they host, Drafts
- * included. Refetched on focus and on switching tabs.
+ * Home with its Next Up, Invites, Hosting and Past tabs. Next Up: upcoming Events the User is Going
+ * or Maybe to or hosts; Invites: upcoming Events they are Invited to; Hosting: Events they host,
+ * Drafts included; Past: Events they were Going to or hosted that have ended, most recent first.
+ * Refetched on focus and on switching tabs. The Notifications button carries the unread badge.
  */
 export function HomeScreen() {
   const { authorizedFetch } = useSession()
   const [selectedTab, setSelectedTab] = useState<HomeTab>('next-up')
   const [listed, setListed] = useState<{ tab: HomeTab, events: Event[] }>()
   const [message, setMessage] = useState<string>()
+  const { inbox } = useNotificationInbox()
 
   useFocusEffect(useCallback(() => {
     let isFocused = true
@@ -48,20 +53,25 @@ export function HomeScreen() {
       data={events ?? []}
       keyExtractor={(event) => event.id}
       ListHeaderComponent={
-        <View style={eventStyles.tabs}>
-          {HOME_TABS.map(({ tab, title }) => {
-            const isSelected = tab === selectedTab
-            return (
-              <Pressable
-                key={tab} testID={`home-tab-${tab}`} accessibilityRole="tab" accessibilityState={{ selected: isSelected }}
-                style={[eventStyles.tab, isSelected && eventStyles.tabSelected]} onPress={() => setSelectedTab(tab)}
-              >
-                <Text style={[eventStyles.tabText, isSelected && eventStyles.tabTextSelected]}>{title}</Text>
-              </Pressable>
-            )
-          })}
-          <ApiHealthBadge />
-        </View>
+        <>
+          <View style={eventStyles.headerRow}>
+            <ApiHealthBadge />
+            <NotificationsButton unreadCount={inbox?.unreadCount ?? 0} />
+          </View>
+          <View style={eventStyles.tabs}>
+            {HOME_TABS.map(({ tab, title }) => {
+              const isSelected = tab === selectedTab
+              return (
+                <Pressable
+                  key={tab} testID={`home-tab-${tab}`} accessibilityRole="tab" accessibilityState={{ selected: isSelected }}
+                  style={[eventStyles.tab, isSelected && eventStyles.tabSelected]} onPress={() => setSelectedTab(tab)}
+                >
+                  <Text style={[eventStyles.tabText, isSelected && eventStyles.tabTextSelected]}>{title}</Text>
+                </Pressable>
+              )
+            })}
+          </View>
+        </>
       }
       ListEmptyComponent={
         message !== undefined
@@ -84,5 +94,22 @@ export function HomeScreen() {
         </Pressable>
       )}
     />
+  )
+}
+
+/** Opens the Notification inbox; its badge counts the unread Notifications. */
+function NotificationsButton({ unreadCount }: { unreadCount: number }) {
+  const badge = formatUnreadBadge(unreadCount)
+  return (
+    <Pressable
+      testID="home-notifications" accessibilityRole="button"
+      accessibilityLabel={badge === undefined ? 'Notifications' : `Notifications, ${unreadCount} unread`}
+      style={eventStyles.notificationsButton} onPress={() => router.push('/notifications')}
+    >
+      <Text style={eventStyles.tabText}>Notifications</Text>
+      {badge !== undefined && (
+        <View testID="home-unread-badge" style={eventStyles.unreadBadge}><Text style={eventStyles.unreadBadgeText}>{badge}</Text></View>
+      )}
+    </Pressable>
   )
 }

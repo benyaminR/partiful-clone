@@ -30,6 +30,16 @@ export const publishEvent = (apiUrl: string, eventId: string, fetcher: typeof fe
 export const updateEvent = (apiUrl: string, eventId: string, request: UpdateEventRequest, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
   requestEvent(fetcher, `${apiUrl}/events/${eventId}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request) })
 
+/** Cancels a Published Event: it stays viewable as Cancelled and every Guest gets a Notification. */
+export const cancelEvent = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
+  requestEvent(fetcher, `${apiUrl}/events/${eventId}/cancel`, { method: 'POST' })
+
+/** Deletes the Event and everything on it. Only its Host may. */
+export async function deleteEvent(apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<object>> {
+  const result = await requestJson(fetcher, `${apiUrl}/events/${eventId}`, { method: 'DELETE' })
+  return result.isOk ? { isOk: true } : result
+}
+
 /** Makes a Poster from the bundled library the Event's Cover. */
 export const pickPoster = (apiUrl: string, eventId: string, posterId: PosterId, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
   requestEvent(fetcher, `${apiUrl}/events/${eventId}/cover`, {
@@ -63,10 +73,10 @@ export const rsvp = (apiUrl: string, eventId: string, guestStatus: RsvpRequest['
     body: JSON.stringify({ guestStatus } satisfies RsvpRequest),
   })
 
-/** A Home tab the API lists: Next Up, Invites or Hosting. */
-export type HomeTab = 'next-up' | 'invites' | 'hosting'
+/** A Home tab the API lists: Next Up, Invites, Hosting or Past. */
+export type HomeTab = 'next-up' | 'invites' | 'hosting' | 'past'
 
-/** The Events of a Home tab, soonest first. */
+/** The Events of a Home tab: soonest first, or most recent first for Past. */
 export async function fetchHomeEvents(apiUrl: string, tab: HomeTab, fetcher: typeof fetch): Promise<EventApiResult<{ events: Event[] }>> {
   const result = await requestJson(fetcher, `${apiUrl}/home/${tab}`, { method: 'GET' })
   if (!result.isOk) return result

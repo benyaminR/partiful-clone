@@ -1,0 +1,19 @@
+import { moreMenuEntries } from './more-menu-entries'
+
+describe('moreMenuEntries', () => {
+  it('gives the Host of a Published Event Event Settings, Cancel Event and Delete Event', () => {
+    expect(moreMenuEntries({ viewerRole: 'Host', status: 'Published' })).toEqual(['Event Settings', 'Cancel Event', 'Delete Event'])
+  })
+
+  it.each(['Draft', 'Cancelled'] as const)('offers no Cancel Event on a %s Event', (status) => {
+    expect(moreMenuEntries({ viewerRole: 'Host', status })).toEqual(['Event Settings', 'Delete Event'])
+  })
+
+  it('never offers a Cohost Delete Event', () => {
+    expect(moreMenuEntries({ viewerRole: 'Cohost', status: 'Published' })).toEqual(['Event Settings', 'Cancel Event'])
+  })
+
+  it('gives a viewer with no host role nothing', () => {
+    expect(moreMenuEntries({ viewerRole: null, status: 'Published' })).toEqual([])
+  })
+})

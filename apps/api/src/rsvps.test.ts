@@ -330,3 +330,59 @@ describe('GET /home/invites', () => {
     expect((await app.inject({ method: 'GET', url: '/home/invites' })).statusCode).toBe(401)
   })
 })
+
+describe('GET /home/past', () => {
+  it('shows Past Events the viewer was Going to or hosted, most recent first', async () => {
+    const viewer = await signUpUser()
+    const other = await signUpUser()
+    const going = await createPublishedEvent(other.headers, { ...rooftop, title: 'Going', startsAt: hoursFromNow(1) })
+    await createPublishedEvent(viewer.headers, { ...rooftop, title: 'Hosted', startsAt: hoursFromNow(-30), endsAt: hoursFromNow(-28) })
+    const noEnd = await createPublishedEvent(other.headers, { ...rooftop, title: 'No end', startsAt: hoursFromNow(1) })
+    await rsvp(viewer.headers, going.id, 'Going')
+    await rsvp(viewer.headers, noEnd.id, 'Going')
+    // RSVPs close once an Event is Past, so the Guests RSVP first and the Events then move into the past.
+    await sql`update events set starts_at = ${hoursFromNow(-50)}, ends_at = ${hoursFromNow(-48)} where id = ${going.id}`
+    await sql`update events set starts_at = ${hoursFromNow(-7)} where id = ${noEnd.id}`
+
+    expect(await homeTab(viewer.headers, 'past')).toEqual(['No end', 'Hosted', 'Going'])
+  })
+
+  it('leaves out upcoming and ongoing Events, Maybe, Can\'t Go and Invited Events, Drafts and Cancelled Events', async () => {
+    const viewer = await signUpUser()
+    const other = await signUpUser()
+    const ended = { ...rooftop, startsAt: hoursFromNow(-30), endsAt: hoursFromNow(-28) }
+    await createPublishedEvent(viewer.headers, { ...rooftop, title: 'Upcoming', startsAt: hoursFromNow(24) })
+    await createPublishedEvent(viewer.headers, { ...rooftop, title: 'Ongoing', startsAt: hoursFromNow(-5) })
+    await createEvent(viewer.headers, { ...ended, title: 'Draft' })
+    const cancelled = await createPublishedEvent(viewer.headers, { ...ended, title: 'Cancelled' })
+    await sql`update events set status = 'Cancelled' where id = ${cancelled.id}`
+    const maybe = await createPublishedEvent(other.headers, { ...rooftop, title: 'Maybe', startsAt: hoursFromNow(1) })
+    const cantGo = await createPublishedEvent(other.headers, { ...rooftop, title: 'Can\'t Go', startsAt: hoursFromNow(1) })
+    const invited = await createPublishedEvent(other.headers, { ...ended, title: 'Invited' })
+    await createPublishedEvent(other.headers, { ...ended, title: 'Not mine' })
+    await rsvp(viewer.headers, maybe.id, 'Maybe')
+    await rsvp(viewer.headers, cantGo.id, 'Can\'t Go')
+    await addInvitedGuest(invited.id, viewer.user.id)
+    for (const { id } of [maybe, cantGo]) await sql`update events set starts_at = ${hoursFromNow(-10)} where id = ${id}`
+
+    expect(await homeTab(viewer.headers, 'past')).toEqual([])
+  })
+
+  it('derives Past from the time, so an Event moves from Next Up to Past once it ends with no change stored', async () => {
+    const viewer = await signUpUser()
+    const event = await createPublishedEvent(viewer.headers, { ...rooftop, title: 'Rooftop drinks', startsAt: hoursFromNow(-5) })
+    expect(await homeTab(viewer.headers, 'next-up')).toEqual(['Rooftop drinks'])
+    expect(await homeTab(viewer.headers, 'past')).toEqual([])
+
+    // An hour and a bit later, the 6 hours an Event with no end is taken to last have passed.
+    await sql`update events set starts_at = starts_at - interval '61 minutes' where id = ${event.id}`
+
+    expect(await homeTab(viewer.headers, 'next-up')).toEqual([])
+    expect(await homeTab(viewer.headers, 'past')).toEqual(['Rooftop drinks'])
+    expect((await viewEventPage(viewer.headers, event.id)).status).toBe('Published')
+  })
+
+  it('rejects a signed-out request', async () => {
+    expect((await app.inject({ method: 'GET', url: '/home/past' })).statusCode).toBe(401)
+  })
+})
