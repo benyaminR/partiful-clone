@@ -1,9 +1,10 @@
-import { and, asc, eq } from 'drizzle-orm'
-import type { ActivityFeed, Comment, Event, GuestStatus, PhotoPost } from '@partiful-clone/shared'
+import { and, asc, eq, ne } from 'drizzle-orm'
+import { describeEventChanges, type ActivityFeed, type Comment, type Event, type EventChange, type EventChangePost, type GuestStatus, type PhotoPost } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
 import { displayNameOf, readGuest } from './guests.ts'
+import { notify, type Transaction } from './notifications.ts'
 import { photoUrl } from './photo-album.ts'
-import { feedPosts, photos, users } from './schema.ts'
+import { events, feedPosts, guests, photos, users } from './schema.ts'
 
 /** The Guest Statuses whose Guests may comment; every other Guest and viewer reads only (SPEC 2.3). */
 const COMMENTING_GUEST_STATUSES: readonly GuestStatus[] = ['Going', 'Maybe']
@@ -68,4 +69,54 @@ export async function findComment(db: Database, eventId: string, id: string): Pr
   const [comment] = await db.select({ authorId: feedPosts.authorId, parentId: feedPosts.parentId }).from(feedPosts)
     .where(and(eq(feedPosts.eventId, eventId), eq(feedPosts.id, id), eq(feedPosts.kind, 'Comment')))
   return comment
+}
+
+/** An Event's details an Event Change Post compares before and after an edit. */
+type EventDetails = Pick<typeof events.$inferSelect, 'status' | 'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'locationLatitude' | 'locationLongitude'>
+
+/**
+ * Posts an Event Change Post by `authorId` when their edit changed a Published Event's date, time or location, and
+ * notifies every other Guest once. Any other edit, and any edit of a Draft or Cancelled Event, posts nothing.
+ */
+export async function postEventChange(tx: Transaction, { eventId, authorId, before, after }: { eventId: string, authorId: string, before: EventDetails, after: EventDetails }): Promise<void> {
+  if (after.status !== 'Published') return
+  const changes = eventChangesBetween(before, after)
+  if (changes.length === 0) return
+  await tx.insert(feedPosts).values({ eventId, authorId, kind: 'Event change', eventChanges: changes })
+  const notified = await tx.select({ userId: guests.userId }).from(guests).where(and(eq(guests.eventId, eventId), ne(guests.userId, authorId)))
+  await notify(tx, notified.map(({ userId }) => userId), { kind: 'Event change', eventId, text: `${after.title}: ${describeEventChanges(changes)} changed` })
+}
+
+/** What changed from `before` to `after`, in the order date, time, location; dates and times as the Event shows them, in its timezone. */
+function eventChangesBetween(before: EventDetails, after: EventDetails): EventChange[] {
+  const changes: EventChange[] = []
+  if (localParts(before, 'date') !== localParts(after, 'date')) changes.push('Date')
+  if (localParts(before, 'time') !== localParts(after, 'time')) changes.push('Time')
+  if (before.locationText !== after.locationText || before.locationLatitude !== after.locationLatitude || before.locationLongitude !== after.locationLongitude) {
+    changes.push('Location')
+  }
+  return changes
+}
+
+/** The Event's start and end dates, or times, as its page shows them in its timezone. */
+function localParts({ startsAt, endsAt, timezone }: EventDetails, part: 'date' | 'time'): string {
+  const format = new Intl.DateTimeFormat('en-US', part === 'date'
+    ? { timeZone: timezone, year: 'numeric', month: 'numeric', day: 'numeric' }
+    : { timeZone: timezone, hour: 'numeric', minute: '2-digit', timeZoneName: 'short' })
+  return [startsAt, endsAt].map((instant) => instant === null ? '' : format.format(instant)).join(' – ')
+}
+
+/** The Event's Event Change Posts, oldest first. */
+export async function readEventChangePosts(db: Database, eventId: string): Promise<EventChangePost[]> {
+  const rows = await db.select({ post: feedPosts, authorEmail: users.email }).from(feedPosts)
+    .innerJoin(users, eq(users.id, feedPosts.authorId))
+    .where(and(eq(feedPosts.eventId, eventId), eq(feedPosts.kind, 'Event change')))
+    .orderBy(asc(feedPosts.createdAt), asc(feedPosts.id))
+  return rows.map(({ post, authorEmail }) => ({
+    id: post.id,
+    kind: 'Event change',
+    author: { id: post.authorId, displayName: displayNameOf(authorEmail) },
+    postedAt: post.createdAt.toISOString(),
+    changes: post.eventChanges!,
+  }))
 }

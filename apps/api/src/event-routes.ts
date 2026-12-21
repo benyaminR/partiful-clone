@@ -28,6 +28,7 @@ import {
   type LocationCoordinates,
   type SessionUser,
 } from '@partiful-clone/shared'
+import { postEventChange } from './activity-feed.ts'
 import { readAutoReminders, saveAutoReminders } from './auto-reminders.ts'
 import { readChipIn, readPaidGuests, saveChipIn, setPaidFlag } from './chip-in.ts'
 import { cloneEvent } from './clone.ts'
@@ -99,7 +100,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
       return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
     }
 
-    const spotsTaken = await updateEvent(db, event.id, parsed.data)
+    const spotsTaken = await updateEvent(db, event.id, user.id, parsed.data)
     if (spotsTaken !== null) {
       return reply.code(409).send({
         error: 'capacity_below_going',
@@ -740,16 +741,18 @@ async function insertEvent(db: Database, hostId: string, { startsAt, endsAt, loc
 }
 
 /**
- * Replaces the Event's details, custom fields and sections with `request`'s. Returns `null`, or, without saving, the
- * spots Going Guests and their Plus Ones take when the new Capacity is below them.
+ * Replaces the Event's details, custom fields and sections with `request`'s, posting an Event Change Post by `editorId`
+ * if that changes a Published Event's date, time or location. Returns `null`, or, without saving, the spots Going Guests
+ * and their Plus Ones take when the new Capacity is below them.
  */
-async function updateEvent(db: Database, eventId: string, request: EventRequest): Promise<number | null> {
+async function updateEvent(db: Database, eventId: string, editorId: string, request: EventRequest): Promise<number | null> {
   const { title, startsAt, endsAt, timezone, locationText, locationCoordinates, locationCity, description, titleFont, theme, effect, capacity, waitlistEnabled, plusOneLimit, customFields, sections, requiresGuestApproval } = request
   return db.transaction(async (tx) => {
     await lockEvent(tx, eventId)
     // Going Guests are never moved to the Waitlist, so Capacity can't drop below the spots they already take.
     const spotsTaken = await countSpotsTaken(tx, eventId)
     if (capacity !== null && capacity < spotsTaken) return spotsTaken
+    const [before] = await tx.select().from(events).where(eq(events.id, eventId))
     const [edited] = await tx.update(events).set({
       title,
       startsAt: new Date(startsAt),
@@ -768,6 +771,7 @@ async function updateEvent(db: Database, eventId: string, request: EventRequest)
       requiresGuestApproval,
     }).where(eq(events.id, eventId)).returning()
     await replaceCustomFieldsAndSections(tx, eventId, { customFields, sections })
+    await postEventChange(tx, { eventId, authorId: editorId, before: before!, after: edited! })
     // A raised (or Unlimited) Capacity frees spots for the Waitlist.
     await promoteWaitlist(tx, edited!)
     return null
