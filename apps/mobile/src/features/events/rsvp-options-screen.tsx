@@ -10,7 +10,7 @@ import { rsvpButtonLook } from './rsvp-bar'
 import { readRsvpOptionsInput, toRsvpOptionsInput, type RsvpOptionsInput } from './rsvp-options-input'
 import { useEvent } from './use-event'
 
-/** RSVP Options in the Event Settings menu: offer Maybe or not, pick the RSVP Button Style and set the RSVP deadline. */
+/** RSVP Options in the Event Settings menu: offer Maybe or not, pick the RSVP Button Style and set the RSVP Deadline. */
 export function RsvpOptionsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { event, message } = useEvent(id)
@@ -52,7 +52,7 @@ function RsvpOptionsForm({ event }: { event: EventPage }) {
       </View>
       {input.hasRsvpDeadline && (
         <>
-          <Text style={eventStyles.hint}>RSVP deadline, in {event.timezone}</Text>
+          <Text style={eventStyles.hint}>RSVP Deadline, in {event.timezone}</Text>
           <View style={eventStyles.row}>
             <TextInput
               testID="rsvp-options-deadline-date" style={[eventStyles.input, eventStyles.rowItem]} placeholder="YYYY-MM-DD"

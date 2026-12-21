@@ -28,7 +28,7 @@ export type RsvpButtonStyle = z.infer<typeof rsvpButtonStyleSchema>
 /** A new Event's RSVP Button Style. */
 export const DEFAULT_RSVP_BUTTON_STYLE: RsvpButtonStyle = 'Classic'
 
-/** An Event's RSVP Options: whether Guests are offered Maybe, the RSVP Button Style and the RSVP deadline, if any. */
+/** An Event's RSVP Options: whether Guests are offered Maybe, the RSVP Button Style and the RSVP Deadline, if any. */
 export const rsvpOptionsSchema = z.object({
   isMaybeEnabled: z.boolean(),
   rsvpButtonStyle: rsvpButtonStyleSchema,
@@ -66,7 +66,7 @@ export type GuestListPreview = z.infer<typeof guestListPreviewSchema>
 /** An Event as its Event page shows it to the signed-in User. */
 export const eventPageSchema = eventSchema.extend({
   link: z.string(),
-  /** Only Published, non-Past Events whose RSVP deadline has not passed accept RSVPs. */
+  /** Only Published, non-Past Events whose RSVP Deadline has not passed accept RSVPs. */
   acceptsRsvps: z.boolean(),
   rsvpOptions: rsvpOptionsSchema,
   viewerGuestStatus: guestStatusSchema.nullable(),

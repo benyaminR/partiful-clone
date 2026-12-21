@@ -24,8 +24,19 @@ async function signUpUser() {
   return { user: session.user, headers: { authorization: `Bearer ${session.accessToken}` } }
 }
 
-const HOUR = 60 * 60 * 1000
+const MINUTE = 60 * 1000
+const HOUR = 60 * MINUTE
 const hoursFromNow = (hours: number) => new Date(Date.now() + hours * HOUR).toISOString()
+const minutesFromNow = (minutes: number) => new Date(Date.now() + minutes * MINUTE).toISOString()
+
+/**
+ * A second API over this run's database whose clock is two minutes ahead. Its scheduler closes the RSVPs of every Event
+ * in the database whose RSVP Deadline falls within those two minutes, so its tests keep their RSVP Deadlines that close.
+ */
+const buildAppTwoMinutesLater = (options: { schedulerIntervalMs?: number } = {}) => {
+  const twoMinutesLater = new Date(Date.now() + 2 * MINUTE)
+  return buildApp({ sql, clock: () => twoMinutesLater }, options)
+}
 
 const rooftop = { title: 'Rooftop drinks', startsAt: hoursFromNow(24 * 30), timezone: 'America/New_York' }
 
@@ -49,7 +60,7 @@ const defaultRsvpOptions = { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', r
 const RSVPS_CLOSED = { error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' }
 
 describe('PUT /events/:id/rsvp-options', () => {
-  it('starts an Event with Maybe offered, the Classic RSVP Button Style and no RSVP deadline', async () => {
+  it('starts an Event with Maybe offered, the Classic RSVP Button Style and no RSVP Deadline', async () => {
     const host = await signUpUser()
     const event = await createPublishedEvent(host.headers)
 
@@ -125,8 +136,8 @@ describe('POST /events/:id/rsvp with Maybe disabled', () => {
   })
 })
 
-describe('RSVP deadline', () => {
-  it('accepts RSVPs until the RSVP deadline', async () => {
+describe('RSVP Deadline', () => {
+  it('accepts RSVPs until the RSVP Deadline', async () => {
     const host = await signUpUser()
     const guest = await signUpUser()
     const event = await createPublishedEvent(host.headers)
@@ -136,7 +147,7 @@ describe('RSVP deadline', () => {
     expect((await rsvp(guest.headers, event.id, 'Going')).statusCode).toBe(200)
   })
 
-  it('closes RSVPs straight away when the Host sets an RSVP deadline that has passed', async () => {
+  it('closes RSVPs straight away when the Host sets an RSVP Deadline that has passed', async () => {
     const host = await signUpUser()
     const guest = await signUpUser()
     const event = await createPublishedEvent(host.headers)
@@ -149,26 +160,25 @@ describe('RSVP deadline', () => {
     expect(rsvpAnswer.json()).toEqual(RSVPS_CLOSED)
   })
 
-  it('rejects an RSVP once the RSVP deadline passes, before the scheduler has closed RSVPs', async () => {
+  it('rejects an RSVP once the RSVP Deadline passes, before the scheduler has closed RSVPs', async () => {
     const host = await signUpUser()
     const guest = await signUpUser()
     const event = await createPublishedEvent(host.headers)
-    await setRsvpOptions(host.headers, event.id, { ...defaultRsvpOptions, rsvpDeadline: hoursFromNow(1) })
-    const twoHoursLater = new Date(Date.now() + 2 * HOUR)
-    const appTwoHoursLater = buildApp({ sql, clock: () => twoHoursLater })
+    await setRsvpOptions(host.headers, event.id, { ...defaultRsvpOptions, rsvpDeadline: minutesFromNow(1) })
+    const appTwoMinutesLater = buildAppTwoMinutesLater()
 
     try {
-      const page = eventPageSchema.parse((await appTwoHoursLater.inject({ method: 'GET', url: `/events/${event.id}`, headers: guest.headers })).json())
+      const page = eventPageSchema.parse((await appTwoMinutesLater.inject({ method: 'GET', url: `/events/${event.id}`, headers: guest.headers })).json())
       expect(page.acceptsRsvps).toBe(false)
-      const answer = await appTwoHoursLater.inject({ method: 'POST', url: `/events/${event.id}/rsvp`, headers: guest.headers, payload: { guestStatus: 'Going' } })
+      const answer = await appTwoMinutesLater.inject({ method: 'POST', url: `/events/${event.id}/rsvp`, headers: guest.headers, payload: { guestStatus: 'Going' } })
       expect(answer.statusCode).toBe(409)
       expect(answer.json()).toEqual(RSVPS_CLOSED)
     } finally {
-      await appTwoHoursLater.close()
+      await appTwoMinutesLater.close()
     }
   })
 
-  it('reopens RSVPs when the Host moves the RSVP deadline later', async () => {
+  it('reopens RSVPs when the Host moves the RSVP Deadline later', async () => {
     const host = await signUpUser()
     const guest = await signUpUser()
     const event = await createPublishedEvent(host.headers)
@@ -179,7 +189,7 @@ describe('RSVP deadline', () => {
     expect((await rsvp(guest.headers, event.id, 'Going')).statusCode).toBe(200)
   })
 
-  it('reopens RSVPs when the Host removes the RSVP deadline', async () => {
+  it('reopens RSVPs when the Host removes the RSVP Deadline', async () => {
     const host = await signUpUser()
     const guest = await signUpUser()
     const event = await createPublishedEvent(host.headers)
@@ -192,41 +202,39 @@ describe('RSVP deadline', () => {
 })
 
 describe('the scheduler', () => {
-  it('closes RSVPs once the RSVP deadline passes', async () => {
+  it('closes RSVPs once the RSVP Deadline passes', async () => {
     const host = await signUpUser()
     const guest = await signUpUser()
     const event = await createPublishedEvent(host.headers)
-    await setRsvpOptions(host.headers, event.id, { ...defaultRsvpOptions, rsvpDeadline: hoursFromNow(1) })
-    // An API whose clock is two hours ahead runs its jobs; this file's API, still on the real clock, sees what they did.
-    const twoHoursLater = new Date(Date.now() + 2 * HOUR)
-    const appTwoHoursLater = buildApp({ sql, clock: () => twoHoursLater }, { schedulerIntervalMs: 20 })
+    await setRsvpOptions(host.headers, event.id, { ...defaultRsvpOptions, rsvpDeadline: minutesFromNow(1) })
+    // An API whose clock is two minutes ahead runs its jobs; this file's API, still on the real clock, sees what they did.
+    const appTwoMinutesLater = buildAppTwoMinutesLater({ schedulerIntervalMs: 20 })
 
     try {
-      await appTwoHoursLater.ready()
+      await appTwoMinutesLater.ready()
       await vi.waitFor(async () => expect((await viewEventPage(guest.headers, event.id)).acceptsRsvps).toBe(false), { timeout: 5000, interval: 50 })
     } finally {
-      await appTwoHoursLater.close()
+      await appTwoMinutesLater.close()
     }
     const answer = await rsvp(guest.headers, event.id, 'Going')
     expect(answer.statusCode).toBe(409)
     expect(answer.json()).toEqual(RSVPS_CLOSED)
   })
 
-  it('leaves open the RSVPs of Events whose RSVP deadline has not passed', async () => {
+  it('leaves open the RSVPs of Events whose RSVP Deadline has not passed', async () => {
     const host = await signUpUser()
     const guest = await signUpUser()
     const later = await createPublishedEvent(host.headers)
     const closing = await createPublishedEvent(host.headers)
-    await setRsvpOptions(host.headers, later.id, { ...defaultRsvpOptions, rsvpDeadline: hoursFromNow(3) })
-    await setRsvpOptions(host.headers, closing.id, { ...defaultRsvpOptions, rsvpDeadline: hoursFromNow(1) })
-    const twoHoursLater = new Date(Date.now() + 2 * HOUR)
-    const appTwoHoursLater = buildApp({ sql, clock: () => twoHoursLater }, { schedulerIntervalMs: 20 })
+    await setRsvpOptions(host.headers, later.id, { ...defaultRsvpOptions, rsvpDeadline: minutesFromNow(3) })
+    await setRsvpOptions(host.headers, closing.id, { ...defaultRsvpOptions, rsvpDeadline: minutesFromNow(1) })
+    const appTwoMinutesLater = buildAppTwoMinutesLater({ schedulerIntervalMs: 20 })
 
     try {
-      await appTwoHoursLater.ready()
+      await appTwoMinutesLater.ready()
       await vi.waitFor(async () => expect((await viewEventPage(guest.headers, closing.id)).acceptsRsvps).toBe(false), { timeout: 5000, interval: 50 })
     } finally {
-      await appTwoHoursLater.close()
+      await appTwoMinutesLater.close()
     }
     expect((await viewEventPage(guest.headers, later.id)).acceptsRsvps).toBe(true)
   })

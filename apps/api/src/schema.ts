@@ -57,7 +57,7 @@ export const events = pgTable('events', {
   isMaybeEnabled: boolean('maybe_enabled').notNull().default(true),
   rsvpButtonStyle: text('rsvp_button_style').$type<RsvpButtonStyle>().notNull().default(DEFAULT_RSVP_BUTTON_STYLE),
   rsvpDeadline: timestamp('rsvp_deadline', { withTimezone: true }),
-  /** Set once the RSVP deadline has passed: by the scheduler's job, or straight away when a Host sets a deadline already past. */
+  /** Set once the RSVP Deadline has passed: by the scheduler's job, or straight away when a Host sets a deadline already past. */
   areRsvpsClosed: boolean('rsvps_closed').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('events_host_id_idx').on(table.hostId)])

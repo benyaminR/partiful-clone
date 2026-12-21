@@ -30,7 +30,7 @@ describe('rsvpButtonLook', () => {
 })
 
 describe('formatRsvpDeadline', () => {
-  it('names the RSVP deadline in the Event\'s timezone', () => {
+  it('names the RSVP Deadline in the Event\'s timezone', () => {
     expect(formatRsvpDeadline('2027-01-15T17:00:00.000Z', 'America/New_York')).toBe('RSVP by Fri, Jan 15, 2027 · 12:00 PM EST')
   })
 })

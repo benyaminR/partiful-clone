@@ -21,7 +21,7 @@ import type { Database } from './database.ts'
 import { displayNameOf, readGuestListPreview, readGuestStatus, rsvp } from './guests.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
 import type { ObjectStorage } from './object-storage.ts'
-import { isPastRsvpDeadline, type RsvpSettings, readRsvpSettings, saveRsvpOptions } from './rsvp-options.ts'
+import { haveRsvpsClosed, type RsvpSettings, readRsvpSettings, saveRsvpOptions } from './rsvp-options.ts'
 import { events, guests, users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
 
@@ -250,9 +250,9 @@ function isPast(event: Event, now: Date): boolean {
   return end <= now
 }
 
-/** Only Published, non-Past Events whose RSVP deadline has not passed accept RSVPs. */
+/** Only Published, non-Past Events whose RSVP Deadline has not passed accept RSVPs. */
 const acceptsRsvps = (event: Event, rsvpSettings: RsvpSettings, now: Date): boolean =>
-  event.status === 'Published' && !isPast(event, now) && !isPastRsvpDeadline(rsvpSettings, now)
+  event.status === 'Published' && !isPast(event, now) && !haveRsvpsClosed(rsvpSettings, now)
 
 /** The SQL twin of `!isPast(event, now())`. */
 const isNotPast = gt(sql`coalesce(${events.endsAt}, ${events.startsAt} + make_interval(hours => ${DEFAULT_EVENT_HOURS}))`, sql`now()`)

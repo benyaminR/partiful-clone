@@ -52,7 +52,7 @@ describe('eventPageSchema', () => {
     expect(eventPageSchema.parse({ ...page, viewerGuestStatus: null }).viewerGuestStatus).toBeNull()
   })
 
-  it('accepts RSVP Options with an RSVP deadline', () => {
+  it('accepts RSVP Options with an RSVP Deadline', () => {
     const rsvpOptions = { isMaybeEnabled: false, rsvpButtonStyle: 'Hearts', rsvpDeadline: '2027-01-15T12:00:00.000Z' }
     expect(eventPageSchema.parse({ ...page, rsvpOptions }).rsvpOptions).toEqual(rsvpOptions)
   })
@@ -70,12 +70,12 @@ describe('RSVP_BUTTON_STYLES', () => {
 })
 
 describe('rsvpOptionsRequestSchema', () => {
-  it('accepts RSVP Options with an RSVP deadline, normalised to UTC', () => {
+  it('accepts RSVP Options with an RSVP Deadline, normalised to UTC', () => {
     expect(rsvpOptionsRequestSchema.parse({ isMaybeEnabled: false, rsvpButtonStyle: 'Emojis', rsvpDeadline: '2027-01-15T07:00:00-05:00' }))
       .toEqual({ isMaybeEnabled: false, rsvpButtonStyle: 'Emojis', rsvpDeadline: '2027-01-15T12:00:00.000Z' })
   })
 
-  it('accepts no RSVP deadline', () => {
+  it('accepts no RSVP Deadline', () => {
     expect(rsvpOptionsRequestSchema.parse({ isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null }).rsvpDeadline).toBeNull()
   })
 
@@ -84,7 +84,7 @@ describe('rsvpOptionsRequestSchema', () => {
       .toBe('Pick one of the RSVP Button Styles')
   })
 
-  it('rejects an RSVP deadline that is not a date and time', () => {
+  it('rejects an RSVP Deadline that is not a date and time', () => {
     expect(rsvpOptionsRequestSchema.safeParse({ isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: 'tomorrow' }).error?.issues[0]?.message)
       .toBe('Pick a date and time')
   })

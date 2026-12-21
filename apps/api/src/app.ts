@@ -20,7 +20,7 @@ export interface AppDependencies {
   accessTokenSecret?: string
   objectStorage?: ObjectStorage
   locationSearch?: LocationSearch
-  /** The time the API runs at: when RSVP deadlines pass. */
+  /** The time the API runs at: when RSVP Deadlines pass. */
   clock?: () => Date
 }
 
