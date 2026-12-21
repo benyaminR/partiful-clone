@@ -281,6 +281,10 @@ _Avoid_: Gallery, photo wall
 **Photo Post**:
 The Activity Feed post a photo uploaded to the Photo Album makes; its author is the photo's uploader. It goes when the photo is deleted.
 
+**Event Change Post**:
+The Activity Feed post an edit makes when it changes a Published Event's date, time or location; its author is the Host or Cohost who made the edit, and it names what changed. Every other Guest gets one Notification per such edit. Other edits, edits of a Draft, and RSVPs post nothing.
+_Avoid_: Auto-post, update post
+
 **Album Link**:
 An Event's Photo Album's custom-scheme link, `partiful-clone://album/{id}`, sent by Share album link. Any signed-in User who opens it views the Photo Album (after sign up or log in if needed); it creates no Guest.
 _Avoid_: Gallery link, share link

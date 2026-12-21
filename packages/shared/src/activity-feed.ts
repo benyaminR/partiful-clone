@@ -46,15 +46,42 @@ export const photoPostSchema = z.object({
 
 export type PhotoPost = z.infer<typeof photoPostSchema>
 
+/** What an Event Change Post can announce: a change of the Event's date, time or location. */
+export const EVENT_CHANGES = ['Date', 'Time', 'Location'] as const
+
+export const eventChangeSchema = z.enum(EVENT_CHANGES)
+
+export type EventChange = z.infer<typeof eventChangeSchema>
+
+/** An Event Change Post: the Activity Feed post announcing a change of a Published Event's date, time or location; its author is the Host or Cohost who made it. */
+export const eventChangePostSchema = z.object({
+  id: z.uuid(),
+  kind: z.literal('Event change'),
+  author: guestSchema,
+  postedAt: z.iso.datetime({ offset: true }),
+  /** What changed, in the order date, time, location. */
+  changes: z.array(eventChangeSchema).min(1),
+})
+
+export type EventChangePost = z.infer<typeof eventChangePostSchema>
+
+/** The changes in words, e.g. `the date, time and location`. */
+export function describeEventChanges(changes: readonly EventChange[]): string {
+  const words = changes.map((change) => change.toLowerCase())
+  const last = words.pop()
+  return `the ${words.length === 0 ? last : `${words.join(', ')} and ${last}`}`
+}
+
 /**
  * `GET /events/:id/activity-feed`: the Event's Comments in chronological order, each with its replies, whether the
- * viewer may comment (SPEC 2.3: Hosts, Cohosts and Going or Maybe Guests; everyone else reads only), and its Photo Posts,
- * oldest first.
+ * viewer may comment (SPEC 2.3: Hosts, Cohosts and Going or Maybe Guests; everyone else reads only), its Photo Posts and
+ * its Event Change Posts, oldest first.
  */
 export const activityFeedSchema = z.object({
   comments: z.array(commentWithRepliesSchema),
   viewerCanComment: z.boolean(),
   photoPosts: z.array(photoPostSchema),
+  eventChangePosts: z.array(eventChangePostSchema),
 })
 
 export type ActivityFeed = z.infer<typeof activityFeedSchema>

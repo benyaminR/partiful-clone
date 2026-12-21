@@ -229,17 +229,23 @@ export {
   type PhotoAlbum,
 } from './photo-album.ts'
 export {
+  EVENT_CHANGES,
   MAX_COMMENT_LENGTH,
   activityFeedSchema,
   activityFeedUpdateSchema,
   commentRequestSchema,
   commentSchema,
   commentWithRepliesSchema,
+  describeEventChanges,
+  eventChangePostSchema,
+  eventChangeSchema,
   photoPostSchema,
   type ActivityFeed,
   type ActivityFeedUpdate,
   type Comment,
   type CommentRequest,
   type CommentWithReplies,
+  type EventChange,
+  type EventChangePost,
   type PhotoPost,
 } from './activity-feed.ts'

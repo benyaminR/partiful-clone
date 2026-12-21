@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_COMMENT_LENGTH, activityFeedSchema, activityFeedUpdateSchema, commentRequestSchema } from './activity-feed.ts'
+import { MAX_COMMENT_LENGTH, activityFeedSchema, activityFeedUpdateSchema, commentRequestSchema, describeEventChanges } from './activity-feed.ts'
 
 const comment = {
   id: '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
@@ -45,7 +45,7 @@ describe('commentRequestSchema', () => {
 
 describe('activityFeedSchema', () => {
   it('accepts Comments with their replies, and whether the viewer may comment', () => {
-    const feed = { comments: [{ ...comment, replies: [reply] }], viewerCanComment: false, photoPosts: [] }
+    const feed = { comments: [{ ...comment, replies: [reply] }], viewerCanComment: false, photoPosts: [], eventChangePosts: [] }
 
     expect(activityFeedSchema.parse(feed)).toEqual(feed)
   })
@@ -59,14 +59,42 @@ describe('activityFeedSchema', () => {
   }
 
   it('accepts a Photo Post', () => {
-    const feed = { comments: [], viewerCanComment: true, photoPosts: [photoPost] }
+    const feed = { comments: [], viewerCanComment: true, photoPosts: [photoPost], eventChangePosts: [] }
 
     expect(activityFeedSchema.parse(feed)).toEqual(feed)
   })
 
   it('rejects a Photo Post without its photo', () => {
     const { photo: _photo, ...post } = photoPost
-    expect(activityFeedSchema.safeParse({ comments: [], viewerCanComment: true, photoPosts: [post] }).success).toBe(false)
+    expect(activityFeedSchema.safeParse({ comments: [], viewerCanComment: true, photoPosts: [post], eventChangePosts: [] }).success).toBe(false)
+  })
+
+  const eventChangePost = {
+    id: '2c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f',
+    kind: 'Event change',
+    author: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d', displayName: 'ada' },
+    postedAt: '2027-01-10T12:00:00.000Z',
+    changes: ['Date', 'Location'],
+  }
+
+  it('accepts an Event Change Post', () => {
+    const feed = { comments: [], viewerCanComment: true, photoPosts: [], eventChangePosts: [eventChangePost] }
+
+    expect(activityFeedSchema.parse(feed)).toEqual(feed)
+  })
+
+  it('rejects an Event Change Post that names no change, or something other than the date, time or location', () => {
+    for (const changes of [[], ['Title']]) {
+      expect(activityFeedSchema.safeParse({ comments: [], viewerCanComment: true, photoPosts: [], eventChangePosts: [{ ...eventChangePost, changes }] }).success, String(changes)).toBe(false)
+    }
+  })
+})
+
+describe('describeEventChanges', () => {
+  it('names the changes in words', () => {
+    expect(describeEventChanges(['Location'])).toBe('the location')
+    expect(describeEventChanges(['Date', 'Time'])).toBe('the date and time')
+    expect(describeEventChanges(['Date', 'Time', 'Location'])).toBe('the date, time and location')
   })
 })
 

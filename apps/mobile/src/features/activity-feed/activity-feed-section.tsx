@@ -1,11 +1,12 @@
-import type { Comment, CommentWithReplies } from '@partiful-clone/shared'
+import { describeEventChanges, type Comment, type CommentWithReplies, type EventChangePost } from '@partiful-clone/shared'
 import { useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { eventStyles } from '@/features/events/event-styles'
 import { useActivityFeed } from './use-activity-feed'
 
 /**
- * The Event's Activity Feed: its Comments in chronological order, each with its replies, live while the page is open.
+ * The Event's Activity Feed: its Event Change Posts, then its Comments in chronological order, each with its replies,
+ * live while the page is open.
  * Hosts, Cohosts and Going or Maybe Guests get the composer and can reply to a Comment; everyone else reads only.
  */
 export function ActivityFeedSection({ eventId }: { eventId: string }) {
@@ -19,6 +20,7 @@ export function ActivityFeedSection({ eventId }: { eventId: string }) {
   return (
     <View testID="activity-feed" style={eventStyles.card}>
       <Text style={eventStyles.cardTitle}>Activity Feed</Text>
+      {feed.eventChangePosts.map((post) => <EventChangePostView key={post.id} post={post} />)}
       {feed.comments.length === 0 && <Text style={eventStyles.hint}>No Comments yet.</Text>}
       {feed.comments.map((comment) => (
         <CommentWithRepliesView
@@ -57,6 +59,15 @@ function CommentWithRepliesView({ comment, canReply, onReply }: { comment: Comme
         </Pressable>
       )}
     </View>
+  )
+}
+
+/** An Event Change Post, e.g. "ada changed the date and location". */
+function EventChangePostView({ post }: { post: EventChangePost }) {
+  return (
+    <Text testID={`event-change-post-${post.id}`} style={[eventStyles.hint, { marginTop: 8 }]}>
+      {post.author.displayName} changed {describeEventChanges(post.changes)}
+    </Text>
   )
 }
 

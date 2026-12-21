@@ -12,7 +12,7 @@ const comment: Comment = {
 const later: Comment = { ...comment, id: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', text: 'Bring snacks?', createdAt: '2027-01-16T01:00:00.000Z' }
 const reply: Comment = { ...comment, id: 'af1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', parentId: comment.id, text: 'Perfect', createdAt: '2027-01-16T02:00:00.000Z' }
 
-const feed: ActivityFeed = { comments: [{ ...comment, replies: [] }], viewerCanComment: true, photoPosts: [] }
+const feed: ActivityFeed = { comments: [{ ...comment, replies: [] }], viewerCanComment: true, photoPosts: [], eventChangePosts: [] }
 
 describe('addPostedComment', () => {
   it('adds a new Comment after the earlier ones, with no replies yet', () => {

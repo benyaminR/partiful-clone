@@ -9,7 +9,7 @@ const comment = {
   text: 'Doors at 7',
   createdAt: '2027-01-16T00:00:00.000Z',
 }
-const feed = { comments: [{ ...comment, replies: [] }], viewerCanComment: true, photoPosts: [] }
+const feed = { comments: [{ ...comment, replies: [] }], viewerCanComment: true, photoPosts: [], eventChangePosts: [] }
 
 /** A fetch that answers `status` with `body`, and records each request. */
 function respondWith(status: number, body?: unknown) {
