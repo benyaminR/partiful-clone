@@ -1,4 +1,4 @@
-import { choosePoster, createEvent, fetchEvent, fetchHostingEvents, publishEvent, uploadCover } from './event-api'
+import { pickPoster, createEvent, fetchEvent, fetchHostingEvents, publishEvent, uploadCover } from './event-api'
 
 const event = {
   id: '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
@@ -85,12 +85,12 @@ describe('fetchHostingEvents', () => {
   })
 })
 
-describe('choosePoster', () => {
+describe('pickPoster', () => {
   it('puts the Poster as the Event\'s Cover and gives the Event with it', async () => {
     const withPoster = { ...event, cover: { kind: 'Poster', posterId: 'holiday-snowfall' } }
     const api = respondWith(200, withPoster)
 
-    await expect(choosePoster('http://api', event.id, 'holiday-snowfall', api.fetcher)).resolves.toEqual({ isOk: true, event: withPoster })
+    await expect(pickPoster('http://api', event.id, 'holiday-snowfall', api.fetcher)).resolves.toEqual({ isOk: true, event: withPoster })
     expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/cover`, method: 'PUT', body: { posterId: 'holiday-snowfall' } }])
   })
 })

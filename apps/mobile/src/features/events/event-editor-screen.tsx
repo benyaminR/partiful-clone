@@ -2,7 +2,7 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
-import { saveCoverChoice, type CoverChoice } from '@/features/covers/cover-choice'
+import { savePickedCover, type PickedCover } from '@/features/covers/picked-cover'
 import { CoverImage } from '@/features/covers/cover-image'
 import { CoverPicker } from '@/features/covers/cover-picker'
 import { API_URL } from '@/features/health/api-url'
@@ -23,7 +23,7 @@ export function EventEditorScreen() {
   const [input, setInput] = useState(blankInput)
   const [message, setMessage] = useState<string>()
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [cover, setCover] = useState<CoverChoice>()
+  const [cover, setCover] = useState<PickedCover>()
   const [isPickingCover, setIsPickingCover] = useState(false)
 
   const field = (name: keyof EventEditorInput) => ({
@@ -37,15 +37,15 @@ export function EventEditorScreen() {
 
     setIsSubmitting(true)
     const created = await createEvent(API_URL, reading.request, authorizedFetch)
-    const covered = cover !== undefined && created.isOk ? await saveCoverChoice(API_URL, created.event.id, cover, authorizedFetch) : undefined
+    const covered = cover !== undefined && created.isOk ? await savePickedCover(API_URL, created.event.id, cover, authorizedFetch) : undefined
     const published = shouldPublish && created.isOk ? await publishEvent(API_URL, created.event.id, authorizedFetch) : undefined
     setIsSubmitting(false)
     if (!created.isOk) return setMessage(created.message)
 
     // The Draft exists now, even if publishing it failed: open its Event page, where its Host can
     // Publish again, instead of keeping the editor, whose next submit would create a second Event.
+    if (covered?.isOk === false) Alert.alert('Your cover wasn\'t saved', covered.message)
     if (published?.isOk === false) Alert.alert('Saved as a Draft', published.message)
-    else if (covered?.isOk === false) Alert.alert('Your cover wasn\'t saved', covered.message)
     setMessage(undefined)
     setInput(blankInput())
     setCover(undefined)
@@ -54,12 +54,12 @@ export function EventEditorScreen() {
 
   return (
     <ScrollView contentContainerStyle={eventStyles.scroll} keyboardShouldPersistTaps="handled">
-      <Pressable testID="event-cover" accessibilityRole="button" accessibilityLabel="Choose a cover" onPress={() => setIsPickingCover(true)}>
+      <Pressable testID="event-cover" accessibilityRole="button" accessibilityLabel="Pick a cover" onPress={() => setIsPickingCover(true)}>
         {cover === undefined
           ? <View style={eventStyles.coverPlaceholder}><Text style={eventStyles.secondaryButtonText}>Add a cover</Text></View>
           : <CoverImage testID="event-cover-image" cover={cover} />}
       </Pressable>
-      <CoverPicker isVisible={isPickingCover} onClose={() => setIsPickingCover(false)} onChoose={setCover} />
+      <CoverPicker isVisible={isPickingCover} onClose={() => setIsPickingCover(false)} onPick={setCover} />
 
       <TextInput testID="event-title" style={[eventStyles.input, eventStyles.titleInput]} placeholder="Untitled Event" {...field('title')} />
 

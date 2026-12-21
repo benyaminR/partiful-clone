@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { and, asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
-import { choosePosterRequestSchema, createEventRequestSchema, type ApiError, type Cover, type Event, type SessionUser } from '@partiful-clone/shared'
+import { pickPosterRequestSchema, createEventRequestSchema, type ApiError, type Cover, type Event, type SessionUser } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
 import type { ObjectStorage } from './object-storage.ts'
@@ -77,7 +77,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     const event = await requireHostedEvent(request.params.id, user, reply)
     if (event === undefined) return reply
 
-    const parsed = choosePosterRequestSchema.safeParse(request.body)
+    const parsed = pickPosterRequestSchema.safeParse(request.body)
     if (!parsed.success) {
       return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
     }

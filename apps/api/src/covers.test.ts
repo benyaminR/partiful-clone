@@ -35,7 +35,7 @@ async function createDraft(headers: AuthorizationHeaders) {
   return eventSchema.parse(answer.json())
 }
 
-const choosePoster = (headers: AuthorizationHeaders, eventId: string, posterId: string) =>
+const pickPoster = (headers: AuthorizationHeaders, eventId: string, posterId: string) =>
   app.inject({ method: 'PUT', url: `/events/${eventId}/cover`, headers, payload: { posterId } })
 
 /** The first bytes of a PNG file: enough for the API, which stores images as they come. */
@@ -51,7 +51,7 @@ describe('PUT /events/:id/cover', () => {
     const host = await signUpUser()
     const event = await createDraft(host.headers)
 
-    const answer = await choosePoster(host.headers, event.id, 'birthday-balloons')
+    const answer = await pickPoster(host.headers, event.id, 'birthday-balloons')
 
     expect(answer.statusCode).toBe(200)
     expect(answer.json()).toMatchObject({ id: event.id, cover: { kind: 'Poster', posterId: 'birthday-balloons' } })
@@ -62,7 +62,7 @@ describe('PUT /events/:id/cover', () => {
   it('shows the Cover on the Event in Hosting', async () => {
     const host = await signUpUser()
     const event = await createDraft(host.headers)
-    await choosePoster(host.headers, event.id, 'holiday-snowfall')
+    await pickPoster(host.headers, event.id, 'holiday-snowfall')
 
     const hosting = await app.inject({ method: 'GET', url: '/home/hosting', headers: host.headers })
 
@@ -81,7 +81,7 @@ describe('PUT /events/:id/cover', () => {
     const host = await signUpUser()
     const event = await createDraft(host.headers)
 
-    const answer = await choosePoster(host.headers, event.id, 'partiful-original')
+    const answer = await pickPoster(host.headers, event.id, 'partiful-original')
 
     expect(answer.statusCode).toBe(400)
     expect(answer.json()).toEqual({ error: 'invalid_request', message: 'Pick a Poster from the library' })
@@ -92,7 +92,7 @@ describe('PUT /events/:id/cover', () => {
     const event = await createDraft(host.headers)
     const { cover } = (await uploadCover(host.headers, event.id, PNG_BYTES)).json<{ cover: { url: string } }>()
 
-    const answer = await choosePoster(host.headers, event.id, 'outdoors-sunset')
+    const answer = await pickPoster(host.headers, event.id, 'outdoors-sunset')
 
     expect(answer.json()).toMatchObject({ cover: { kind: 'Poster', posterId: 'outdoors-sunset' } })
     expect((await app.inject({ method: 'GET', url: cover.url })).statusCode).toBe(404)
@@ -104,7 +104,7 @@ describe('PUT /events/:id/cover', () => {
     await app.inject({ method: 'POST', url: `/events/${event.id}/publish`, headers: host.headers })
     const guest = await signUpUser()
 
-    const answer = await choosePoster(guest.headers, event.id, 'birthday-balloons')
+    const answer = await pickPoster(guest.headers, event.id, 'birthday-balloons')
 
     expect(answer.statusCode).toBe(404)
     expect((await app.inject({ method: 'GET', url: `/events/${event.id}`, headers: host.headers })).json()).toMatchObject({ cover: null })
@@ -114,7 +114,7 @@ describe('PUT /events/:id/cover', () => {
     const host = await signUpUser()
     const event = await createDraft(host.headers)
 
-    const answer = await choosePoster({}, event.id, 'birthday-balloons')
+    const answer = await pickPoster({}, event.id, 'birthday-balloons')
 
     expect(answer.statusCode).toBe(401)
   })

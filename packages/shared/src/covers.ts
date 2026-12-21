@@ -2,7 +2,7 @@ import { z } from 'zod'
 
 /** The category tabs of the Poster library, in the order the Cover picker shows them. */
 export const POSTER_CATEGORIES = [
-  'Trending', 'Birthday', 'Thanksgiving', 'Holiday', 'Dinner Party', 'Game Night', 'Outdoors', 'Nightlife', 'Celebration',
+  'Trending', 'Birthday', 'Thanksgiving', 'Holiday', 'Dinner', 'Game Night', 'Outdoors', 'Nightlife', 'Celebration',
 ] as const
 
 export type PosterCategory = typeof POSTER_CATEGORIES[number]
@@ -23,10 +23,10 @@ export const POSTERS = [
   poster('birthday-candles', 'Candles', 'Birthday'),
   poster('birthday-sprinkles', 'Sprinkles', 'Birthday', 'Trending'),
   poster('birthday-streamers', 'Streamers', 'Birthday'),
-  poster('birthday-pastel', 'Pastel party', 'Birthday'),
+  poster('birthday-pastel', 'Pastel pop', 'Birthday'),
   poster('thanksgiving-harvest', 'Harvest', 'Thanksgiving', 'Trending'),
   poster('thanksgiving-leaves', 'Falling leaves', 'Thanksgiving'),
-  poster('thanksgiving-table', 'Long table', 'Thanksgiving', 'Dinner Party'),
+  poster('thanksgiving-table', 'Long table', 'Thanksgiving', 'Dinner'),
   poster('thanksgiving-pumpkin', 'Pumpkin patch', 'Thanksgiving'),
   poster('thanksgiving-friendsgiving', 'Friendsgiving', 'Thanksgiving'),
   poster('holiday-snowfall', 'Snowfall', 'Holiday', 'Trending'),
@@ -35,10 +35,10 @@ export const POSTERS = [
   poster('holiday-tinsel', 'Tinsel', 'Holiday'),
   poster('holiday-new-year', 'New Year sparkle', 'Holiday', 'Nightlife', 'Trending'),
   poster('holiday-candy-stripe', 'Candy stripe', 'Holiday'),
-  poster('dinner-candlelight', 'Candlelight', 'Dinner Party'),
-  poster('dinner-checkered', 'Checkered cloth', 'Dinner Party'),
-  poster('dinner-citrus', 'Citrus', 'Dinner Party', 'Trending'),
-  poster('dinner-wine', 'Wine night', 'Dinner Party', 'Nightlife'),
+  poster('dinner-candlelight', 'Candlelight', 'Dinner'),
+  poster('dinner-checkered', 'Checkered cloth', 'Dinner'),
+  poster('dinner-citrus', 'Citrus', 'Dinner', 'Trending'),
+  poster('dinner-wine', 'Wine night', 'Dinner', 'Nightlife'),
   poster('game-night-dice', 'Dice', 'Game Night'),
   poster('game-night-cards', 'Card table', 'Game Night'),
   poster('game-night-arcade', 'Arcade', 'Game Night', 'Trending'),
@@ -67,9 +67,9 @@ const POSTER_IDS = POSTERS.map((each) => each.id) as [PosterId, ...PosterId[]]
 const posterIdSchema = z.enum(POSTER_IDS, { error: 'Pick a Poster from the library' })
 
 /** `PUT /events/:id/cover`: make a Poster from the library the Event's Cover. */
-export const choosePosterRequestSchema = z.object({ posterId: posterIdSchema })
+export const pickPosterRequestSchema = z.object({ posterId: posterIdSchema })
 
-export type ChoosePosterRequest = z.infer<typeof choosePosterRequestSchema>
+export type PickPosterRequest = z.infer<typeof pickPosterRequestSchema>
 
 /** An Event's Cover: a Poster from the library, or an image its Host uploaded, served from `url` on the API. */
 export const coverSchema = z.discriminatedUnion('kind', [

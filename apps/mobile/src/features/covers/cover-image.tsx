@@ -1,11 +1,11 @@
 import type { Cover } from '@partiful-clone/shared'
 import { Image, StyleSheet, type StyleProp, type ImageStyle } from 'react-native'
 import { API_URL } from '@/features/health/api-url'
-import type { CoverChoice } from './cover-choice'
+import type { PickedCover } from './picked-cover'
 import { coverSource } from './cover-source'
 
 interface CoverImageProps {
-  cover: Cover | CoverChoice | null
+  cover: Cover | PickedCover | null
   testID?: string
   style?: StyleProp<ImageStyle>
 }

@@ -3,7 +3,7 @@ import { Stack, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
-import { saveCoverChoice, type CoverChoice } from '@/features/covers/cover-choice'
+import { savePickedCover, type PickedCover } from '@/features/covers/picked-cover'
 import { CoverImage } from '@/features/covers/cover-image'
 import { CoverPicker } from '@/features/covers/cover-picker'
 import { API_URL } from '@/features/health/api-url'
@@ -38,8 +38,8 @@ export function EventPageScreen() {
     else setMessage(result.message)
   }
 
-  async function changeCover(choice: CoverChoice) {
-    const result = await saveCoverChoice(API_URL, id, choice, authorizedFetch)
+  async function changeCover(cover: PickedCover) {
+    const result = await savePickedCover(API_URL, id, cover, authorizedFetch)
     if (result.isOk) setEvent(result.event)
     else setMessage(result.message)
   }
@@ -62,7 +62,7 @@ export function EventPageScreen() {
           <Pressable testID="event-page-change-cover" accessibilityRole="button" style={eventStyles.secondaryButton} onPress={() => setIsPickingCover(true)}>
             <Text style={eventStyles.secondaryButtonText}>{event.cover === null ? 'Add a cover' : 'Change cover'}</Text>
           </Pressable>
-          <CoverPicker isVisible={isPickingCover} onClose={() => setIsPickingCover(false)} onChoose={changeCover} />
+          <CoverPicker isVisible={isPickingCover} onClose={() => setIsPickingCover(false)} onPick={changeCover} />
         </>
       )}
       {event.status !== 'Published' && (

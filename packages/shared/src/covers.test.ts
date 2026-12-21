@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { POSTERS, POSTER_CATEGORIES, choosePosterRequestSchema, coverSchema } from './covers.ts'
+import { POSTERS, POSTER_CATEGORIES, pickPosterRequestSchema, coverSchema } from './covers.ts'
 
 describe('the Poster library', () => {
   it('has about 40 Posters', () => {
@@ -22,13 +22,13 @@ describe('the Poster library', () => {
   })
 })
 
-describe('choosePosterRequestSchema', () => {
+describe('pickPosterRequestSchema', () => {
   it('accepts a Poster from the library', () => {
-    expect(choosePosterRequestSchema.parse({ posterId: 'birthday-balloons' })).toEqual({ posterId: 'birthday-balloons' })
+    expect(pickPosterRequestSchema.parse({ posterId: 'birthday-balloons' })).toEqual({ posterId: 'birthday-balloons' })
   })
 
   it('rejects a Poster that is not in the library', () => {
-    expect(choosePosterRequestSchema.safeParse({ posterId: 'partiful-original' }).error?.issues[0]?.message).toBe('Pick a Poster from the library')
+    expect(pickPosterRequestSchema.safeParse({ posterId: 'partiful-original' }).error?.issues[0]?.message).toBe('Pick a Poster from the library')
   })
 })
 
@@ -43,6 +43,6 @@ describe('coverSchema', () => {
   })
 
   it('rejects an unknown kind of Cover', () => {
-    expect(coverSchema.safeParse({ kind: 'Gif', url: 'https://example.com/party.gif' }).success).toBe(false)
+    expect(coverSchema.safeParse({ kind: 'Gif', url: 'https://example.com/cover.gif' }).success).toBe(false)
   })
 })

@@ -2,7 +2,7 @@ import { POSTER_CATEGORIES, type PosterCategory } from '@partiful-clone/shared'
 import { useState } from 'react'
 import { FlatList, Image, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { eventStyles } from '@/features/events/event-styles'
-import type { CoverChoice } from './cover-choice'
+import type { PickedCover } from './picked-cover'
 import { pickCoverImage } from './cover-image-picker'
 import { POSTER_IMAGES } from './poster-images'
 import { findPosters } from './poster-search'
@@ -10,33 +10,33 @@ import { findPosters } from './poster-search'
 interface CoverPickerProps {
   isVisible: boolean
   onClose: () => void
-  onChoose: (choice: CoverChoice) => void
+  onPick: (cover: PickedCover) => void
 }
 
 /**
  * The Cover picker: the bundled Poster library under category tabs, with search, and an upload of the Host's
  * own image. The GIFs side of the Posters / GIFs toggle stays off until GIFs come with Giphy.
  */
-export function CoverPicker({ isVisible, onClose, onChoose }: CoverPickerProps) {
+export function CoverPicker({ isVisible, onClose, onPick }: CoverPickerProps) {
   const [category, setCategory] = useState<PosterCategory>('Trending')
   const [query, setQuery] = useState('')
   const posters = findPosters({ category, query })
 
-  function choose(choice: CoverChoice) {
-    onChoose(choice)
+  function pick(cover: PickedCover) {
+    onPick(cover)
     onClose()
   }
 
   async function upload() {
     const image = await pickCoverImage()
-    if (image !== undefined) choose({ kind: 'Upload', image })
+    if (image !== undefined) pick({ kind: 'Upload', image })
   }
 
   return (
     <Modal visible={isVisible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <View style={styles.sheet}>
         <View style={styles.header}>
-          <Text style={styles.heading}>Choose a cover</Text>
+          <Text style={styles.heading}>Pick a cover</Text>
           <Pressable testID="cover-picker-close" accessibilityRole="button" onPress={onClose}><Text style={styles.close}>Done</Text></Pressable>
         </View>
 
@@ -78,7 +78,7 @@ export function CoverPicker({ isVisible, onClose, onChoose }: CoverPickerProps) 
           renderItem={({ item: poster }) => (
             <Pressable
               testID={`poster-${poster.id}`} accessibilityRole="button" accessibilityLabel={poster.title} style={styles.poster}
-              onPress={() => choose({ kind: 'Poster', posterId: poster.id })}
+              onPress={() => pick({ kind: 'Poster', posterId: poster.id })}
             >
               <Image source={POSTER_IMAGES[poster.id]} style={styles.posterImage} />
               <Text style={styles.posterTitle} numberOfLines={1}>{poster.title}</Text>

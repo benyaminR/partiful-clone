@@ -18,9 +18,9 @@ export {
 export {
   POSTERS,
   POSTER_CATEGORIES,
-  choosePosterRequestSchema,
+  pickPosterRequestSchema,
   coverSchema,
-  type ChoosePosterRequest,
+  type PickPosterRequest,
   type Cover,
   type Poster,
   type PosterCategory,

@@ -23,7 +23,7 @@ export const publishEvent = (apiUrl: string, eventId: string, fetcher: typeof fe
   requestEvent(fetcher, `${apiUrl}/events/${eventId}/publish`, { method: 'POST' })
 
 /** Makes a Poster from the bundled library the Event's Cover. */
-export const choosePoster = (apiUrl: string, eventId: string, posterId: PosterId, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
+export const pickPoster = (apiUrl: string, eventId: string, posterId: PosterId, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
   requestEvent(fetcher, `${apiUrl}/events/${eventId}/cover`, {
     method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ posterId }),
   })

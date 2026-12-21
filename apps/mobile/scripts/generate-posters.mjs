@@ -27,11 +27,11 @@ const seedOf = (text) => [...text].reduce((sum, character) => (sum * 31 + charac
 // Each pattern takes the Poster's palette, its seed and a repeat count, and gives a shader: (u, v) in [0, 1] → RGB.
 const patterns = {
   gradient: ([top, bottom]) => (_u, v) => mix(top, bottom, v),
-  stripes: ([background, stripe], _seed, count = 9) => (u, v) => (Math.floor((u + v * 0.8) * count) % 2 === 0 ? background : stripe),
-  dots: ([background, dot, top]) => (u, v) => {
+  stripes: ([base, stripe], _seed, count = 9) => (u, v) => (Math.floor((u + v * 0.8) * count) % 2 === 0 ? base : stripe),
+  dots: ([base, dot, top]) => (u, v) => {
     const cellU = fract(u * 6 + (Math.floor(v * 7.5) % 2) * 0.5) - 0.5
     const cellV = fract(v * 7.5) - 0.5
-    return Math.hypot(cellU, cellV) < 0.22 ? dot : mix(top ?? background, background, v)
+    return Math.hypot(cellU, cellV) < 0.22 ? dot : mix(top ?? base, base, v)
   },
   rings: (palette) => (u, v) => palette[Math.floor(Math.hypot(u - 0.5, (v - 0.55) * 1.25) * 14) % palette.length],
   sunburst: ([ray, gap, sun]) => (u, v) => {
@@ -41,7 +41,7 @@ const patterns = {
   },
   waves: (palette) => (u, v) => palette[Math.max(0, Math.floor((v + 0.04 * Math.sin(u * Math.PI * 4)) * 8)) % palette.length],
   checker: ([light, dark], _seed, size = 8) => (u, v) => ((Math.floor(u * size) + Math.floor(v * size * 1.25)) % 2 === 0 ? light : dark),
-  confetti: ([background, ...colors], seed) => {
+  confetti: ([base, ...colors], seed) => {
     const next = random(seed)
     const pieces = Array.from({ length: 140 }, () => ({
       u: next(), v: next(), angle: next() * Math.PI, length: 0.025 + next() * 0.03, color: colors[Math.floor(next() * colors.length)],
@@ -54,10 +54,10 @@ const patterns = {
         const across = -du * Math.sin(piece.angle) + dv * Math.cos(piece.angle)
         if (Math.abs(along) < piece.length && Math.abs(across) < 0.008) return piece.color
       }
-      return background
+      return base
     }
   },
-  balloons: ([background, ...colors], seed) => {
+  balloons: ([base, ...colors], seed) => {
     const next = random(seed)
     const balloons = Array.from({ length: 9 }, (_, index) => ({
       u: 0.1 + (index % 3) * 0.4 * (0.8 + next() * 0.4), v: 0.15 + Math.floor(index / 3) * 0.28 + next() * 0.06,
@@ -68,9 +68,9 @@ const patterns = {
         const du = u - balloon.u
         const dv = (v - balloon.v) * 1.25
         if (Math.hypot(du, dv * 0.85) < balloon.radius) return mix(balloon.color, [255, 255, 255], Math.max(0, 0.35 - Math.hypot(du + 0.03, dv + 0.04) * 4))
-        if (dv > 0 && dv < 0.3 && Math.abs(du - Math.sin(dv * 20) * 0.01) < 0.003) return mix(background, [0, 0, 0], 0.35)
+        if (dv > 0 && dv < 0.3 && Math.abs(du - Math.sin(dv * 20) * 0.01) < 0.003) return mix(base, [0, 0, 0], 0.35)
       }
-      return background
+      return base
     }
   },
   sparkle: ([top, bottom, star], seed) => {
@@ -97,7 +97,7 @@ const patterns = {
     if (Math.hypot(u - 0.5, (v - 0.62) * 1.25) < 0.2) return Math.floor(v * 40) % 4 === 0 && v > 0.5 ? horizon : sun
     return mix(sky, horizon, v / 0.66)
   },
-  leaves: ([background, ...colors], seed) => {
+  leaves: ([base, ...colors], seed) => {
     const next = random(seed)
     const leaves = Array.from({ length: 34 }, () => ({ u: next(), v: next(), angle: next() * Math.PI, size: 0.05 + next() * 0.04, color: colors[Math.floor(next() * colors.length)] }))
     return (u, v) => {
@@ -106,9 +106,9 @@ const patterns = {
         const dv = (v - leaf.v) * 1.25
         const along = du * Math.cos(leaf.angle) + dv * Math.sin(leaf.angle)
         const across = -du * Math.sin(leaf.angle) + dv * Math.cos(leaf.angle)
-        if ((along / leaf.size) ** 2 + (across / (leaf.size * 0.45)) ** 2 < 1) return Math.abs(across) < 0.003 ? background : leaf.color
+        if ((along / leaf.size) ** 2 + (across / (leaf.size * 0.45)) ** 2 < 1) return Math.abs(across) < 0.003 ? base : leaf.color
       }
-      return background
+      return base
     }
   },
   neonGrid: ([top, bottom, line, sun]) => (u, v) => {
@@ -121,8 +121,8 @@ const patterns = {
     if (Math.hypot(u - 0.5, (v - 0.5) * 1.25) < 0.24 && Math.floor(v * 50) % 3 !== 0) return mix(sun, line, (0.58 - v) * 1.5)
     return mix(top, bottom, v)
   },
-  table: ([cloth, plate, rim, background]) => (u, v) => {
-    if (v < 0.18 || v > 0.82) return background
+  table: ([cloth, plate, rim, base]) => (u, v) => {
+    if (v < 0.18 || v > 0.82) return base
     for (let column = 0; column < 3; column += 1) {
       for (const row of [0.34, 0.66]) {
         const distance = Math.hypot(u - (0.2 + column * 0.3), (v - row) * 1.25)
@@ -132,7 +132,7 @@ const patterns = {
     }
     return cloth
   },
-  dice: ([background, face, pip], seed) => {
+  dice: ([base, face, pip], seed) => {
     const next = random(seed)
     const dice = Array.from({ length: 6 }, (_, index) => ({ u: 0.22 + (index % 2) * 0.56, v: 0.18 + Math.floor(index / 2) * 0.32, pips: 1 + Math.floor(next() * 6) }))
     const pipSpots = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] }
@@ -144,21 +144,21 @@ const patterns = {
           return pipSpots[die.pips].some(([x, y]) => Math.hypot(du - x * 0.07, dv - y * 0.07) < 0.025) ? pip : face
         }
       }
-      return background
+      return base
     }
   },
-  disco: ([background, tile, shine]) => (u, v) => {
+  disco: ([base, tile, shine]) => (u, v) => {
     const du = u - 0.5
     const dv = (v - 0.45) * 1.25
     const distance = Math.hypot(du, dv)
     if (distance < 0.3) {
       const tileU = fract(Math.asin(du / 0.3) * 4)
       const tileV = fract(Math.asin(Math.max(-1, Math.min(1, dv / 0.3))) * 4)
-      if (tileU < 0.08 || tileV < 0.08) return background
+      if (tileU < 0.08 || tileV < 0.08) return base
       return mix(tile, shine, Math.max(0, 1 - Math.hypot(du + 0.1, dv + 0.1) * 4))
     }
     const angle = Math.atan2(dv, du)
-    return Math.floor((angle / Math.PI) * 10 + 10) % 2 === 0 ? mix(background, shine, 0.12 * (1 - distance)) : background
+    return Math.floor((angle / Math.PI) * 10 + 10) % 2 === 0 ? mix(base, shine, 0.12 * (1 - distance)) : base
   },
   arches: (palette) => (u, v) => {
     const distance = Math.hypot(u - 0.5, Math.max(0, 0.95 - v) * 1.25)
