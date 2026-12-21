@@ -25,7 +25,44 @@
     },
     "plugins": [
       "expo-router",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-secure-store",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a profile photo from your library.",
+          "cameraPermission": "Take a profile photo with your camera.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "See which of your contacts are already Users, to invite them to Events."
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Add Events to your calendar."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Show Events near you in Explore."
+        }
+      ],
+      "expo-font",
+      "expo-sharing",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": false,
+          "savePhotosPermission": "Save Flyers to your photos."
+        }
+      ]
     ],
     "scheme": "partiful-clone"
   }

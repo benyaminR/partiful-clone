@@ -141,7 +141,7 @@ These are the rules the API integration tests must cover.
 
 ### 2.6 Notifications (mocked, ADR-0003)
 
-Created as in-app inbox entries for: Blasts, Auto-Reminders, approval requests (to Hosts), approval decisions, waitlist promotion, Event cancellation, Event changes (date/time/location), replies and @mentions, Cohost invites, Community invites. No delivery beyond the inbox.
+Created as in-app inbox entries for: Blasts, Auto-Reminders, approval requests (to Hosts), approval decisions, waitlist promotion, Event cancellation, Event changes (date/time/location), replies and @mentions, Cohost invites, Community invites, Personal Reminders (Remind me). No delivery beyond the inbox.
 
 ---
 

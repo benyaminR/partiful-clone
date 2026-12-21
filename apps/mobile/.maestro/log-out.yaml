@@ -1,0 +1,11 @@
+# Ends the current Session from Profile → Settings → Log out. Opens Profile by its link, because
+# the tab bar is hidden on screens such as the Event page.
+appId: dev.partifulclone.app
+---
+- openLink: partiful-clone://profile
+- tapOn:
+    id: settings
+- tapOn:
+    id: log-out
+- assertVisible:
+    id: get-started

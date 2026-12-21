@@ -28,6 +28,11 @@ export default tseslint.config(
     rules: reactHooks.configs.flat.recommended.rules,
   },
   {
+    // Maestro's script engine provides `output`.
+    files: ['apps/mobile/.maestro/scripts/*.js'],
+    languageOptions: { globals: { output: 'writable' } },
+  },
+  {
     files: ['apps/mobile/*.config.js', 'apps/mobile/babel.config.js', 'apps/mobile/metro.config.js'],
     languageOptions: { sourceType: 'commonjs', globals: { ...globals.node } },
     rules: { '@typescript-eslint/no-require-imports': 'off' },

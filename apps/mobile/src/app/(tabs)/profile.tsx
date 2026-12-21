@@ -1,5 +1,3 @@
-import { PlaceholderScreen } from '@/features/placeholder-screen'
+import { OwnProfileScreen } from '@/features/profile/own-profile-screen'
 
-export default function ProfileScreen() {
-  return <PlaceholderScreen title="Profile" />
-}
+export default OwnProfileScreen

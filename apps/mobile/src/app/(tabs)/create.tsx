@@ -1,5 +1,3 @@
-import { PlaceholderScreen } from '@/features/placeholder-screen'
+import { EventEditorScreen } from '@/features/events/event-editor-screen'
 
-export default function CreateScreen() {
-  return <PlaceholderScreen title="Create" />
-}
+export default EventEditorScreen

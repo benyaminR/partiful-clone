@@ -1,0 +1,125 @@
+# Sign up → create and publish an Event → a second User RSVPs via its Event Link → Comment → Host Blast.
+# Needs the seeded local stack (`pnpm seed`): the second User is the seeded grace@partiful-clone.test.
+appId: dev.partifulclone.app
+---
+- runScript: scripts/run-values.js
+# The Session lives in the Keychain, which clearState keeps.
+- clearKeychain
+- launchApp:
+    clearState: true
+
+# Sign up as a new User and skip the profile setup prompts.
+- tapOn:
+    id: get-started
+- tapOn:
+    id: sign-up-email
+- inputText: ${output.email}
+- tapOn:
+    id: sign-up-password
+- inputText: partiful-test
+- hideKeyboard
+- tapOn:
+    id: sign-up-terms
+- tapOn:
+    id: sign-up-submit
+- tapOn:
+    id: profile-first-name
+- inputText: Maestro
+- tapOn:
+    id: profile-last-name
+- inputText: Host
+- hideKeyboard
+- tapOn:
+    id: profile-save
+- tapOn:
+    id: contacts-prompt-skip
+- tapOn:
+    id: notifications-prompt-skip
+- tapOn:
+    id: first-event-prompt-accept
+
+# Create and publish an Event. The cover and pickers fill the top of the editor, so scroll to each field.
+- scrollUntilVisible:
+    element:
+      id: event-title
+- tapOn:
+    id: event-title
+- inputText: ${output.title}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: event-start-date
+- tapOn:
+    id: event-start-date
+- inputText: ${output.startDate}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: event-start-time
+- tapOn:
+    id: event-start-time
+- inputText: ${output.startTime}
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: event-publish
+- tapOn:
+    id: event-publish
+- assertVisible:
+    id: event-page
+- assertVisible: ${output.title}
+- scrollUntilVisible:
+    element:
+      id: event-page-link
+- copyTextFrom:
+    id: event-page-link
+
+# A second User opens the Event Link and RSVPs Going.
+- runFlow: log-out.yaml
+- runFlow:
+    file: log-in.yaml
+    env:
+      EMAIL: grace@partiful-clone.test
+- openLink: ${maestro.copiedText}
+- assertVisible: ${output.title}
+- scrollUntilVisible:
+    element:
+      id: rsvp-going
+- tapOn:
+    id: rsvp-going
+
+# Comment on the Event.
+- scrollUntilVisible:
+    element:
+      id: comment-input
+- tapOn:
+    id: comment-input
+- inputText: See you there
+# The Event page does not move above the keyboard.
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      id: comment-post
+- tapOn:
+    id: comment-post
+- assertVisible: See you there
+
+# The Host sends a Blast.
+- runFlow: log-out.yaml
+- runFlow:
+    file: log-in.yaml
+    env:
+      EMAIL: ${output.email}
+- openLink: ${maestro.copiedText}
+- tapOn:
+    id: host-action-bar-blast
+- tapOn:
+    id: blast-text
+- inputText: Doors open at seven
+- hideKeyboard
+- tapOn:
+    id: blast-send
+- assertVisible:
+    id: event-page
+- scrollUntilVisible:
+    element: Doors open at seven
