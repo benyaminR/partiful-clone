@@ -10,6 +10,7 @@ import {
   createEventRequestSchema,
   displayAndPrivacyRequestSchema,
   eventLink,
+  muteRequestSchema,
   paidFlagRequestSchema,
   pickPosterRequestSchema,
   questionnaireRequestSchema,
@@ -29,6 +30,7 @@ import {
 } from '@partiful-clone/shared'
 import { readAutoReminders, saveAutoReminders } from './auto-reminders.ts'
 import { readChipIn, readPaidGuests, saveChipIn, setPaidFlag } from './chip-in.ts'
+import { cloneEvent } from './clone.ts'
 import { addCohost, findEventOfCohostLink, joinAsCohost, readManageHosts, removeCohost, setCohostLink } from './cohosts.ts'
 import { readCustomFieldsAndSections, replaceCustomFieldsAndSections } from './custom-fields.ts'
 import type { Database } from './database.ts'
@@ -36,8 +38,8 @@ import {
   countSpotsLeft, countSpotsTaken, decidePendingGuest, displayNameOf, guestStatusesShownTo, lockEvent, promoteWaitlist, readApprovalQueue, readGuest, readGuestList,
   readGuestListPreview, rsvp, type RsvpOutcome,
 } from './guests.ts'
-import { IMAGE_CONTENT_TYPES } from './images.ts'
-import { notify } from './notifications.ts'
+import { coverStorageKey, IMAGE_CONTENT_TYPES } from './images.ts'
+import { hasMuted, notify, setMute } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
 import { photoStorageKey } from './photo-album.ts'
 import { checkAnswers, readQuestionnaire, readQuestionnaireResponses, readViewerAnswers, saveQuestionnaire, toQuestionnaireCsv } from './questionnaire.ts'
@@ -121,6 +123,37 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
 
     const event = await findVisibleEvent(db, request.params.id, user)
     return event === undefined ? reply.code(404).send(EVENT_NOT_FOUND) : readGuestList(db, event.id, guestStatusesShownTo(event))
+  })
+
+  app.post<{ Params: { id: string } }>('/events/:id/clone', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    const cloneId = await cloneEvent(db, objectStorage, event.id, user.id)
+    return reply.code(201).send(await findEvent(db, cloneId, user))
+  })
+
+  app.put<{ Params: { id: string } }>('/events/:id/mute', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    const parsed = muteRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+    // Only those the Event notifies can mute it: its Host, Cohosts and Guests.
+    if (event.viewerRole === null && await readGuest(db, event.id, user.id) === null) {
+      return reply.code(409).send({ error: 'not_a_guest', message: 'RSVP to this Event first' } satisfies ApiError)
+    }
+
+    await setMute(db, event.id, user.id, parsed.data.isMuted)
+    return toEventPage(db, event, user, clock())
   })
 
   registerRsvpRoutes(app, db, clock, requireSignedInUser)
@@ -742,7 +775,7 @@ async function updateEvent(db: Database, eventId: string, request: EventRequest)
 }
 
 /** How long an Event with no end is taken to last before it is Past. */
-const DEFAULT_EVENT_HOURS = 6
+export const DEFAULT_EVENT_HOURS = 6
 
 /** Whether `event` is Past at `now`: its end (or start + 6h if it has none) has passed. */
 function isPast(event: Event, now: Date): boolean {
@@ -798,11 +831,9 @@ async function toEventPage(db: Database, event: Event, viewer: SessionUser, now:
     viewerAnswers: await readViewerAnswers(db, event.id, viewer.id),
     ticketTiers: await readTicketTiers(db, event.id),
     viewerTicketCount: await countTicketsOf(db, event.id, viewer.id),
+    viewerHasMuted: await hasMuted(db, event.id, viewer.id),
   }
 }
-
-/** Uploaded Covers live under their own prefix in object storage, keyed by a random id per upload. */
-const coverStorageKey = (coverUploadKey: string) => `covers/${coverUploadKey}`
 
 export const EVENT_NOT_FOUND: ApiError = { error: 'event_not_found', message: 'This Event does not exist' }
 

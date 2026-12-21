@@ -74,6 +74,8 @@ export const events = pgTable('events', {
   locationCity: text('location_city'),
   /** Whether Guests answer the Event's Questionnaire when they RSVP. */
   isQuestionnaireEnabled: boolean('questionnaire_enabled').notNull().default(false),
+  /** The Event this one is a Clone of; `null` for an Event made from scratch, or once the original is deleted. */
+  clonedFromId: uuid('cloned_from_id').references((): AnyPgColumn => events.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('events_host_id_idx').on(table.hostId)])
 
@@ -231,3 +233,10 @@ export const feedPosts = pgTable('feed_posts', {
   photoId: uuid('photo_id').references(() => photos.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('feed_posts_event_id_created_at_idx').on(table.eventId, table.createdAt)])
+
+/** A User's Mute of an Event: while the row exists, the Event sends them no Notifications. */
+export const eventMutes = pgTable('event_mutes', {
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ columns: [table.eventId, table.userId] })])

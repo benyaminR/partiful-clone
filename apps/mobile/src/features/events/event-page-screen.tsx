@@ -18,7 +18,7 @@ import { getTicketsLabel, isTicketed } from './get-tickets'
 import { GetTicketsModal } from './get-tickets-modal'
 import { formatGuestCounts, initialsOf } from './guest-list-preview'
 import { EventShareButtons } from './event-share-buttons'
-import { HostActionBar } from './host-action-bar'
+import { HostActionBar, MoreMenu } from './host-action-bar'
 import { formatSpotsLeft, stepPlusOnes } from './plus-ones'
 import { asksQuestionnaire } from './questionnaire-answers'
 import { QuestionnaireSheet } from './questionnaire-sheet'
@@ -107,6 +107,7 @@ export function EventPageScreen() {
         )}
         {/* Keyed on the viewer's Guest Status, which decides whether they may comment, so an RSVP reads the feed again. */}
         <ActivityFeedSection key={event.viewerGuestStatus ?? 'none'} eventId={event.id} />
+        {event.viewerRole === null && <GuestMoreButton event={event} onChange={setEvent} />}
         {event.status === 'Published' && (
           <View style={eventStyles.linkBox}>
             <Text style={eventStyles.label}>Event link</Text>
@@ -116,8 +117,24 @@ export function EventPageScreen() {
         )}
       </ScrollView>
       <EffectOverlay effect={event.effect} />
-      <HostActionBar event={event} onCancel={(cancelled) => setEvent((page) => page === undefined ? undefined : { ...page, ...cancelled, acceptsRsvps: false })} />
+      <HostActionBar
+        event={event} onChange={setEvent}
+        onCancel={(cancelled) => setEvent((page) => page === undefined ? undefined : { ...page, ...cancelled, acceptsRsvps: false })}
+      />
     </ThemeBackground>
+  )
+}
+
+/** For a viewer without the Host Action Bar: the More button that opens their More menu (Add to calendar, Mute Event). */
+function GuestMoreButton({ event, onChange }: { event: EventPage, onChange: (event: EventPage) => void }) {
+  const [isOpen, setIsOpen] = useState(false)
+  return (
+    <>
+      <Pressable testID="event-page-more" accessibilityRole="button" style={eventStyles.secondaryButton} onPress={() => setIsOpen(true)}>
+        <Text style={eventStyles.secondaryButtonText}>More</Text>
+      </Pressable>
+      <MoreMenu event={event} isOpen={isOpen} onClose={() => setIsOpen(false)} onCancel={() => undefined} onChange={onChange} />
+    </>
   )
 }
 

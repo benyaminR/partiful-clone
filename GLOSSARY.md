@@ -108,6 +108,18 @@ _Avoid_: Toolbar, admin bar
 The hub listing an Event's host settings sections (Manage Hosts, RSVP Options, Questionnaire, …), reached from the Host Action Bar's More. Only Hosts and Cohosts reach it.
 _Avoid_: Preferences, options page
 
+**More menu**:
+The menu behind More on an Event page. Its Host and Cohosts reach it from the Host Action Bar and get Event Settings, Clone Event, View questionnaire responses, Add to calendar, Mute Event, Cancel Event (while Published) and, for the Host only, Delete Event. A Guest gets Add to calendar and Mute Event; any other viewer, Add to calendar.
+_Avoid_: Overflow menu, actions menu
+
+**Clone**:
+A new Draft made from an Event by its Host or a Cohost (Clone Event in the More menu), who becomes the Clone's Host. It copies the Event's details, settings and content (Cover, Custom Fields, Event Sections, RSVP Options, Display & Privacy, Chip In, Questionnaire, Ticket Tiers, Auto-Reminders, unsent) but none of its Guests, Cohosts, Tickets, comments or photos.
+_Avoid_: Duplicate, template
+
+**Calendar File**:
+An Event's `.ics` file, served by the API at `/e/{id}/calendar.ics` to anyone holding the link and never for a Draft, which Google Calendar, iCal and Outlook add. An Event without an end lasts 6 hours in it, and an address hidden until Going shows only its city. Add to calendar in the More menu adds the Event to the device calendar or shares this link.
+_Avoid_: Calendar export, invite file
+
 **Next Up**:
 The Home tab listing the upcoming Published Events where the viewer is Going, Maybe, Host or Cohost.
 _Avoid_: Upcoming (as the tab's name), my plans
@@ -288,6 +300,10 @@ _Avoid_: Gallery link, share link
 **Notification**:
 An entry in a User's in-app inbox (the Notification inbox), unread until the User opens it or marks all read; Home's unread badge counts the unread ones. Delivery is mocked; there is no push or email.
 _Avoid_: Alert, push, message
+
+**Mute**:
+A Host's, Cohost's or Guest's choice (Mute Event in the More menu) to get no Notifications from one Event, until they unmute it. Distinct from an Opt-Out, which drops a Host's invites.
+_Avoid_: Silence, snooze, unsubscribe
 
 **Auto-Reminder**:
 A Notification the API's scheduler sends on a Host's behalf before an Event starts: the RSVP Reminder or the Start Reminder. A Host or Cohost turns each on in the Event Settings menu (both off by default); each is sent once, only for a Published Event that has not started.

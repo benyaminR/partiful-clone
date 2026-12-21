@@ -1,17 +1,19 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { eq } from 'drizzle-orm'
-import { eventLink, formatEventTime } from '@partiful-clone/shared'
+import { calendarFilePath, eventLink, formatEventTime } from '@partiful-clone/shared'
+import { renderCalendarFile } from './calendar-file.ts'
 import type { Database } from './database.ts'
 import { events } from './schema.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-type PreviewedEvent = Pick<typeof events.$inferSelect, 'id' | 'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'locationCity' | 'isAddressHiddenUntilGoing'>
+type PreviewedEvent = typeof events.$inferSelect
 
 /**
  * The Event Preview Page (ADR-0005): `GET /e/{id}` answers a minimal HTML card with OG tags, so a
  * shared link unfurls into title, date and cover, and then redirects into the app at the Event Link.
- * Anyone holding the link may open it, signed in or not; a Draft is never revealed.
+ * Anyone holding the link may open it, signed in or not; a Draft is never revealed. So may the Event's Calendar File,
+ * which calendar apps fetch without signing in.
  */
 export function registerEventPreviewRoutes(app: FastifyInstance, db: Database): void {
   app.get<{ Params: { id: string } }>('/e/:id', async (request, reply) => {
@@ -25,6 +27,14 @@ export function registerEventPreviewRoutes(app: FastifyInstance, db: Database): 
     const event = await findPreviewedEvent(db, request.params.id)
     if (event === undefined) return reply.code(404).type('text/plain; charset=utf-8').send('This Event does not exist')
     return reply.type('image/svg+xml; charset=utf-8').send(renderCover(event))
+  })
+
+  app.get<{ Params: { id: string } }>(calendarFilePath(':id'), async (request, reply) => {
+    const event = await findPreviewedEvent(db, request.params.id)
+    if (event === undefined) return reply.code(404).type('text/plain; charset=utf-8').send('This Event does not exist')
+    return reply.type('text/calendar; charset=utf-8')
+      .header('content-disposition', 'inline; filename="event.ics"')
+      .send(renderCalendarFile(event, new Date()))
   })
 }
 
