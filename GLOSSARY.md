@@ -98,7 +98,7 @@ Whether an Event is Private (reachable only by link) or Public (discoverable in 
 _Avoid_: Privacy (unqualified), audience
 
 **Location Suggestion**:
-A place OpenStreetMap (Nominatim) offers while a Host types an Event's location: a label and its coordinates. Picking one stores the coordinates with the location; a location typed as free text has none.
+A match OpenStreetMap (Nominatim) finds for what a Host types as an Event's location: a label and its coordinates. Picking one stores the coordinates with the location; a location typed as free text has none.
 _Avoid_: Geocode result, place, autocomplete result
 
 **Event Link**:

@@ -22,7 +22,7 @@ const NOMINATIM_PROSPECT_PARK = [
 
 const nominatim = readConfig().nominatim
 const { sql } = createDatabase(inject('databaseUrl'))
-const app = buildApp({ sql, locationSearch: createNominatimLocationSearch(nominatim, fakeNominatim) })
+const app = buildApp({ sql, locationSearch: createNominatimLocationSearch(nominatim, { fetcher: fakeNominatim, requestIntervalMs: 0 }) })
 
 beforeEach(() => {
   nominatimRequests = []
@@ -50,7 +50,7 @@ const suggestLocations = (headers: AuthorizationHeaders, query: string) =>
   app.inject({ method: 'GET', url: '/location-suggestions', query: { query }, headers })
 
 describe('GET /location-suggestions', () => {
-  it('answers Nominatim\'s places for what the Host typed as Location Suggestions', async () => {
+  it('answers Nominatim\'s matches for what the Host typed as Location Suggestions', async () => {
     const host = await signUpUser()
 
     const answer = await suggestLocations(host.headers, 'Prospect Park')
@@ -107,6 +107,19 @@ describe('GET /location-suggestions', () => {
 
     expect(answer.statusCode).toBe(502)
     expect(answer.json()).toEqual({ error: 'location_search_unavailable', message: 'Location suggestions are unavailable. Type the location instead.' })
+  })
+
+  it('waits its turn so Nominatim gets at most one request per interval', async () => {
+    const startedAt: number[] = []
+    const search = createNominatimLocationSearch(nominatim, {
+      fetcher: async () => { startedAt.push(Date.now()); return Response.json(NOMINATIM_PROSPECT_PARK) },
+      requestIntervalMs: 200,
+    })
+
+    await Promise.all([search.suggest('Prospect Park'), search.suggest('Prospect Park South')])
+
+    expect(startedAt).toHaveLength(2)
+    expect(startedAt[1]! - startedAt[0]!).toBeGreaterThanOrEqual(190)
   })
 
   it('rejects a signed-out request', async () => {

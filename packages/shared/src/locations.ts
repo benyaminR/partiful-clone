@@ -18,7 +18,7 @@ export const locationSuggestionsQuerySchema = z.object({
 
 export type LocationSuggestionsQuery = z.infer<typeof locationSuggestionsQuerySchema>
 
-/** A place OpenStreetMap (Nominatim) offers for what a Host typed: its label and coordinates. */
+/** A match OpenStreetMap (Nominatim) finds for what a Host typed: its label and coordinates. */
 export const locationSuggestionSchema = locationCoordinatesSchema.extend({
   label: z.string(),
 })
