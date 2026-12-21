@@ -1,0 +1,64 @@
+import { z } from 'zod'
+
+/** The longest first or last name a User may have. */
+export const MAX_NAME_LENGTH = 60
+
+/** Separators people type inside phone numbers, dropped before checking the digits. */
+const PHONE_SEPARATORS = /[\s().-]/g
+
+/** A phone number in any common writing, normalised to E.164 (`+` and up to 15 digits). */
+const phoneSchema = z.string()
+  .transform((phone) => phone.replace(PHONE_SEPARATORS, '').replace(/^00/, '+'))
+  .pipe(z.string().regex(/^\+[1-9]\d{6,14}$/, { error: 'Enter your phone number with its country code, e.g. +1 212 555 0100' }))
+
+const INVALID_BIRTHDAY = 'Enter a valid birthday'
+
+/** A birthday as an ISO calendar date, `YYYY-MM-DD`, no later than today. */
+const birthdaySchema = z.iso.date({ error: INVALID_BIRTHDAY })
+  .refine((birthday) => birthday <= new Date().toISOString().slice(0, 10), { error: INVALID_BIRTHDAY })
+
+/** `PATCH /me/profile`: the profile fields to change. */
+export const profileUpdateRequestSchema = z.object({
+  firstName: z.string().trim().min(1, { error: 'Enter your first name' }).max(MAX_NAME_LENGTH).optional(),
+  lastName: z.string().trim().min(1, { error: 'Enter your last name' }).max(MAX_NAME_LENGTH).optional(),
+  birthday: birthdaySchema.nullable().optional(),
+  phone: phoneSchema.nullable().optional(),
+})
+
+export type ProfileUpdateRequest = z.infer<typeof profileUpdateRequestSchema>
+
+/** `GET /me/profile`: the signed-in User's own profile, birthday year and phone number included. */
+export const ownProfileSchema = z.object({
+  id: z.uuid(),
+  email: z.email(),
+  /** Null until the User sets up their profile after sign up. */
+  firstName: z.string().nullable(),
+  lastName: z.string().nullable(),
+  /** The photo's path on the API, e.g. `/avatars/<key>`; null when the User has none. */
+  avatarUrl: z.string().nullable(),
+  birthday: z.iso.date().nullable(),
+  phone: z.string().nullable(),
+  joinedAt: z.iso.datetime(),
+})
+
+export type OwnProfile = z.infer<typeof ownProfileSchema>
+
+/** The month and day of a birthday: all another User may know of it. The year stays private. */
+export const birthdayMonthDaySchema = z.object({
+  month: z.int().min(1).max(12),
+  day: z.int().min(1).max(31),
+})
+
+export type BirthdayMonthDay = z.infer<typeof birthdayMonthDaySchema>
+
+/** `GET /users/:id`: a User's profile as other Users see it, with no birthday year, phone number or email. */
+export const userProfileSchema = z.object({
+  id: z.uuid(),
+  firstName: z.string().nullable(),
+  lastName: z.string().nullable(),
+  avatarUrl: z.string().nullable(),
+  birthday: birthdayMonthDaySchema.nullable(),
+  joinedAt: z.iso.datetime(),
+})
+
+export type UserProfile = z.infer<typeof userProfileSchema>

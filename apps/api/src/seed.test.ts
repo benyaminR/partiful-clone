@@ -27,3 +27,14 @@ describe('seedDatabase', () => {
     await expect(seedDatabase(db)).resolves.toBeUndefined()
   })
 })
+
+describe('seedDatabase profiles', () => {
+  it('gives test Users a set-up profile, some with a phone number for contact matching', async () => {
+    await seedDatabase(db)
+
+    const logIn = await app.inject({ method: 'POST', url: '/auth/log-in', payload: { email: 'ada@partiful-clone.test', password: 'partiful-test' } })
+    const profile = await app.inject({ method: 'GET', url: '/me/profile', headers: { authorization: `Bearer ${logIn.json().accessToken}` } })
+
+    expect(profile.json()).toMatchObject({ firstName: 'Ada', lastName: 'Lovelace', phone: '+12125550101' })
+  })
+})

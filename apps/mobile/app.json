@@ -26,7 +26,22 @@
     "plugins": [
       "expo-router",
       "expo-status-bar",
-      "expo-secure-store"
+      "expo-secure-store",
+      "@react-native-community/datetimepicker",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a profile photo from your library.",
+          "cameraPermission": "Take a profile photo with your camera.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-contacts",
+        {
+          "contactsPermission": "See which of your contacts are already Users, to invite them to Events."
+        }
+      ]
     ],
     "scheme": "partiful-clone"
   }

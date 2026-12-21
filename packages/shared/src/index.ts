@@ -15,3 +15,14 @@ export {
   type SessionUser,
   type SignUpRequest,
 } from './auth.ts'
+export {
+  MAX_NAME_LENGTH,
+  birthdayMonthDaySchema,
+  ownProfileSchema,
+  profileUpdateRequestSchema,
+  userProfileSchema,
+  type BirthdayMonthDay,
+  type OwnProfile,
+  type ProfileUpdateRequest,
+  type UserProfile,
+} from './profile.ts'
