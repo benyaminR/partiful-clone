@@ -294,7 +294,7 @@ describe('POST /rooms/:id/messages', () => {
     const answer = await postRoomMessage(owner.headers, general.id, { text: `Hi @${outsider.displayName}`, mentionedUserIds: [outsider.user.id] })
 
     expect(answer.statusCode).toBe(400)
-    expect(answer.json()).toEqual({ error: 'cannot_mention', message: 'Mention only Members of this Community' })
+    expect(answer.json()).toEqual({ error: 'cannot_mention', message: 'Mention only other Community Members' })
     expect(await inboxOf(outsider.headers)).toEqual([])
   })
 })
@@ -383,6 +383,19 @@ describe('GET /rooms/:id/messages', () => {
 
     expect(answer.statusCode).toBe(200)
     expect(answer.json()).toEqual({ messages: [posted], olderCursor: null })
+  })
+
+  it('refuses a page before a Room Message of another Room', async () => {
+    const owner = await signUpUser()
+    const community = await createCommunity(owner.headers)
+    const general = await roomNamed(owner.headers, community.id, 'General')
+    const announcements = await roomNamed(owner.headers, community.id, 'Announcements')
+    const elsewhere = roomMessageSchema.parse((await postRoomMessage(owner.headers, announcements.id, { text: 'Race on Sunday' })).json())
+
+    const answer = await readRoomHistory(owner.headers, general.id, { before: elsewhere.id })
+
+    expect(answer.statusCode).toBe(400)
+    expect(answer.json()).toMatchObject({ error: 'invalid_request' })
   })
 
   it('keeps each Room\'s Room Messages to itself', async () => {

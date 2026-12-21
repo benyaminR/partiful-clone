@@ -351,7 +351,7 @@ export const communityInvites = pgTable('community_invites', {
   token: text('token').notNull().unique(),
 })
 
-/** A Room: a topic-based chat channel of a Community. Only the Owner and Admins post in one where `only_admins_post` is set, as in Announcements. */
+/** A Room of a Community, on one topic. Only the Owner and Admins post in one where `only_admins_post` is set, as in Announcements. */
 export const rooms = pgTable('rooms', {
   id: uuid('id').primaryKey().defaultRandom(),
   communityId: uuid('community_id').notNull().references(() => communities.id, { onDelete: 'cascade' }),

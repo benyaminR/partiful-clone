@@ -90,7 +90,8 @@ export function registerRoomRoutes(
     if (found.role === undefined) return reply.code(403).send(NOT_IN_COMMUNITY)
     const parsed = roomHistoryQuerySchema.safeParse(request.query)
     if (!parsed.success) return reply.code(400).send(invalidRequest(parsed.error.issues[0]?.message))
-    return readRoomHistory(db, found.room.id, parsed.data)
+    const history = await readRoomHistory(db, found.room.id, parsed.data)
+    return history ?? reply.code(400).send(invalidRequest('This is not a page of this Room\'s history'))
   })
 
   app.post<{ Params: { id: string } }>('/rooms/:id/messages', async (request, reply) => {
@@ -176,4 +177,4 @@ const ONLY_ADMINS_POST: ApiError = { error: 'only_admins_post', message: 'Only t
 
 const ROOM_PHOTO_NOT_FOUND: ApiError = { error: 'room_photo_not_found', message: 'This Room Photo does not exist' }
 
-const CANNOT_MENTION: ApiError = { error: 'cannot_mention', message: 'Mention only Members of this Community' }
+const CANNOT_MENTION: ApiError = { error: 'cannot_mention', message: 'Mention only other Community Members' }

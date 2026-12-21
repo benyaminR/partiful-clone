@@ -85,8 +85,16 @@ async function readMentions(db: Database, roomMessageIds: string[]): Promise<Map
   return mentioned
 }
 
-/** A page of the Room's history: its `limit` newest Room Messages, or the `limit` posted before the Room Message `before`; newest first. */
-export async function readRoomHistory(db: Database, roomId: string, { before, limit }: { before?: string, limit: number }): Promise<RoomHistory> {
+/**
+ * A page of the Room's history: its `limit` newest Room Messages, or the `limit` posted before the Room Message `before`;
+ * newest first. `undefined` when `before` is no Room Message of the Room.
+ */
+export async function readRoomHistory(db: Database, roomId: string, { before, limit }: { before?: string, limit: number }): Promise<RoomHistory | undefined> {
+  if (before !== undefined) {
+    const [cursor] = await db.select({ id: roomMessages.id }).from(roomMessages).where(and(eq(roomMessages.id, before), eq(roomMessages.roomId, roomId)))
+    if (cursor === undefined) return undefined
+  }
+  // The cursor's `created_at` is compared in SQL: a JavaScript Date would drop its microseconds.
   const rows = await selectRoomMessages(db)
     .where(and(
       eq(roomMessages.roomId, roomId),

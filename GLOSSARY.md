@@ -356,7 +356,7 @@ A photo from the author's library attached to a Comment, kept in object storage.
 _Avoid_: Attachment, image post
 
 **Mention**:
-An @name in a Comment's text naming one of the Event's Hosts or a Guest its Guest List shows the author, picked from the composer's suggestions as they type @. Each mentioned User gets a Notification, except the author of the Comment replied to, whom the reply's Notification already tells. In a Room Message, an @name names another Member of the Room's Community, who gets a Notification.
+An @name in a Comment's text naming one of the Event's Hosts or a Guest its Guest List shows the author, picked from the composer's suggestions as they type @. Each mentioned User gets a Notification, except the author of the Comment replied to, whom the reply's Notification already tells. In a Room Message, an @name names another Community Member of the Room's Community, who gets a Notification.
 _Avoid_: Tag, ping
 
 **GIF**:
