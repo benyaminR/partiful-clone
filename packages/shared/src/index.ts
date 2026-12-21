@@ -431,3 +431,18 @@ export {
   type ExploreCarousels,
   type ExploreQuery,
 } from './explore.ts'
+export {
+  CALENDAR_FILTERS,
+  calendarDayQuerySchema,
+  calendarEntrySchema,
+  calendarFilterSchema,
+  calendarQuerySchema,
+  calendarSchema,
+  eventsOnDaySchema,
+  type Calendar,
+  type CalendarDayQuery,
+  type CalendarEntry,
+  type CalendarFilter,
+  type CalendarQuery,
+  type EventsOnDay,
+} from './calendar.ts'

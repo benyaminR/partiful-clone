@@ -31,8 +31,8 @@ import { useLocationSuggestions } from './use-location-suggestions'
 /** The device's IANA timezone, the zone a new Event's times are entered and shown in. */
 const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
-const blankInput = (): EventEditorInput => ({
-  title: '', startDate: '', startTime: '', endDate: '', endTime: '', timezone: deviceTimezone(), locationText: '', locationCoordinates: null, locationCity: null, description: '',
+const blankInput = (startDate = ''): EventEditorInput => ({
+  title: '', startDate, startTime: '', endDate: '', endTime: '', timezone: deviceTimezone(), locationText: '', locationCoordinates: null, locationCity: null, description: '',
   titleFont: DEFAULT_TITLE_FONT, theme: DEFAULT_THEME, effect: DEFAULT_EFFECT, capacity: '', waitlistEnabled: false, plusOneLimit: 0,
   customFields: [], sections: [],
   requiresGuestApproval: false,
@@ -56,8 +56,12 @@ async function coverAndPublish(eventId: string, cover: PickedCover | undefined, 
   return { covered, published }
 }
 
-/** The single scrolling Event editor: a Host fills in the Event, then saves it as a Draft or Publishes it. */
+/**
+ * The single scrolling Event editor: a Host fills in the Event, then saves it as a Draft or Publishes it. Opened from the
+ * Calendar's + Add, it starts with that `date` (`YYYY-MM-DD`) as the start date.
+ */
 export function EventEditorScreen() {
+  const { date } = useLocalSearchParams<{ date?: string }>()
   const { authorizedFetch, stage } = useSession()
   const [formKey, setFormKey] = useState(0)
   const [cover, setCover] = useState<PickedCover>()
@@ -83,7 +87,7 @@ export function EventEditorScreen() {
   return (
     <EventEditorForm
       key={formKey}
-      initialInput={blankInput()}
+      initialInput={blankInput(date)}
       header={(
         <>
           <Pressable testID="event-cover" accessibilityRole="button" accessibilityLabel="Pick a cover" onPress={() => setIsPickingCover(true)}>

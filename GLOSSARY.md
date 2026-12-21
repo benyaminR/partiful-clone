@@ -140,6 +140,14 @@ _Avoid_: Calendar export, invite file
 A User's personal `.ics` of the Events they are Going to or Hosting (as Host or Cohost), never a Draft, which Google Calendar, iCal and Outlook add and fetch again, so it follows their RSVPs. A Cancelled Event stays in it marked cancelled, and it shows every address in full. Served by the API at `/calendar-sync/{token}/calendar.ics`, whose secret token is the only proof of whose feed it is; Settings → Calendar Sync shows the URL and can regenerate it, which ends the old URL.
 _Avoid_: iCal feed, calendar subscription, subscribe (for adding it)
 
+**Calendar tab**:
+The tab with a month grid of the viewer's Events (Cover thumbnails on their days), a Today shortcut, a month/list toggle and the filters Going, Hosting, Interested and Invites, which keep the Events matching any filter that is on. Selecting a day shows Your events, with + Add opening the Event editor on that date, and Events on this day.
+_Avoid_: Planner, schedule
+
+**Events on this day**:
+The Calendar tab's list of the upcoming Published Public Events in the viewer's current Explore City on the selected day, each with an Interested star.
+_Avoid_: Suggestions, nearby events
+
 **Next Up**:
 The Home tab listing the upcoming Published Events where the viewer is Going, Maybe, Host or Cohost.
 _Avoid_: Upcoming (as the tab's name), my plans
