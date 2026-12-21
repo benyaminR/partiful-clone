@@ -1071,7 +1071,7 @@ function refuseRsvp(event: Event, rsvpSettings: RsvpSettings, guestStatus: Guest
 const RSVPS_CLOSED: ApiError = { error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' }
 
 /** The SQL twin of `!isPast(event, now())`. */
-const isNotPast = gt(sql`coalesce(${events.endsAt}, ${events.startsAt} + make_interval(hours => ${DEFAULT_EVENT_HOURS}))`, sql`now()`)
+export const isNotPast = gt(sql`coalesce(${events.endsAt}, ${events.startsAt} + make_interval(hours => ${DEFAULT_EVENT_HOURS}))`, sql`now()`)
 
 /** Whether `user` is a Guest of the Event in one of `statuses`. */
 const isGuestOf = (db: Database, user: SessionUser, statuses: GuestStatus[]) => exists(
@@ -1079,7 +1079,7 @@ const isGuestOf = (db: Database, user: SessionUser, statuses: GuestStatus[]) => 
     .where(and(eq(guests.eventId, events.id), eq(guests.userId, user.id), inArray(guests.status, statuses))),
 )
 
-const selectHomeEvents = (db: Database, viewer: SessionUser, where: SQL | undefined) =>
+export const selectHomeEvents = (db: Database, viewer: SessionUser, where: SQL | undefined) =>
   selectEvents(db, viewer).where(where).orderBy(asc(events.startsAt), asc(events.createdAt)).then((rows) => rows.map((row) => toEvent(row, viewer)))
 
 async function toEventPage(db: Database, event: Event, viewer: SessionUser, now: Date): Promise<EventPage> {
