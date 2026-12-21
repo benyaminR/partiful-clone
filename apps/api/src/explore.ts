@@ -1,5 +1,5 @@
 import { and, asc, eq, gte, inArray, notExists, or, sql } from 'drizzle-orm'
-import type { City, ExploreCollection, ExploreFeed, SearchEventResult, SessionUser } from '@partiful-clone/shared'
+import type { City, ExploreCollection, ExploreCarousels, SearchEventResult, SessionUser } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
 import { isNotPast, selectHomeEvents } from './event-routes.ts'
 import { blocks, cities, collections, events, guests, interests, ticketTiers } from './schema.ts'
@@ -22,10 +22,10 @@ export async function readCity(db: Database, cityId: string): Promise<City | und
 }
 
 /**
- * The Discovery feed of a City: each Collection that has Events, and Trending. Both draw on the City's upcoming Published
+ * The carousels Explore shows for a City: each Collection that has Events, and Trending. Both draw on the City's upcoming Published
  * Public Events, never those of a User who Blocks the viewer or whom the viewer Blocks.
  */
-export async function readExploreFeed(db: Database, viewer: SessionUser, city: City): Promise<ExploreFeed> {
+export async function readExploreCarousels(db: Database, viewer: SessionUser, city: City): Promise<ExploreCarousels> {
   const inCity = and(
     eq(events.status, 'Published'),
     eq(events.visibility, 'Public'),
@@ -37,7 +37,7 @@ export async function readExploreFeed(db: Database, viewer: SessionUser, city: C
     ))),
   )
   const since = new Date(Date.now() - TRENDING_DAYS * DAY_MS)
-  const recentRsvps = db.$count(guests, and(eq(guests.eventId, events.id), inArray(guests.status, ['Going', 'Maybe']), gte(guests.createdAt, since)))
+  const recentRsvps = db.$count(guests, and(eq(guests.eventId, events.id), inArray(guests.status, ['Going', 'Maybe']), gte(guests.statusChangedAt, since)))
   const recentStars = db.$count(interests, and(eq(interests.eventId, events.id), gte(interests.createdAt, since)))
   const candidates = await db.select({
     id: events.id,

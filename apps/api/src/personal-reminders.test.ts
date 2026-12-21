@@ -112,13 +112,13 @@ async function personalRemindersReceived(headers: AuthorizationHeaders) {
 }
 
 /**
- * Runs the jobs of APIs over this run's database whose clock is two minutes ahead until `isDone` holds. They send the
- * Personal Reminders of every Event in the database that fall due within those two minutes, so each test's Personal
+ * Runs the jobs of APIs over this run's database whose clock is `minutesAhead` minutes ahead until `isDone` holds. They
+ * send the Personal Reminders of every Event in the database that fall due within those minutes, so each test's Personal
  * Reminders go to Users only it signed up.
  */
-async function runSchedulerTwoMinutesLater(isDone: () => Promise<void>, apiCount = 1, minutesAhead = 2) {
-  const twoMinutesLater = new Date(Date.now() + minutesAhead * MINUTE)
-  const apps = Array.from({ length: apiCount }, () => buildApp({ sql, clock: () => twoMinutesLater }, { schedulerIntervalMs: 20 }))
+async function runSchedulerAhead(isDone: () => Promise<void>, { apiCount = 1, minutesAhead = 2 } = {}) {
+  const later = new Date(Date.now() + minutesAhead * MINUTE)
+  const apps = Array.from({ length: apiCount }, () => buildApp({ sql, clock: () => later }, { schedulerIntervalMs: 20 }))
   try {
     await Promise.all(apps.map((api) => api.ready()))
     await vi.waitFor(isDone, { timeout: 5000, interval: 50 })
@@ -137,13 +137,13 @@ describe('the scheduler', () => {
     const event = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + MINUTE))
     await remindMe(viewer.headers, event.id)
 
-    await runSchedulerTwoMinutesLater(async () => expect(await personalRemindersReceived(viewer.headers)).toHaveLength(1), 3)
+    await runSchedulerAhead(async () => expect(await personalRemindersReceived(viewer.headers)).toHaveLength(1), { apiCount: 3 })
     // Setting it again once sent sends nothing more.
     await remindMe(viewer.headers, event.id)
     // Set only now: once it arrives, the scheduler has run again over the Personal Reminder already sent.
     const later = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + MINUTE))
     await remindMe(viewer.headers, later.id)
-    await runSchedulerTwoMinutesLater(async () => expect(await personalRemindersReceived(viewer.headers)).toHaveLength(2))
+    await runSchedulerAhead(async () => expect(await personalRemindersReceived(viewer.headers)).toHaveLength(2))
 
     expect(await personalRemindersReceived(viewer.headers)).toEqual([
       { eventId: event.id, text: PERSONAL_REMINDER_TEXT },
@@ -180,7 +180,7 @@ describe('the scheduler', () => {
 
     // Five minutes ahead, beyond the two minutes the schedulers of other test files run ahead: none of them can claim a Personal
     // Reminder here between its being set and the Event being Cancelled or made Private.
-    await runSchedulerTwoMinutesLater(async () => expect(await personalRemindersReceived(viewer.headers)).toHaveLength(1), 1, 5)
+    await runSchedulerAhead(async () => expect(await personalRemindersReceived(viewer.headers)).toHaveLength(1), { minutesAhead: 5 })
 
     expect(await personalRemindersReceived(viewer.headers)).toEqual([{ eventId: due.id, text: PERSONAL_REMINDER_TEXT }])
   })

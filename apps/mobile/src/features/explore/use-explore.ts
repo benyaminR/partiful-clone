@@ -1,11 +1,11 @@
-import type { City, ExploreFeed } from '@partiful-clone/shared'
+import type { City, ExploreCarousels } from '@partiful-clone/shared'
 import * as Location from 'expo-location'
 import * as SecureStore from 'expo-secure-store'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useState } from 'react'
 import { useSession } from '@/features/auth/session-provider'
 import { API_URL } from '@/features/health/api-url'
-import { fetchCities, fetchExploreFeed, type ExploreRequest } from './explore-api'
+import { fetchCities, fetchExploreCarousels, type ExploreRequest } from './explore-api'
 import { readExploreLocation, saveExploreLocation, type ExploreLocation, type ExploreLocationStorage } from './explore-location'
 
 /** The device's own store, which survives app restarts. */
@@ -15,7 +15,7 @@ const deviceStorage: ExploreLocationStorage = {
 }
 
 /**
- * Explore's Cities, the kept choice of City or Near me, and the Discovery feed for it, read each time the tab is focused.
+ * Explore's Cities, the kept choice of City or Near me, and the carousels for it, read each time the tab is focused.
  * With no choice kept, the first City shows.
  */
 export function useExplore() {
@@ -23,7 +23,7 @@ export function useExplore() {
   const [cities, setCities] = useState<City[]>()
   const [kept, setKept] = useState<ExploreLocation>()
   const [isKeptLoaded, setIsKeptLoaded] = useState(false)
-  const [feed, setFeed] = useState<ExploreFeed>()
+  const [carousels, setCarousels] = useState<ExploreCarousels>()
   const [message, setMessage] = useState<string>()
 
   useEffect(() => {
@@ -54,10 +54,10 @@ export function useExplore() {
     let isFocused = true
     void (async () => {
       const request = await toRequest(locationKey === NEAR_ME ? { kind: 'near-me' } : { kind: 'city', cityId: locationKey })
-      const result = typeof request === 'string' ? { isOk: false as const, message: request } : await fetchExploreFeed(API_URL, request, authorizedFetch)
+      const result = typeof request === 'string' ? { isOk: false as const, message: request } : await fetchExploreCarousels(API_URL, request, authorizedFetch)
       if (!isFocused) return
       if (result.isOk) {
-        setFeed(result.feed)
+        setCarousels(result.carousels)
         setMessage(undefined)
       } else {
         setMessage(result.message)
@@ -72,7 +72,7 @@ export function useExplore() {
     void saveExploreLocation(deviceStorage, next)
   }, [])
 
-  return { cities, location, feed, message, switchTo }
+  return { cities, location, carousels, message, switchTo }
 }
 
 /** Stands for Near me where a City's id would be. */

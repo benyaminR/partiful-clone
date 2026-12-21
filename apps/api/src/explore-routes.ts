@@ -1,10 +1,10 @@
 import type { FastifyInstance } from 'fastify'
-import { exploreQuerySchema, type ApiError, type Cities, type ExploreFeed } from '@partiful-clone/shared'
+import { exploreQuerySchema, type ApiError, type Cities, type ExploreCarousels } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
-import { readCities, readCity, readExploreFeed, readNearestCity } from './explore.ts'
+import { readCities, readCity, readExploreCarousels, readNearestCity } from './explore.ts'
 import { readSignedInUser } from './sessions.ts'
 
-/** Explore: the Cities to switch between, and the Discovery feed of one. */
+/** Explore: the Cities to switch between, and the carousels of one. */
 export function registerExploreRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string): void {
   app.get('/explore/cities', async (request, reply) => {
     const user = await readSignedInUser(request.headers.authorization, accessTokenSecret)
@@ -24,7 +24,7 @@ export function registerExploreRoutes(app: FastifyInstance, db: Database, access
       ? await readCity(db, query.data.cityId)
       : await readNearestCity(db, query.data.latitude, query.data.longitude)
     if (city === undefined) return reply.code(404).send({ error: 'city_not_found', message: 'This City does not exist' } satisfies ApiError)
-    return await readExploreFeed(db, user, city) satisfies ExploreFeed
+    return await readExploreCarousels(db, user, city) satisfies ExploreCarousels
   })
 }
 

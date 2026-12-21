@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { afterAll, describe, expect, inject, it } from 'vitest'
-import { citiesSchema, eventSchema, exploreFeedSchema, sessionSchema } from '@partiful-clone/shared'
+import { citiesSchema, eventSchema, exploreCarouselsSchema, sessionSchema } from '@partiful-clone/shared'
 import { buildApp } from './app.ts'
 import { createDatabase } from './database.ts'
 import { cities, collections, events, guests, interests, ticketTiers } from './schema.ts'
@@ -50,7 +50,7 @@ async function createPublicEvent(headers: AuthorizationHeaders, cityName: string
 async function explore(headers: AuthorizationHeaders, query: Record<string, string>) {
   const answer = await app.inject({ method: 'GET', url: '/explore', headers, query })
   expect(answer.statusCode).toBe(200)
-  return exploreFeedSchema.parse(answer.json())
+  return exploreCarouselsSchema.parse(answer.json())
 }
 
 describe('GET /explore/cities', () => {
@@ -81,10 +81,10 @@ describe('GET /explore', () => {
     const far = await createCity(-60, -170)
     const near = await createCity(-59.9, -169.9)
 
-    const feed = await explore(viewer.headers, { latitude: '-59.95', longitude: '-169.95' })
+    const carousels = await explore(viewer.headers, { latitude: '-59.95', longitude: '-169.95' })
 
-    expect(feed.city.id).toBe(near.id)
-    expect(feed.city.id).not.toBe(far.id)
+    expect(carousels.city.id).toBe(near.id)
+    expect(carousels.city.id).not.toBe(far.id)
   })
 
   it('fills a Collection from its rule: all its tags, its date range, a maximum price, in its City only', async () => {
@@ -112,9 +112,9 @@ describe('GET /explore', () => {
     await createPublicEvent(host.headers, city.name, { tags: ['nye', 'party'], hoursFromNow: 24 * 20 })
     await createPublicEvent(host.headers, elsewhere.name, { tags: ['nye', 'party'], hoursFromNow: 52 })
 
-    const feed = await explore(viewer.headers, { cityId: city.id })
+    const carousels = await explore(viewer.headers, { cityId: city.id })
 
-    const shown = feed.collections.find(({ id }) => id === collection!.id)
+    const shown = carousels.collections.find(({ id }) => id === collection!.id)
     expect(shown?.events.map(({ event }) => event.id)).toEqual([free.id, cheap.id])
   })
 
@@ -126,11 +126,11 @@ describe('GET /explore', () => {
     const [open] = await db.insert(collections).values({ title: `Open ${randomUUID()}`, cityId: city.id, tags: [] }).returning()
     const event = await createPublicEvent(host.headers, city.name, { tags: ['anything'] })
 
-    const feed = await explore(viewer.headers, { cityId: city.id })
+    const carousels = await explore(viewer.headers, { cityId: city.id })
 
-    expect(feed.collections.map(({ id }) => id)).toEqual([open!.id])
-    expect(feed.collections[0]!.events.map(({ event: shown }) => shown.id)).toEqual([event.id])
-    expect(feed.collections.map(({ id }) => id)).not.toContain(empty!.id)
+    expect(carousels.collections.map(({ id }) => id)).toEqual([open!.id])
+    expect(carousels.collections[0]!.events.map(({ event: shown }) => shown.id)).toEqual([event.id])
+    expect(carousels.collections.map(({ id }) => id)).not.toContain(empty!.id)
   })
 
   it('ranks Trending by the RSVPs and Interested stars of the last 7 days, most first', async () => {
@@ -141,26 +141,28 @@ describe('GET /explore', () => {
     const mixed = await createPublicEvent(host.headers, city.name, { title: 'Mixed' })
     const starred = await createPublicEvent(host.headers, city.name, { title: 'Starred' })
     const stale = await createPublicEvent(host.headers, city.name, { title: 'Stale' })
-    const quiet = await createPublicEvent(host.headers, city.name, { title: 'Quiet' })
+    const late = await createPublicEvent(host.headers, city.name, { title: 'Late' })
     await db.insert(guests).values([
       { eventId: mixed.id, userId: fans[0]!.user.id, status: 'Going' },
       { eventId: mixed.id, userId: fans[1]!.user.id, status: 'Maybe' },
       // Invited is no RSVP, and an RSVP older than 7 days does not count.
       { eventId: mixed.id, userId: fans[2]!.user.id, status: 'Invited' },
-      ...fans.map(({ user }) => ({ eventId: stale.id, userId: user.id, status: 'Going' as const, createdAt: daysAgo(8) })),
+      ...fans.map(({ user }) => ({ eventId: stale.id, userId: user.id, status: 'Going' as const, createdAt: daysAgo(8), statusChangedAt: daysAgo(8) })),
+      // Invited 8 days ago, but RSVPed today: these count.
+      ...fans.slice(0, 2).map(({ user }) => ({ eventId: late.id, userId: user.id, status: 'Going' as const, createdAt: daysAgo(8) })),
     ])
     await db.insert(interests).values([
       { eventId: mixed.id, userId: fans[3]!.user.id },
       ...fans.slice(0, 3).map(({ user }) => ({ eventId: starred.id, userId: user.id })),
       { eventId: stale.id, userId: fans[0]!.user.id },
-      { eventId: quiet.id, userId: fans[4]!.user.id, createdAt: daysAgo(9) },
+      { eventId: late.id, userId: fans[4]!.user.id, createdAt: daysAgo(9) },
     ])
 
-    const feed = await explore(viewer.headers, { cityId: city.id })
+    const carousels = await explore(viewer.headers, { cityId: city.id })
 
-    // starred: 3 stars; mixed: 2 RSVPs + 1 star = 3; stale: 1 star; quiet: 0. The tie goes to the earlier Event.
-    expect(feed.trending.map(({ event }) => event.title)).toEqual(['Mixed', 'Starred', 'Stale', 'Quiet'])
-    expect(feed.trending.every(({ viewerIsInterested }) => !viewerIsInterested)).toBe(true)
+    // starred: 3 stars; mixed: 2 RSVPs + 1 star = 3; late: 2 RSVPs; stale: 1 star. The tie goes to the earlier Event.
+    expect(carousels.trending.map(({ event }) => event.title)).toEqual(['Mixed', 'Starred', 'Late', 'Stale'])
+    expect(carousels.trending.every(({ viewerIsInterested }) => !viewerIsInterested)).toBe(true)
   })
 
   it('shows only Published, Public, upcoming Events of unblocked Hosts, in Trending and Collections alike', async () => {
@@ -180,10 +182,10 @@ describe('GET /explore', () => {
     expect((await app.inject({ method: 'PUT', url: `/users/${blockedHost.user.id}/block`, headers: viewer.headers })).statusCode).toBeLessThan(300)
     await db.insert(interests).values({ eventId: shown.id, userId: viewer.user.id })
 
-    const feed = await explore(viewer.headers, { cityId: city.id })
+    const carousels = await explore(viewer.headers, { cityId: city.id })
 
-    expect(feed.trending.map(({ event }) => event.title)).toEqual(['Shown'])
-    expect(feed.collections[0]!.events.map(({ event }) => event.title)).toEqual(['Shown'])
-    expect(feed.trending[0]!.viewerIsInterested).toBe(true)
+    expect(carousels.trending.map(({ event }) => event.title)).toEqual(['Shown'])
+    expect(carousels.collections[0]!.events.map(({ event }) => event.title)).toEqual(['Shown'])
+    expect(carousels.trending[0]!.viewerIsInterested).toBe(true)
   })
 })

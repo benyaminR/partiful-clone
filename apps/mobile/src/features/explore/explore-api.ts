@@ -1,10 +1,10 @@
-import { apiErrorSchema, citiesSchema, exploreFeedSchema, type City, type ExploreFeed } from '@partiful-clone/shared'
+import { apiErrorSchema, citiesSchema, exploreCarouselsSchema, type City, type ExploreCarousels } from '@partiful-clone/shared'
 
 /** What to ask the API for: a City, or the City nearest the device's position for Near me. */
 export type ExploreRequest = { kind: 'city', cityId: string } | { kind: 'near-me', latitude: number, longitude: number }
 
 export type CitiesResult = { isOk: true, cities: City[] } | { isOk: false, message: string }
-export type ExploreFeedResult = { isOk: true, feed: ExploreFeed } | { isOk: false, message: string }
+export type ExploreCarouselsResult = { isOk: true, carousels: ExploreCarousels } | { isOk: false, message: string }
 
 const UNREACHABLE = 'Can\'t reach the server. Try again.'
 const UNEXPECTED = 'Something went wrong. Try again.'
@@ -17,13 +17,13 @@ export async function fetchCities(apiUrl: string, fetcher: typeof fetch): Promis
   return parsed.success ? { isOk: true, cities: parsed.data.cities } : { isOk: false, message: UNEXPECTED }
 }
 
-/** The Discovery feed of a City: its Collections and Trending. */
-export async function fetchExploreFeed(apiUrl: string, location: ExploreRequest, fetcher: typeof fetch): Promise<ExploreFeedResult> {
+/** The carousels Explore shows for a City: its Collections and Trending. */
+export async function fetchExploreCarousels(apiUrl: string, location: ExploreRequest, fetcher: typeof fetch): Promise<ExploreCarouselsResult> {
   const query = location.kind === 'city' ? `cityId=${location.cityId}` : `latitude=${location.latitude}&longitude=${location.longitude}`
   const answer = await request(fetcher, `${apiUrl}/explore?${query}`)
   if (!answer.isOk) return answer
-  const parsed = exploreFeedSchema.safeParse(answer.json)
-  return parsed.success ? { isOk: true, feed: parsed.data } : { isOk: false, message: UNEXPECTED }
+  const parsed = exploreCarouselsSchema.safeParse(answer.json)
+  return parsed.success ? { isOk: true, carousels: parsed.data } : { isOk: false, message: UNEXPECTED }
 }
 
 async function request(fetcher: typeof fetch, url: string): Promise<{ isOk: true, json: unknown } | { isOk: false, message: string }> {

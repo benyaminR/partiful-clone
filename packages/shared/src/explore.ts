@@ -34,13 +34,13 @@ export const exploreCollectionSchema = z.object({
 export type ExploreCollection = z.infer<typeof exploreCollectionSchema>
 
 /**
- * The Discovery feed of one City: its Collections that have Events, and Trending, the City's upcoming Public Events
+ * The carousels Explore shows for one City: its Collections that have Events, and Trending, the City's upcoming Public Events
  * ranked by RSVPs and Interested stars of the last 7 days, most first.
  */
-export const exploreFeedSchema = z.object({
+export const exploreCarouselsSchema = z.object({
   city: citySchema,
   collections: z.array(exploreCollectionSchema),
   trending: z.array(searchEventResultSchema),
 })
 
-export type ExploreFeed = z.infer<typeof exploreFeedSchema>
+export type ExploreCarousels = z.infer<typeof exploreCarouselsSchema>

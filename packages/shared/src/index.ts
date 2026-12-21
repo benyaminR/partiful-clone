@@ -423,11 +423,11 @@ export {
   citiesSchema,
   citySchema,
   exploreCollectionSchema,
-  exploreFeedSchema,
+  exploreCarouselsSchema,
   exploreQuerySchema,
   type Cities,
   type City,
   type ExploreCollection,
-  type ExploreFeed,
+  type ExploreCarousels,
   type ExploreQuery,
 } from './explore.ts'

@@ -7,11 +7,11 @@ import { eventStyles } from '@/features/events/event-styles'
 import { useExplore } from './use-explore'
 
 /**
- * The Explore tab: a location switcher (the seeded Cities or Near me), then the City's Collection carousels and the
+ * The Explore tab: the Location Switcher (the seeded Cities or Near me), then the City's Collection carousels and the
  * Trending carousel. The choice is kept on the device.
  */
 export function ExploreScreen() {
-  const { cities, location, feed, message, switchTo } = useExplore()
+  const { cities, location, carousels, message, switchTo } = useExplore()
   const switcherCityId = location?.kind === 'city' ? location.cityId : undefined
   return (
     <ScrollView contentContainerStyle={eventStyles.scroll}>
@@ -36,13 +36,13 @@ export function ExploreScreen() {
         </Pressable>
       </View>
       {message !== undefined && <Text style={eventStyles.error}>{message}</Text>}
-      {feed !== undefined && (
+      {carousels !== undefined && (
         <>
-          <Text style={eventStyles.hint}>Showing {feed.city.name}</Text>
-          {feed.collections.map((collection) => (
+          <Text style={eventStyles.hint}>Showing {carousels.city.name}</Text>
+          {carousels.collections.map((collection) => (
             <Carousel key={collection.id} testID={`explore-collection-${collection.title}`} title={collection.title} results={collection.events} />
           ))}
-          <Carousel testID="explore-trending" title="Trending" results={feed.trending} />
+          <Carousel testID="explore-trending" title="Trending" results={carousels.trending} />
         </>
       )}
     </ScrollView>
