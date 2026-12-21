@@ -15,7 +15,7 @@ export const isPublishedPublic = (event: EventPage): boolean => event.status ===
 
 export const deviceTimezone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone
 
-/** The timezone switcher pills: the Event's zone and the viewer's, picking which one its date and time show in. */
+/** The Timezone pills: the Event's zone and the viewer's, picking which one its date and time show in. */
 export function TimezonePills({ event, shownTimezone, onPick }: { event: EventPage, shownTimezone: string, onPick: (timezone: string) => void }) {
   if (event.isDateTbd) return null
   return (
@@ -64,7 +64,7 @@ export function InterestedAndRemindMe({ event, onChange }: { event: EventPage, o
         />
         {(event.viewerHasPersonalReminder || offersRemindMe(event, new Date())) && (
           <ToggleButton
-            testID="event-page-remind-me" label={event.viewerHasPersonalReminder ? 'Reminder set' : 'Remind me'}
+            testID="event-page-remind-me" label={event.viewerHasPersonalReminder ? 'Remind me ✓' : 'Remind me'}
             isOn={event.viewerHasPersonalReminder} isUpdating={isUpdating}
             onPress={() => update(() => setPersonalReminder(API_URL, event.id, !event.viewerHasPersonalReminder, authorizedFetch))}
           />

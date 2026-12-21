@@ -36,7 +36,7 @@ import { useEvent } from './use-event'
  * The Event page: title, date/time with timezone, location, description, Custom Fields, Event Sections, Host, Guest List Preview
  * and the Event's link with Copy link and Share, drawn in the Event's Title Font and Theme under its
  * Effect, the same for every viewer. Its Host and Cohosts get the Host Action Bar; the Host can
- * publish a Draft here; anyone can RSVP to a Published Event. A Published Public Event adds timezone switcher pills, the Interested star, Remind me and a Host card with Follow. An Event polling its Guests shows "Date TBD" and its Date Poll. An Event with a Chip In shows its Chip In card, and every Event its live Activity Feed. A Cancelled Event shows a Cancelled banner.
+ * publish a Draft here; anyone can RSVP to a Published Event. A Published Public Event adds Timezone pills, the Interested star, Remind me and a Host card with Follow. An Event polling its Guests shows "Date TBD" and its Date Poll. An Event with a Chip In shows its Chip In card, and every Event its live Activity Feed. A Cancelled Event shows a Cancelled banner.
  */
 export function EventPageScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -45,7 +45,7 @@ export function EventPageScreen() {
   const [isPublishing, setIsPublishing] = useState(false)
   const [isRsvping, setIsRsvping] = useState(false)
   const [isSettingPaidFlag, setIsSettingPaidFlag] = useState(false)
-  // The timezone switcher pill picked; the Event's own zone until the viewer picks theirs.
+  // The Timezone pill picked; the Event's own zone until the viewer picks theirs.
   const [shownTimezone, setShownTimezone] = useState<string>()
 
   async function publish() {

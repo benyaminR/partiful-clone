@@ -45,7 +45,7 @@ async function createPublishedEvent(headers: AuthorizationHeaders, visibility: '
 
 const remindMe = (headers: AuthorizationHeaders, eventId: string) => app.inject({ method: 'PUT', url: `/events/${eventId}/personal-reminder`, headers })
 
-const removeReminder = (headers: AuthorizationHeaders, eventId: string) => app.inject({ method: 'DELETE', url: `/events/${eventId}/personal-reminder`, headers })
+const removePersonalReminder = (headers: AuthorizationHeaders, eventId: string) => app.inject({ method: 'DELETE', url: `/events/${eventId}/personal-reminder`, headers })
 
 const viewEvent = async (headers: AuthorizationHeaders, eventId: string) => {
   const answer = await app.inject({ method: 'GET', url: `/events/${eventId}`, headers })
@@ -73,7 +73,7 @@ describe('PUT and DELETE /events/:id/personal-reminder', () => {
     const event = await createPublishedEvent(host.headers, 'Public')
     await remindMe(viewer.headers, event.id)
 
-    const answer = await removeReminder(viewer.headers, event.id)
+    const answer = await removePersonalReminder(viewer.headers, event.id)
 
     expect(answer.statusCode).toBe(200)
     expect(eventPageSchema.parse(answer.json())).toMatchObject({ viewerHasPersonalReminder: false })
@@ -99,9 +99,9 @@ describe('PUT and DELETE /events/:id/personal-reminder', () => {
     const event = await createPublishedEvent(host.headers, 'Public')
 
     expect((await remindMe(host.headers, randomUUID())).statusCode).toBe(404)
-    expect((await removeReminder(host.headers, randomUUID())).statusCode).toBe(404)
+    expect((await removePersonalReminder(host.headers, randomUUID())).statusCode).toBe(404)
     expect((await remindMe({}, event.id)).statusCode).toBe(401)
-    expect((await removeReminder({}, event.id)).statusCode).toBe(401)
+    expect((await removePersonalReminder({}, event.id)).statusCode).toBe(401)
   })
 })
 
@@ -113,8 +113,8 @@ async function personalRemindersReceived(headers: AuthorizationHeaders) {
 
 /**
  * Runs the jobs of APIs over this run's database whose clock is two minutes ahead until `isDone` holds. They send the
- * Personal Reminders of every Event in the database that fall due within those two minutes, so each test's reminders
- * go to Users only it signed up.
+ * Personal Reminders of every Event in the database that fall due within those two minutes, so each test's Personal
+ * Reminders go to Users only it signed up.
  */
 async function runSchedulerTwoMinutesLater(isDone: () => Promise<void>, apiCount = 1) {
   const twoMinutesLater = new Date(Date.now() + 2 * MINUTE)
@@ -138,7 +138,9 @@ describe('the scheduler', () => {
     await remindMe(viewer.headers, event.id)
 
     await runSchedulerTwoMinutesLater(async () => expect(await personalRemindersReceived(viewer.headers)).toHaveLength(1), 3)
-    // Set only now: once it arrives, the scheduler has run again over the reminder already sent.
+    // Setting it again once sent sends nothing more.
+    await remindMe(viewer.headers, event.id)
+    // Set only now: once it arrives, the scheduler has run again over the Personal Reminder already sent.
     const later = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + MINUTE))
     await remindMe(viewer.headers, later.id)
     await runSchedulerTwoMinutesLater(async () => expect(await personalRemindersReceived(viewer.headers)).toHaveLength(2))
@@ -149,7 +151,7 @@ describe('the scheduler', () => {
     ])
     expect(await personalRemindersReceived(other.headers)).toEqual([])
     expect(await personalRemindersReceived(host.headers)).toEqual([])
-    expect(await viewEvent(viewer.headers, event.id)).toMatchObject({ viewerHasPersonalReminder: false })
+    expect(await viewEvent(viewer.headers, event.id)).toMatchObject({ viewerHasPersonalReminder: true })
   })
 
   it('sends no Personal Reminder not yet due, removed, or on an Event Cancelled or made Private', async () => {
@@ -161,7 +163,7 @@ describe('the scheduler', () => {
 
     const removed = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + MINUTE))
     await remindMe(viewer.headers, removed.id)
-    await removeReminder(viewer.headers, removed.id)
+    await removePersonalReminder(viewer.headers, removed.id)
 
     const cancelled = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + MINUTE))
     await remindMe(viewer.headers, cancelled.id)

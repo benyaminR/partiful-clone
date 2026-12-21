@@ -1,4 +1,4 @@
-/** A timezone switcher pill on a Public Event's page: the zone its date and time show in once picked. */
+/** One of the Timezone pills on a Public Event's page: the zone its date and time show in once picked. */
 export type TimezonePill = { timezone: string, label: string }
 
 /** The Event's timezone pills: its own zone and, when the viewer is elsewhere, theirs, each named as it reads when the Event starts. */
