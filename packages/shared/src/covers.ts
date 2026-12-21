@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { gifIdSchema } from './gifs.ts'
 
 /** The category tabs of the Poster library, in the order the Cover picker shows them. */
 export const POSTER_CATEGORIES = [
@@ -71,10 +72,19 @@ export const pickPosterRequestSchema = z.object({ posterId: posterIdSchema })
 
 export type PickPosterRequest = z.infer<typeof pickPosterRequestSchema>
 
-/** An Event's Cover: a Poster from the library, or an image its Host uploaded, served from `url` on the API. */
+/** `PUT /events/:id/cover/gif`: make a GIF from the GIF picker the Event's Cover. */
+export const pickGifCoverRequestSchema = z.object({ gifId: gifIdSchema })
+
+export type PickGifCoverRequest = z.infer<typeof pickGifCoverRequestSchema>
+
+/**
+ * An Event's Cover: a Poster from the library, an image its Host uploaded, served from `url` on the API, or a GIF,
+ * served from `url` on Giphy.
+ */
 export const coverSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('Poster'), posterId: posterIdSchema }),
   z.object({ kind: z.literal('Upload'), url: z.string() }),
+  z.object({ kind: z.literal('Gif'), gifId: gifIdSchema, url: z.url() }),
 ])
 
 export type Cover = z.infer<typeof coverSchema>

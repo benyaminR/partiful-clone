@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_COMMENT_LENGTH, activityFeedSchema, activityFeedUpdateSchema, commentRequestSchema, describeEventChanges } from './activity-feed.ts'
+import { MAX_COMMENT_LENGTH, activityFeedSchema, activityFeedUpdateSchema, commentPhotoSchema, commentRequestSchema, commentSchema, describeEventChanges, mentionableUsersSchema } from './activity-feed.ts'
 
 const comment = {
   id: '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
@@ -7,6 +7,9 @@ const comment = {
   parentId: null,
   author: { id: '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'ada' },
   text: 'Can\'t wait!',
+  gif: null,
+  photo: null,
+  mentions: [],
   createdAt: '2027-01-16T00:00:00.000Z',
 }
 
@@ -40,6 +43,45 @@ describe('commentRequestSchema', () => {
 
   it('rejects a reply to something that is not a Comment id', () => {
     expect(commentRequestSchema.safeParse({ text: 'Same!', parentId: 'nope' }).success).toBe(false)
+  })
+
+  it('accepts a GIF or a Comment Photo without text', () => {
+    expect(commentRequestSchema.parse({ text: '', gifId: 'l0MYt5jPR6QX5pnqM' })).toEqual({ text: '', gifId: 'l0MYt5jPR6QX5pnqM' })
+    expect(commentRequestSchema.parse({ photoId: comment.id })).toEqual({ text: '', photoId: comment.id })
+  })
+
+  it('rejects a Comment with neither text, a GIF nor a Comment Photo', () => {
+    const answer = commentRequestSchema.safeParse({ text: ' ', mentionedUserIds: [] })
+
+    expect(answer.success).toBe(false)
+    expect(answer.error?.issues[0]?.message).toBe('Write something to post')
+  })
+
+  it('rejects a GIF that is not a Giphy id', () => {
+    expect(commentRequestSchema.safeParse({ text: 'Hi', gifId: 'https://example.com/a.gif' }).success).toBe(false)
+  })
+
+  it('accepts the Users a Comment mentions', () => {
+    expect(commentRequestSchema.parse({ text: '@ada hi', mentionedUserIds: [comment.author.id] }))
+      .toEqual({ text: '@ada hi', mentionedUserIds: [comment.author.id] })
+  })
+
+  it('rejects a Mention of something that is not a User id, or more than 20 Mentions', () => {
+    expect(commentRequestSchema.safeParse({ text: '@ada', mentionedUserIds: ['ada'] }).success).toBe(false)
+    expect(commentRequestSchema.safeParse({ text: '@everyone', mentionedUserIds: Array.from({ length: 21 }, () => comment.author.id) }).success).toBe(false)
+  })
+})
+
+describe('commentSchema', () => {
+  it('accepts a Comment with a GIF, a Comment Photo and Mentions', () => {
+    const extras = {
+      ...comment,
+      gif: { id: 'l0MYt5jPR6QX5pnqM', url: 'https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif' },
+      photo: { url: `/comment-photos/${comment.id}` },
+      mentions: [{ id: comment.author.id, displayName: 'ada' }],
+    }
+
+    expect(commentSchema.parse(extras)).toEqual(extras)
   })
 })
 
@@ -107,5 +149,21 @@ describe('activityFeedUpdateSchema', () => {
 
   it('rejects an update of an unknown kind', () => {
     expect(activityFeedUpdateSchema.safeParse({ kind: 'Typing', comment }).success).toBe(false)
+  })
+})
+
+describe('commentPhotoSchema', () => {
+  it('accepts an uploaded Comment Photo\'s id and where the API serves it', () => {
+    const photo = { id: comment.id, url: `/comment-photos/${comment.id}` }
+
+    expect(commentPhotoSchema.parse(photo)).toEqual(photo)
+  })
+})
+
+describe('mentionableUsersSchema', () => {
+  it('accepts the Users a Comment may mention', () => {
+    const offered = { users: [{ id: comment.author.id, displayName: 'ada' }] }
+
+    expect(mentionableUsersSchema.parse(offered)).toEqual(offered)
   })
 })

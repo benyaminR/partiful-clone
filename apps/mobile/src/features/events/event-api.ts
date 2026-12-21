@@ -79,6 +79,12 @@ export const pickPoster = (apiUrl: string, eventId: string, posterId: PosterId, 
     method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ posterId }),
   })
 
+/** Makes a GIF from the GIF picker the Event's Cover. */
+export const pickGifCover = (apiUrl: string, eventId: string, gifId: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
+  requestEvent(fetcher, `${apiUrl}/events/${eventId}/cover/gif`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ gifId }),
+  })
+
 /** Uploads an image as the Event's Cover. `readFile` reads the picked image's local file. */
 export async function uploadCover(
   apiUrl: string, eventId: string, image: PickedPhoto, fetcher: typeof fetch, readFile: typeof fetch = fetch,

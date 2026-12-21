@@ -1,17 +1,32 @@
 import { z } from 'zod'
+import { gifIdSchema } from './gifs.ts'
 import { guestSchema } from './rsvps.ts'
 
 /** The most characters a Comment may have. */
 export const MAX_COMMENT_LENGTH = 2000
 
-/** `POST /events/:id/comments`: a Comment on the Event's Activity Feed, or a reply to one of its Comments. */
+/** The most Users one Comment may mention. */
+export const MAX_MENTIONS = 20
+
+const NOTHING_TO_POST = 'Write something to post'
+
+/**
+ * `POST /events/:id/comments`: a Comment on the Event's Activity Feed, or a reply to one of its Comments. It has text,
+ * a GIF, a Comment Photo, or any of them.
+ */
 export const commentRequestSchema = z.object({
   text: z.string().trim()
-    .min(1, { error: 'Write something to post' })
-    .max(MAX_COMMENT_LENGTH, { error: `A Comment is at most ${MAX_COMMENT_LENGTH} characters` }),
+    .max(MAX_COMMENT_LENGTH, { error: `A Comment is at most ${MAX_COMMENT_LENGTH} characters` })
+    .default(''),
   /** The Comment this one replies to. Replies are one level deep: a reply can't be replied to. */
   parentId: z.uuid().optional(),
-})
+  /** A GIF from the GIF picker. */
+  gifId: gifIdSchema.optional(),
+  /** A Comment Photo the author uploaded to the Event (`POST /events/:id/comment-photos`). */
+  photoId: z.uuid().optional(),
+  /** The Users the text @mentions: the Event's Hosts and the Guests its Guest List shows the author. */
+  mentionedUserIds: z.array(z.uuid()).max(MAX_MENTIONS, { error: `A Comment mentions at most ${MAX_MENTIONS} Users` }).optional(),
+}).refine(({ text, gifId, photoId }) => text !== '' || gifId !== undefined || photoId !== undefined, { error: NOTHING_TO_POST, path: ['text'] })
 
 export type CommentRequest = z.input<typeof commentRequestSchema>
 
@@ -22,7 +37,13 @@ export const commentSchema = z.object({
   /** The Comment this one replies to; `null` for a Comment that is not a reply. */
   parentId: z.uuid().nullable(),
   author: z.object({ id: z.uuid(), displayName: z.string() }),
+  /** Empty for a Comment of only a GIF or a Comment Photo. */
   text: z.string(),
+  gif: z.object({ id: z.string(), url: z.url() }).nullable(),
+  /** The Comment Photo, served from `url` on the API. */
+  photo: z.object({ url: z.string() }).nullable(),
+  /** The Users the Comment mentions, each notified. */
+  mentions: z.array(z.object({ id: z.uuid(), displayName: z.string() })),
   createdAt: z.iso.datetime(),
 })
 
@@ -93,3 +114,19 @@ export const activityFeedUpdateSchema = z.object({
 })
 
 export type ActivityFeedUpdate = z.infer<typeof activityFeedUpdateSchema>
+
+/** `POST /events/:id/comment-photos`: a Comment Photo uploaded to the Event, for the uploader's next Comment to show. */
+export const commentPhotoSchema = z.object({
+  id: z.uuid(),
+  /** Where the API serves the image. */
+  url: z.string(),
+})
+
+export type CommentPhoto = z.infer<typeof commentPhotoSchema>
+
+/** `GET /events/:id/mentionable-users`: whom the viewer may @mention in a Comment: the Event's Hosts and the Guests its Guest List shows them. */
+export const mentionableUsersSchema = z.object({
+  users: z.array(z.object({ id: z.uuid(), displayName: z.string() })),
+})
+
+export type MentionableUsers = z.infer<typeof mentionableUsersSchema>

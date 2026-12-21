@@ -5,6 +5,8 @@ import type { HealthResponse } from '@partiful-clone/shared'
 import { registerActivityFeedRoutes } from './activity-feed-routes.ts'
 import { sendDueAutoReminders } from './auto-reminders.ts'
 import { registerAuthRoutes } from './auth-routes.ts'
+import { createGiphyGifSearch, type GifSearch } from './gif-search.ts'
+import { registerGifRoutes } from './gif-routes.ts'
 import { createNominatimLocationSearch, type LocationSearch } from './location-search.ts'
 import { registerLocationRoutes } from './location-routes.ts'
 import { createObjectStorage, type ObjectStorage } from './object-storage.ts'
@@ -26,6 +28,8 @@ export interface AppDependencies {
   accessTokenSecret?: string
   objectStorage?: ObjectStorage
   locationSearch?: LocationSearch
+  /** Where the GIF picker finds GIFs; `null` hides it. */
+  gifSearch?: GifSearch | null
   /** The time the API runs at: when RSVP Deadlines pass and Auto-Reminders fall due. */
   clock?: () => Date
 }
@@ -40,6 +44,7 @@ export function buildApp(
     accessTokenSecret = readConfig().accessTokenSecret,
     objectStorage = createObjectStorage(readConfig().objectStorage),
     locationSearch = createNominatimLocationSearch(readConfig().nominatim),
+    gifSearch = createGifSearch(readConfig().giphyApiKey),
     clock = () => new Date(),
   }: AppDependencies,
   { logger = false, schedulerIntervalMs = SCHEDULER_INTERVAL_MS } = {},
@@ -62,11 +67,12 @@ export function buildApp(
   registerProfileRoutes(app, db, accessTokenSecret, objectStorage)
   registerLocationRoutes(app, accessTokenSecret, locationSearch)
   registerNotificationRoutes(app, db, accessTokenSecret)
+  registerGifRoutes(app, accessTokenSecret, gifSearch)
 
   // Live routes need the WebSocket plugin loaded first, so they are registered after it.
   const liveUpdates = createLiveUpdates()
   app.register(websocket)
-  app.register(async (scope) => registerActivityFeedRoutes(scope, db, accessTokenSecret, liveUpdates))
+  app.register(async (scope) => registerActivityFeedRoutes(scope, db, accessTokenSecret, liveUpdates, objectStorage))
 
   // The scheduler runs while the app is ready, and stops with it.
   const scheduler = createScheduler({
@@ -80,3 +86,6 @@ export function buildApp(
 
   return app
 }
+
+/** Giphy's GIFs with `giphyApiKey`, or none without a key. */
+const createGifSearch = (giphyApiKey: string | null): GifSearch | null => giphyApiKey === null ? null : createGiphyGifSearch(giphyApiKey)

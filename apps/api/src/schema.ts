@@ -51,6 +51,8 @@ export const events = pgTable('events', {
   coverPosterId: text('cover_poster_id'),
   /** Key of the image the Host uploaded as the Event's Cover, in object storage. */
   coverUploadKey: text('cover_upload_key'),
+  /** Giphy's id of the GIF picked as the Cover. */
+  coverGifId: text('cover_gif_id'),
   titleFont: text('title_font').$type<TitleFont>().notNull().default(DEFAULT_TITLE_FONT),
   theme: text('theme').$type<Theme>().notNull().default(DEFAULT_THEME),
   effect: text('effect').$type<Effect>().notNull().default(DEFAULT_EFFECT),
@@ -220,9 +222,9 @@ export const photos = pgTable('photos', {
 }, (table) => [index('photos_event_id_idx').on(table.eventId)])
 
 /**
- * A post on an Event's Activity Feed: a Comment, a Photo Post or an Event Change Post. A Comment has its `text`, and a
- * reply's `parent_id` is the Comment it replies to (replies are one level deep); a Photo Post has its `photo_id` and goes
- * with its photo; an Event Change Post has its `event_changes`.
+ * A post on an Event's Activity Feed: a Comment, a Photo Post or an Event Change Post. A Comment has its `text`, maybe a
+ * `gif_id` and a `comment_photo_id`, and a reply's `parent_id` is the Comment it replies to (replies are one level
+ * deep); a Photo Post has its `photo_id` and goes with its photo; an Event Change Post has its `event_changes`.
  */
 export const feedPosts = pgTable('feed_posts', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -230,9 +232,14 @@ export const feedPosts = pgTable('feed_posts', {
   kind: text('kind').$type<'Comment' | PhotoPost['kind'] | EventChangePost['kind']>().notNull().default('Comment'),
   authorId: uuid('author_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   parentId: uuid('parent_id').references((): AnyPgColumn => feedPosts.id, { onDelete: 'cascade' }),
+  /** A Comment's text, empty for a Comment of only a GIF or a Comment Photo; null for every other post. */
   text: text('text'),
   photoId: uuid('photo_id').references(() => photos.id, { onDelete: 'cascade' }),
   eventChanges: jsonb('event_changes').$type<EventChange[]>(),
+  /** Giphy's id of the Comment's GIF. */
+  gifId: text('gif_id'),
+  /** The Comment's Comment Photo. */
+  commentPhotoId: uuid('comment_photo_id').references((): AnyPgColumn => commentPhotos.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('feed_posts_event_id_created_at_idx').on(table.eventId, table.createdAt)])
 
@@ -242,3 +249,17 @@ export const eventMutes = pgTable('event_mutes', {
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [primaryKey({ columns: [table.eventId, table.userId] })])
+
+/** A Comment Photo uploaded to an Event by `uploaderId`; its image is in object storage under `comment-photos/{id}`. */
+export const commentPhotos = pgTable('comment_photos', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  uploaderId: uuid('uploader_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+/** A User a Comment @mentions. */
+export const mentions = pgTable('mentions', {
+  feedPostId: uuid('feed_post_id').notNull().references(() => feedPosts.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+}, (table) => [primaryKey({ columns: [table.feedPostId, table.userId] })])

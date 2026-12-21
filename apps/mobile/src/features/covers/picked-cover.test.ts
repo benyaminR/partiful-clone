@@ -21,6 +21,15 @@ describe('savePickedCover', () => {
     expect(api.requests).toEqual([{ url: `http://api/events/${eventId}/cover`, method: 'PUT', contentType: 'application/json' }])
   })
 
+  it('saves a GIF from the GIF picker as the Event\'s Cover', async () => {
+    const api = recordRequests()
+    const gif = { id: 'l0MYt5jPR6QX5pnqM', url: 'https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif' }
+
+    await savePickedCover('http://api', eventId, { kind: 'Gif', gifId: gif.id, url: gif.url }, api.fetcher)
+
+    expect(api.requests).toEqual([{ url: `http://api/events/${eventId}/cover/gif`, method: 'PUT', contentType: 'application/json' }])
+  })
+
   it('uploads a picked image as the Event\'s Cover', async () => {
     const api = recordRequests()
     const readFile = (async () => new Response(new Blob(['image-bytes']))) as unknown as typeof fetch
