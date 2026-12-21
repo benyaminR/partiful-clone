@@ -81,6 +81,10 @@ _Avoid_: Privacy (unqualified), audience
 An Event's custom-scheme deep link, `partiful-clone://e/{id}`. Opening it shows the Event, after sign up or log in if needed; it creates no Guest.
 _Avoid_: Invite link, share link
 
+**Event Preview Page**:
+The API's HTML page for an Event at `http://localhost:<port>/e/{id}`: title, date and cover with OG tags, so a shared link unfurls into a preview card, then a redirect into the app at the Event Link. It reveals no Draft. Copy link and the share sheet send this page's URL.
+_Avoid_: Landing page, web page, link preview
+
 **Guest List Preview**:
 The Event page's summary of its Guests: a count per Guest Status and a stack of Going and Maybe Guests' avatars.
 

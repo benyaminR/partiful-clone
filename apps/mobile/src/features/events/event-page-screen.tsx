@@ -8,13 +8,14 @@ import { publishEvent, rsvp } from './event-api'
 import { formatEventTime } from './format-event-time'
 import { eventStyles } from './event-styles'
 import { formatGuestCounts, initialsOf } from './guest-list-preview'
+import { EventShareButtons } from './event-share-buttons'
 import { HostActionBar } from './host-action-bar'
 import { useEvent } from './use-event'
 
 /**
  * The Event page: title, date/time with timezone, location, description, Host, guest list preview
- * and the Event's link. Its Host and Cohosts get the Host Action Bar; the Host can publish a Draft
- * here; anyone can RSVP to a Published Event.
+ * and the Event's link with Copy link and Share. Its Host and Cohosts get the Host Action Bar; the
+ * Host can publish a Draft here; anyone can RSVP to a Published Event.
  */
 export function EventPageScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -68,6 +69,7 @@ export function EventPageScreen() {
           <View style={eventStyles.linkBox}>
             <Text style={eventStyles.label}>Event link</Text>
             <Text testID="event-page-link" selectable style={eventStyles.detail}>{event.link}</Text>
+            <EventShareButtons event={event} />
           </View>
         )}
       </ScrollView>

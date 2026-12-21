@@ -48,4 +48,5 @@ export const eventStyles = StyleSheet.create({
   avatarOverlap: { marginLeft: -10 },
   avatarText: { fontSize: 13, fontWeight: '700', color: '#111' },
   linkBox: { gap: 4 },
+  shareButton: { flex: 1 },
 })
