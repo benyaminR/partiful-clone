@@ -96,10 +96,44 @@ function wallClockAsUtc(instant: number, timezone: string): number {
   return Date.UTC(parts.year!, parts.month! - 1, parts.day!, parts.hour!, parts.minute!, parts.second!)
 }
 
-/** The instant `hour`:00 falls in `timezone` on the given local date (`month` counts from 0 and `day` may overflow). */
-function atLocalTime(year: number, month: number, day: number, hour: number, timezone: string): Date {
-  const asUtc = Date.UTC(year, month, day, hour)
+/** The instant `hour`:00 falls in `timezone` on the local date whose midnight, read as if it were UTC, is `localDate`. */
+function atLocalTime(localDate: number, hour: number, timezone: string): Date {
+  const asUtc = localDate + hour * HOUR_MS
   return new Date(asUtc - (wallClockAsUtc(asUtc, timezone) - asUtc))
+}
+
+/** When a seeded Event starts: 21:00 local on the coming 31 December for `nye`, else 19:00 local `when` days from today. */
+function seedStartsAt(seed: SeedEvent, city: (typeof CITIES)[number], now: number): Date {
+  if (seed.when === 'nye') return atLocalTime(Date.UTC(new Date(now).getUTCFullYear(), 11, 31), 21, city.timezone)
+  const today = new Date(wallClockAsUtc(now, city.timezone))
+  return atLocalTime(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + seed.when), 19, city.timezone)
+}
+
+/** Inserts one seeded Event with its Ticket Tier or Chip In, if it has one. */
+async function insertSeedEvent(db: Database, seed: SeedEvent, hostId: string, now: number): Promise<void> {
+  const city = CITIES.find((candidate) => candidate.name === seed.city)!
+  const startsAt = seedStartsAt(seed, city, now)
+  const [event] = await db.insert(events).values({
+    hostId,
+    status: 'Published',
+    title: seed.title,
+    startsAt,
+    endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
+    timezone: city.timezone,
+    locationText: `${seed.title} venue, ${city.name}`,
+    locationLatitude: city.latitude + seed.offset[0] / 100,
+    locationLongitude: city.longitude + seed.offset[1] / 100,
+    locationCity: city.name,
+    description: `${seed.title}: a seeded ${seed.visibility ?? 'Public'} Event in ${city.name}.`,
+    visibility: seed.visibility ?? 'Public',
+    tags: seed.tags,
+  }).returning({ id: events.id })
+  if (seed.ticketCents !== undefined) {
+    await db.insert(ticketTiers).values({ eventId: event!.id, position: 0, name: 'General admission', priceCents: seed.ticketCents, currency: city.currency, quantity: 100 })
+  }
+  if (seed.chipIn !== undefined) {
+    await db.insert(chipIns).values({ eventId: event!.id, requirement: 'Optional', amount: seed.chipIn, currency: city.currency satisfies ChipInCurrency, handles: [{ app: 'Venmo', handle: 'partiful-clone-demo' }] })
+  }
 }
 
 /** Adds the Cities, Public Events, Collections and the last week's RSVP and Interested activity. Safe to run again. */
@@ -123,32 +157,7 @@ export async function seedDiscovery(db: Database, seededUserEmails: string[]): P
 
   for (const [index, seed] of SEED_EVENTS.entries()) {
     if (existingTitles.has(seed.title)) continue
-    const city = CITIES.find((candidate) => candidate.name === seed.city)!
-    const today = new Date(wallClockAsUtc(now, city.timezone))
-    const startsAt = seed.when === 'nye'
-      ? atLocalTime(nyeYear, 11, 31, 21, city.timezone)
-      : atLocalTime(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + seed.when, 19, city.timezone)
-    const [event] = await db.insert(events).values({
-      hostId: seededUsers[index % seededUsers.length]!.id,
-      status: 'Published',
-      title: seed.title,
-      startsAt,
-      endsAt: new Date(startsAt.getTime() + 4 * HOUR_MS),
-      timezone: city.timezone,
-      locationText: `${seed.title} venue, ${city.name}`,
-      locationLatitude: city.latitude + seed.offset[0] / 100,
-      locationLongitude: city.longitude + seed.offset[1] / 100,
-      locationCity: city.name,
-      description: `${seed.title}: a seeded ${seed.visibility ?? 'Public'} Event in ${city.name}.`,
-      visibility: seed.visibility ?? 'Public',
-      tags: seed.tags,
-    }).returning({ id: events.id })
-    if (seed.ticketCents !== undefined) {
-      await db.insert(ticketTiers).values({ eventId: event!.id, position: 0, name: 'General admission', priceCents: seed.ticketCents, currency: city.currency, quantity: 100 })
-    }
-    if (seed.chipIn !== undefined) {
-      await db.insert(chipIns).values({ eventId: event!.id, requirement: 'Optional', amount: seed.chipIn, currency: city.currency satisfies ChipInCurrency, handles: [{ app: 'Venmo', handle: 'partiful-clone-demo' }] })
-    }
+    await insertSeedEvent(db, seed, seededUsers[index % seededUsers.length]!.id, now)
   }
 
   const cityIdByName = new Map(cityRows.map((city) => [city.name, city.id]))
