@@ -3,7 +3,7 @@ import { FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'r
 import { eventStyles } from '@/features/events/event-styles'
 import { useGifSearch } from './use-gifs'
 
-/** A Giphy search field over a grid of the matching GIFs (trending ones for no search); tapping one picks it. */
+/** A Giphy search field over a grid of the matching GIFs (popular ones for no search); tapping one picks it. */
 export function GifGrid({ query, onQueryChange, isActive, onPick }: {
   query: string
   onQueryChange: (query: string) => void

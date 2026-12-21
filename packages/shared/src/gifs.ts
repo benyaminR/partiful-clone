@@ -3,7 +3,7 @@ import { z } from 'zod'
 /** The most characters a GIF search may have. */
 export const MAX_GIF_SEARCH_LENGTH = 50
 
-/** `GET /gifs?query=`: what the User typed in the GIF picker; no search asks for trending GIFs. */
+/** `GET /gifs?query=`: what the User typed in the GIF picker; no search asks for popular GIFs. */
 export const gifSearchQuerySchema = z.object({
   query: z.string().trim().max(MAX_GIF_SEARCH_LENGTH, { error: `A search is at most ${MAX_GIF_SEARCH_LENGTH} characters` }).default(''),
 })

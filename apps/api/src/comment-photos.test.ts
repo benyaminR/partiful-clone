@@ -117,6 +117,18 @@ describe('POST /events/:id/comment-photos', () => {
     }
   })
 
+  it('refuses a Comment Photo another Comment already has', async () => {
+    const host = await signUpUser()
+    const event = await createPublishedEvent(host.headers)
+    const photo = commentPhotoSchema.parse((await uploadCommentPhoto(host.headers, event.id)).json())
+    await postComment(host.headers, event.id, { photoId: photo.id })
+
+    const answer = await postComment(host.headers, event.id, { text: 'Again', photoId: photo.id })
+
+    expect(answer.statusCode).toBe(404)
+    expect(answer.json()).toEqual({ error: 'comment_photo_not_found', message: 'This Comment Photo does not exist' })
+  })
+
   it('deletes the Event\'s Comment Photos with the Event', async () => {
     const host = await signUpUser()
     const event = await createPublishedEvent(host.headers)

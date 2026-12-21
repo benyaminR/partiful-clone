@@ -275,7 +275,7 @@ A post on an Event's Activity Feed by its Host, a Cohost or a Going or Maybe Gue
 _Avoid_: Message, wall post
 
 **Comment Photo**:
-A photo from the author's library attached to a Comment, kept in object storage. Uploaded to the Event before the Comment is posted; only its uploader can attach it. Distinct from the Photo Album.
+A photo from the author's library attached to a Comment, kept in object storage. Uploaded to the Event before the Comment is posted; only its uploader can attach it.
 _Avoid_: Attachment, image post
 
 **Mention**:
@@ -283,7 +283,7 @@ An @name in a Comment's text naming one of the Event's Hosts or a Guest its Gues
 _Avoid_: Tag, ping
 
 **GIF**:
-An animated image from Giphy, picked in the GIF picker for a Comment or a Cover. The GIF picker is hidden when the API has no Giphy key (`GIPHY_API_KEY`).
+An animated image from Giphy, picked in the GIF picker for a Comment or a Cover. With no search the GIF picker shows popular GIFs (never "trending", which is Trending of Public Events). The GIF picker is hidden when the API has no Giphy key (`GIPHY_API_KEY`).
 _Avoid_: Sticker, animation
 
 **Notification**:

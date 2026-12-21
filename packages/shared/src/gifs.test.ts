@@ -14,7 +14,7 @@ describe('gifSearchQuerySchema', () => {
     expect(gifSearchQuerySchema.parse({ query: '  party  ' })).toEqual({ query: 'party' })
   })
 
-  it('takes no search as a request for trending GIFs', () => {
+  it('takes no search as a request for popular GIFs', () => {
     expect(gifSearchQuerySchema.parse({})).toEqual({ query: '' })
   })
 

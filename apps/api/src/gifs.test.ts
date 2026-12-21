@@ -90,7 +90,7 @@ describe('GET /gifs', () => {
     expect(giphyRequests[0]!.searchParams.get('api_key')).toBe('test-giphy-key')
   })
 
-  it('answers trending GIFs when there is no search', async () => {
+  it('answers popular GIFs when there is no search', async () => {
     const user = await signUpUser()
 
     const answer = await app.inject({ method: 'GET', url: '/gifs', headers: user.headers })

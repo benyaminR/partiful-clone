@@ -119,7 +119,7 @@ function CommentComposer({ replyingTo, onCancelReply, mentionableUsers, uploadPh
     setPickedMentions((picked) => [...picked, user])
   }
 
-  async function attachPhoto() {
+  async function pickPhoto() {
     const picked = await pickCommentPhoto()
     if (picked === undefined) return
     setIsUploading(true)
@@ -188,7 +188,7 @@ function CommentComposer({ replyingTo, onCancelReply, mentionableUsers, uploadPh
             <Text style={eventStyles.textButton}>GIF</Text>
           </Pressable>
         )}
-        <Pressable testID="comment-add-photo" accessibilityRole="button" disabled={isUploading} onPress={attachPhoto}>
+        <Pressable testID="comment-add-photo" accessibilityRole="button" disabled={isUploading} onPress={pickPhoto}>
           <Text style={eventStyles.textButton}>{isUploading ? 'Uploading…' : 'Photo'}</Text>
         </Pressable>
       </View>
@@ -207,8 +207,8 @@ function CommentComposer({ replyingTo, onCancelReply, mentionableUsers, uploadPh
 /** A GIF or photo attached to the Comment being written, with a button to remove it. */
 function ComposerPreview({ testID, uri, onRemove }: { testID: string, uri: string, onRemove: () => void }) {
   return (
-    <View testID={testID} style={styles.attached}>
-      <Image source={{ uri }} style={styles.attachedImage} />
+    <View testID={testID} style={styles.picked}>
+      <Image source={{ uri }} style={styles.pickedImage} />
       <Pressable testID={`${testID}-remove`} accessibilityRole="button" onPress={onRemove}>
         <Text style={eventStyles.textButton}>Remove</Text>
       </Pressable>
@@ -221,6 +221,6 @@ const styles = StyleSheet.create({
   suggestions: { borderWidth: 1, borderColor: '#ccc', borderRadius: 12, overflow: 'hidden' },
   suggestion: { paddingHorizontal: 14, paddingVertical: 10 },
   tools: { flexDirection: 'row', gap: 16 },
-  attached: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  attachedImage: { width: 72, height: 72, borderRadius: 8, backgroundColor: '#eee' },
+  picked: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  pickedImage: { width: 72, height: 72, borderRadius: 8, backgroundColor: '#eee' },
 })

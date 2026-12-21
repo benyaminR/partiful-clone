@@ -21,7 +21,7 @@ export function useIsGifPickerAvailable(): boolean {
   return isAvailable
 }
 
-/** The GIFs for what the User typed, searched once they pause, or the trending ones for no search. Searches only while `isActive`. */
+/** The GIFs for what the User typed, searched once they pause, or the popular ones for no search. Searches only while `isActive`. */
 export function useGifSearch(query: string, isActive: boolean) {
   const { authorizedFetch } = useSession()
   const [gifs, setGifs] = useState<Gif[]>([])

@@ -1,4 +1,4 @@
-import { and, asc, eq, inArray } from 'drizzle-orm'
+import { and, asc, eq, inArray, notExists } from 'drizzle-orm'
 import { giphyGifUrl, type ActivityFeed, type Comment, type Event, type GuestStatus, type MentionableUsers } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
 import { readManageHosts } from './cohosts.ts'
@@ -98,10 +98,13 @@ export async function addCommentPhoto(db: Database, eventId: string, uploaderId:
   return photo!.id
 }
 
-/** Whether `uploaderId` uploaded the Comment Photo with `id` to the Event. */
+/** Whether `uploaderId` uploaded the Comment Photo with `id` to the Event and no Comment has it yet: each Comment Photo belongs to one Comment. */
 export async function isOwnCommentPhoto(db: Database, { eventId, uploaderId, id }: { eventId: string, uploaderId: string, id: string }): Promise<boolean> {
   const [photo] = await db.select({ id: commentPhotos.id }).from(commentPhotos)
-    .where(and(eq(commentPhotos.id, id), eq(commentPhotos.eventId, eventId), eq(commentPhotos.uploaderId, uploaderId)))
+    .where(and(
+      eq(commentPhotos.id, id), eq(commentPhotos.eventId, eventId), eq(commentPhotos.uploaderId, uploaderId),
+      notExists(db.select({ id: feedPosts.id }).from(feedPosts).where(eq(feedPosts.photoId, commentPhotos.id))),
+    ))
   return photo !== undefined
 }
 

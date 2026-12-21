@@ -14,7 +14,7 @@ export async function fetchGifPicker(apiUrl: string, fetcher: typeof fetch): Pro
   }
 }
 
-/** The GIFs matching `query`, or the trending ones when it is empty. */
+/** The GIFs matching `query`, or the popular ones when it is empty. */
 export async function searchGifs(apiUrl: string, query: string, fetcher: typeof fetch): Promise<{ isOk: true, gifs: Gif[] } | { isOk: false, message: string }> {
   let answer: Response
   try {
