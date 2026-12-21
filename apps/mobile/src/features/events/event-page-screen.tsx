@@ -107,19 +107,8 @@ export function EventPageScreen() {
         )}
         {/* Keyed on the viewer's Guest Status, which decides whether they may comment, so an RSVP reads the feed again. */}
         <ActivityFeedSection key={event.viewerGuestStatus ?? 'none'} eventId={event.id} />
-        {event.viewerRole === null && event.canViewerInviteMutuals && event.status === 'Published' && (
-          <Pressable testID="event-page-invite-mutuals" accessibilityRole="button" style={eventStyles.secondaryButton} onPress={() => router.push(`/e/${event.id}/invite`)}>
-            <Text style={eventStyles.secondaryButtonText}>Invite Mutuals</Text>
-          </Pressable>
-        )}
-        {event.viewerRole === null && <GuestMoreButton event={event} onChange={setEvent} />}
-        {event.status === 'Published' && (
-          <View style={eventStyles.linkBox}>
-            <Text style={eventStyles.label}>Event link</Text>
-            <Text testID="event-page-link" selectable style={eventStyles.detail}>{event.link}</Text>
-            <EventShareButtons event={event} />
-          </View>
-        )}
+        {event.viewerRole === null && <GuestActions event={event} onChange={setEvent} />}
+        <EventLinkBox event={event} />
       </ScrollView>
       <EffectOverlay effect={event.effect} />
       <HostActionBar
@@ -127,6 +116,32 @@ export function EventPageScreen() {
         onCancel={(cancelled) => setEvent((page) => page === undefined ? undefined : { ...page, ...cancelled, acceptsRsvps: false })}
       />
     </ThemeBackground>
+  )
+}
+
+/** A Published Event's link with Copy link and Share. */
+function EventLinkBox({ event }: { event: EventPage }) {
+  if (event.status !== 'Published') return null
+  return (
+    <View style={eventStyles.linkBox}>
+      <Text style={eventStyles.label}>Event link</Text>
+      <Text testID="event-page-link" selectable style={eventStyles.detail}>{event.link}</Text>
+      <EventShareButtons event={event} />
+    </View>
+  )
+}
+
+/** For a viewer without the Host Action Bar: Invite Mutuals, when they may invite Mutuals to the Published Event, and the More button. */
+function GuestActions({ event, onChange }: { event: EventPage, onChange: (event: EventPage) => void }) {
+  return (
+    <>
+      {event.canViewerInviteMutuals && event.status === 'Published' && (
+        <Pressable testID="event-page-invite-mutuals" accessibilityRole="button" style={eventStyles.secondaryButton} onPress={() => router.push(`/e/${event.id}/invite`)}>
+          <Text style={eventStyles.secondaryButtonText}>Invite Mutuals</Text>
+        </Pressable>
+      )}
+      <GuestMoreButton event={event} onChange={onChange} />
+    </>
   )
 }
 
