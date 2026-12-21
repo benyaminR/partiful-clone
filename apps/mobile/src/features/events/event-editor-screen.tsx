@@ -241,18 +241,7 @@ function EventEditorForm({ initialInput, initialDatePollOptions = null, canPollG
         ))}
       </View>
 
-      {canPollGuests && (
-        <View style={eventStyles.row}>
-          <View style={eventStyles.rowItem}>
-            <Text style={eventStyles.label}>Poll your guests</Text>
-            <Text style={eventStyles.hint}>Offer a few dates, let Guests vote, then pick one</Text>
-          </View>
-          <Switch
-            testID="event-poll-guests" accessibilityLabel="Poll your guests" value={datePollOptions !== null}
-            onValueChange={(isPolling) => setDatePollOptions(isPolling ? [blankDatePollOption(), blankDatePollOption()] : null)}
-          />
-        </View>
-      )}
+      {canPollGuests && <PollGuestsSwitch isPolling={datePollOptions !== null} onChange={setDatePollOptions} />}
       {datePollOptions === null
         ? (
             <>
@@ -302,6 +291,22 @@ function EventEditorForm({ initialInput, initialDatePollOptions = null, canPollG
         </Pressable>
       ))}
     </ScrollView>
+  )
+}
+
+/** 'Poll your guests': on, it starts the Date Poll with two blank Date Poll Options; off, the Event has a fixed date. */
+function PollGuestsSwitch({ isPolling, onChange }: { isPolling: boolean, onChange: (options: DatePollOptionInput[] | null) => void }) {
+  return (
+    <View style={eventStyles.row}>
+      <View style={eventStyles.rowItem}>
+        <Text style={eventStyles.label}>Poll your guests</Text>
+        <Text style={eventStyles.hint}>Offer a few dates, let Guests vote, then pick one</Text>
+      </View>
+      <Switch
+        testID="event-poll-guests" accessibilityLabel="Poll your guests" value={isPolling}
+        onValueChange={(isOn) => onChange(isOn ? [blankDatePollOption(), blankDatePollOption()] : null)}
+      />
+    </View>
   )
 }
 

@@ -109,16 +109,9 @@ export function EventPageScreen() {
         {event.viewerRole !== null && event.status === 'Draft' && (
           <PublishButton isPublishing={isPublishing} onPress={publish} />
         )}
-        {/* Keyed on the viewer's Guest Status, which decides whether they may comment, so an RSVP reads the feed again; and on the Date Poll's winner, whose pick posts to it. */}
-        <ActivityFeedSection key={`${event.viewerGuestStatus ?? 'none'}-${event.datePoll?.winningOptionId ?? 'none'}`} eventId={event.id} />
+        <ActivityFeedSection key={activityFeedKey(event)} eventId={event.id} />
         {event.viewerRole === null && moreMenuEntries(event).length > 0 && <GuestMoreButton event={event} onChange={setEvent} />}
-        {event.status === 'Published' && (
-          <View style={eventStyles.linkBox}>
-            <Text style={eventStyles.label}>Event link</Text>
-            <Text testID="event-page-link" selectable style={eventStyles.detail}>{event.link}</Text>
-            <EventShareButtons event={event} />
-          </View>
-        )}
+        <EventLinkBox event={event} />
       </ScrollView>
       <EffectOverlay effect={event.effect} />
       <HostActionBar
@@ -126,6 +119,24 @@ export function EventPageScreen() {
         onCancel={(cancelled) => setEvent((page) => page === undefined ? undefined : { ...page, ...cancelled, acceptsRsvps: false })}
       />
     </ThemeBackground>
+  )
+}
+
+/**
+ * The Activity Feed's key: the viewer's Guest Status, which decides whether they may comment, so an RSVP reads the feed again;
+ * and the Date Poll's winner, whose pick posts to it.
+ */
+const activityFeedKey = (event: EventPage) => `${event.viewerGuestStatus ?? 'none'}-${event.datePoll?.winningOptionId ?? 'none'}`
+
+/** A Published Event's link with Copy link and Share. */
+function EventLinkBox({ event }: { event: EventPage }) {
+  if (event.status !== 'Published') return null
+  return (
+    <View style={eventStyles.linkBox}>
+      <Text style={eventStyles.label}>Event link</Text>
+      <Text testID="event-page-link" selectable style={eventStyles.detail}>{event.link}</Text>
+      <EventShareButtons event={event} />
+    </View>
   )
 }
 

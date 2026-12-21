@@ -38,7 +38,7 @@ import { cloneEvent } from './clone.ts'
 import { addCohost, findEventOfCohostLink, joinAsCohost, readManageHosts, removeCohost, setCohostLink } from './cohosts.ts'
 import { readCustomFieldsAndSections, replaceCustomFieldsAndSections } from './custom-fields.ts'
 import type { Database } from './database.ts'
-import { isEventDateTbd, pickDatePollWinner, readDatePoll, removeDatePoll, saveDatePoll, saveDatePollVotes } from './date-poll.ts'
+import { isEventDateTbd, pickDatePollWinner, readDatePoll, removeDatePoll, saveDatePoll, saveDatePollVotes, type VoteOutcome } from './date-poll.ts'
 import {
   countSpotsLeft, countSpotsTaken, decidePendingGuest, displayNameOf, guestStatusesShownTo, lockEvent, promoteWaitlist, readApprovalQueue, readGuest, readGuestList,
   readGuestListPreview, rsvp, type RsvpOutcome,
@@ -680,14 +680,18 @@ function registerDatePollRoutes(app: FastifyInstance, db: Database, clock: () =>
       return reply.code(409).send({ error: 'not_published', message: 'Guests vote once the Event is published' } satisfies ApiError)
     }
 
-    const outcome = await saveDatePollVotes(db, event.id, user.id, parsed.data.optionIds)
+    return replyToVotes(await saveDatePollVotes(db, event.id, user.id, parsed.data.optionIds), event, user, reply)
+  })
+
+  /** The reply to a viewer's votes: the Event page once they are saved, or why they were refused. */
+  async function replyToVotes(outcome: VoteOutcome, event: Event, user: SessionUser, reply: FastifyReply) {
     switch (outcome.kind) {
       case 'No Date Poll': return reply.code(409).send(NO_DATE_POLL)
       case 'Winner picked': return reply.code(409).send(DATE_POLL_CLOSED)
       case 'Date Poll Option not found': return reply.code(400).send(DATE_POLL_OPTION_NOT_FOUND)
       case 'Saved': return toEventPage(db, event, user, clock())
     }
-  })
+  }
 }
 
 /** The Approval Queue of an Event that requires Guest Approval, and its Hosts' decisions on Pending Guests. */
