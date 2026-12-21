@@ -17,6 +17,7 @@ const filled: EventEditorInput = {
   effect: 'None',
   customFields: [],
   sections: [],
+  requiresGuestApproval: false,
 }
 
 describe('addQuickChip', () => {
@@ -83,6 +84,7 @@ describe('Custom Fields and Event Sections in the Event editor', () => {
       effect: 'None',
       customFields: [{ label: 'Black tie', icon: 'shirt', url: null }, { label: 'Our playlist', icon: 'music', url: 'https://example.com/mix' }],
       sections: [{ title: 'Schedule', body: '4pm ceremony' }],
+      requiresGuestApproval: false,
     }
 
     expect(toEventEditorInput(event)).toMatchObject({

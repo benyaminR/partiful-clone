@@ -1,4 +1,4 @@
-import type { Event } from '@partiful-clone/shared'
+import type { Event, EventPage } from '@partiful-clone/shared'
 import { router } from 'expo-router'
 import { useState } from 'react'
 import { Alert, Modal, Pressable, Text, View } from 'react-native'
@@ -7,20 +7,23 @@ import { API_URL } from '@/features/health/api-url'
 import { cancelEvent, deleteEvent } from './event-api'
 import { shareEvent } from './event-share-buttons'
 import { eventStyles } from './event-styles'
-import { hostActionBarEntries, type HostActionBarEntry } from './host-action-bar-entries'
+import { hostActionBarEntries, pendingBadgeCount, type HostActionBarEntry } from './host-action-bar-entries'
 import { moreMenuEntries, type MoreMenuEntry } from './more-menu-entries'
 
 /**
  * The floating bar of host controls on an Event page. Renders nothing for Guests and other viewers.
+ * Pending carries a badge counting the Pending Guests and opens the Approval Queue.
  * `onCancel` gets the Event once its Host or a Cohost has cancelled it from the More menu.
  */
-export function HostActionBar({ event, onCancel }: { event: Event, onCancel: (event: Event) => void }) {
+export function HostActionBar({ event, onCancel }: { event: EventPage, onCancel: (event: Event) => void }) {
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false)
   const entries = hostActionBarEntries(event)
   if (entries.length === 0) return null
+  const pendingBadge = pendingBadgeCount(event)
 
   const actions: Partial<Record<HostActionBarEntry, () => void>> = {
     Edit: () => router.push(`/e/${event.id}/edit`),
+    Pending: () => router.push(`/e/${event.id}/approval-queue`),
     Invite: () => shareEvent(event),
     More: () => setIsMoreMenuOpen(true),
   }
@@ -31,9 +34,15 @@ export function HostActionBar({ event, onCancel }: { event: Event, onCancel: (ev
         {entries.map((entry) => (
           <Pressable
             key={entry} testID={`host-action-bar-${entry.toLowerCase()}`} accessibilityRole="button"
+            accessibilityLabel={entry === 'Pending' && pendingBadge !== null ? `Pending, ${pendingBadge} waiting` : entry}
             style={eventStyles.actionBarEntry} onPress={actions[entry]}
           >
             <Text style={eventStyles.actionBarEntryText}>{entry}</Text>
+            {entry === 'Pending' && pendingBadge !== null && (
+              <View testID="host-action-bar-pending-badge" style={eventStyles.unreadBadge}>
+                <Text style={eventStyles.unreadBadgeText}>{pendingBadge}</Text>
+              </View>
+            )}
           </Pressable>
         ))}
       </View>

@@ -3,7 +3,7 @@ import {
 } from '@partiful-clone/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState, type ReactNode } from 'react'
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Alert, Pressable, ScrollView, Switch, Text, TextInput, View } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
 import { savePickedCover, type PickedCover } from '@/features/covers/picked-cover'
 import { CoverImage } from '@/features/covers/cover-image'
@@ -29,6 +29,7 @@ const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 const blankInput = (): EventEditorInput => ({
   title: '', startDate: '', startTime: '', endDate: '', endTime: '', timezone: deviceTimezone(), locationText: '', locationCoordinates: null, description: '',
   titleFont: DEFAULT_TITLE_FONT, theme: DEFAULT_THEME, effect: DEFAULT_EFFECT, customFields: [], sections: [],
+  requiresGuestApproval: false,
 })
 
 /** A button under the editor's fields: it submits the checked request, and gives a message to show if that fails. */
@@ -265,6 +266,17 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
 
       <Text style={eventStyles.label}>Sections</Text>
       <EventSectionsBuilder sections={input.sections} onChange={(sections) => pick({ sections })} />
+
+      <View style={eventStyles.row}>
+        <View style={eventStyles.rowItem}>
+          <Text style={eventStyles.label}>Require Guest Approval</Text>
+          <Text style={eventStyles.hint}>Guests who RSVP Going or Maybe wait until you approve them</Text>
+        </View>
+        <Switch
+          testID="event-requires-guest-approval" accessibilityLabel="Require Guest Approval" value={input.requiresGuestApproval}
+          onValueChange={(requiresGuestApproval) => setInput((current) => ({ ...current, requiresGuestApproval }))}
+        />
+      </View>
 
       {message !== undefined && <Text testID="event-editor-error" style={eventStyles.error}>{message}</Text>}
       {actions.map((action) => (

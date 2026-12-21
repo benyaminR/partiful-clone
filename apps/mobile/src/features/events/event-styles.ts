@@ -45,7 +45,7 @@ export const eventStyles = StyleSheet.create({
     borderRadius: 999, paddingVertical: 10, paddingHorizontal: 8, backgroundColor: '#111',
     shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6,
   },
-  actionBarEntry: { paddingHorizontal: 12, paddingVertical: 8 },
+  actionBarEntry: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 8 },
   actionBarEntryText: { color: '#fff', fontSize: 15, fontWeight: '600' },
   sheetBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0, 0, 0, 0.3)' },
   sheet: { gap: 8, padding: 24, paddingBottom: 40, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#fff' },

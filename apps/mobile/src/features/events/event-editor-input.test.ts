@@ -15,6 +15,7 @@ const filled: EventEditorInput = {
   effect: 'None',
   customFields: [],
   sections: [],
+  requiresGuestApproval: false,
 }
 
 describe('readEventEditorInput', () => {
@@ -32,8 +33,14 @@ describe('readEventEditorInput', () => {
         effect: 'None',
         customFields: [],
         sections: [],
+        requiresGuestApproval: false,
       },
     })
+  })
+
+  it('sends the Host\'s choice to require Guest Approval', () => {
+    const reading = readEventEditorInput({ ...filled, requiresGuestApproval: true })
+    expect(reading.isValid && reading.request.requiresGuestApproval).toBe(true)
   })
 
   it('sends the Title Font, Theme and Effect the Host picked', () => {
@@ -62,6 +69,7 @@ describe('readEventEditorInput', () => {
       isValid: true,
       request: {
         title: 'Ada\'s birthday', startsAt: '2027-01-16T00:00:00.000Z', timezone: 'America/New_York', titleFont: 'Classic', theme: 'Midnight', effect: 'None', customFields: [], sections: [],
+        requiresGuestApproval: false,
       },
     })
   })
@@ -95,6 +103,7 @@ describe('toEventEditorInput', () => {
     effect: 'Hearts',
     customFields: [],
     sections: [],
+    requiresGuestApproval: true,
   }
 
   it('fills the editor with the Event\'s details, its times in the Event timezone', () => {
@@ -113,6 +122,7 @@ describe('toEventEditorInput', () => {
       effect: 'Hearts',
       customFields: [],
       sections: [],
+      requiresGuestApproval: true,
     })
   })
 

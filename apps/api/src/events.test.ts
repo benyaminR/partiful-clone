@@ -69,6 +69,7 @@ describe('POST /events', () => {
       host: { id: host.user.id, displayName: emailName },
       viewerRole: 'Host',
       cover: null,
+      requiresGuestApproval: false,
     })
   })
 

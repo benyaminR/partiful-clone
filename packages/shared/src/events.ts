@@ -95,6 +95,8 @@ export const createEventRequestSchema = z.object({
   customFields: z.array(customFieldSchema).max(MAX_CUSTOM_FIELDS, { error: 'An Event can have at most 20 custom fields' }).default([]),
   /** In the order the Event page shows them. */
   sections: z.array(eventSectionSchema).max(MAX_EVENT_SECTIONS, { error: 'An Event can have at most 20 sections' }).default([]),
+  /** Require Guest Approval: an RSVP of Going or Maybe makes the Guest Pending until a Host decides. Off by default. */
+  requiresGuestApproval: z.boolean().default(false),
 }).refine((event) => event.endsAt === undefined || event.endsAt > event.startsAt, {
   error: 'The end must be after the start',
   path: ['endsAt'],
@@ -144,6 +146,8 @@ export const eventSchema = z.object({
   viewerRole: z.enum(EVENT_HOST_ROLES).nullable(),
   /** `null` until the Host picks a Poster or uploads an image. */
   cover: coverSchema.nullable(),
+  /** Whether an RSVP of Going or Maybe makes the Guest Pending until a Host approves or declines it. */
+  requiresGuestApproval: z.boolean(),
 })
 
 export type Event = z.infer<typeof eventSchema>

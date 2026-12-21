@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify'
 import { and, asc, desc, eq, exists, gt, inArray, ne, not, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import {
+  APPROVAL_GUEST_STATUSES,
   createEventRequestSchema,
   eventLink,
   pickPosterRequestSchema,
@@ -18,7 +19,7 @@ import {
 } from '@partiful-clone/shared'
 import { readCustomFieldsAndSections, replaceCustomFieldsAndSections } from './custom-fields.ts'
 import type { Database } from './database.ts'
-import { displayNameOf, readGuestListPreview, readGuestStatus, rsvp } from './guests.ts'
+import { decidePendingGuest, displayNameOf, readApprovalQueue, readGuestListPreview, readGuestStatus, rsvp } from './guests.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
 import { notify } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
@@ -102,11 +103,29 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
       return reply.code(409).send({ error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' } satisfies ApiError)
     }
 
-    await rsvp(db, { eventId: event.id, userId: user.id, guestStatus: parsed.data.guestStatus })
+    const previousGuestStatus = await readGuestStatus(db, event.id, user.id)
+    if (previousGuestStatus === 'Declined') {
+      return reply.code(409).send({ error: 'declined', message: 'The Host declined your RSVP' } satisfies ApiError)
+    }
+    // Hosts, and Guests a Host already approved as Going or Maybe, need no approval.
+    const needsApproval = event.requiresGuestApproval && event.viewerRole === null && isApprovalGuestStatus(parsed.data.guestStatus)
+      && !(previousGuestStatus !== null && isApprovalGuestStatus(previousGuestStatus))
+    if (!needsApproval) {
+      await rsvp(db, { eventId: event.id, userId: user.id, guestStatus: parsed.data.guestStatus })
+      return toEventPage(db, event, user)
+    }
+
+    await db.transaction(async (tx) => {
+      await rsvp(tx, { eventId: event.id, userId: user.id, guestStatus: 'Pending', rsvpGuestStatus: parsed.data.guestStatus })
+      if (previousGuestStatus !== 'Pending') {
+        await notify(tx, [event.host.id], { kind: 'Approval request', eventId: event.id, text: `${displayNameOf(user.email)} asked to join ${event.title}` })
+      }
+    })
     return toEventPage(db, event, user)
   })
 
   registerCancelAndDeleteRoutes(app, db, objectStorage, requireSignedInUser)
+  registerGuestApprovalRoutes(app, db, requireSignedInUser)
   registerCoverRoutes(app, db, objectStorage, requireSignedInUser)
   registerHomeRoutes(app, db, requireSignedInUser)
 }
@@ -157,6 +176,44 @@ function registerCancelAndDeleteRoutes(app: FastifyInstance, db: Database, objec
     if (deleted?.coverUploadKey) await objectStorage.deleteObject(coverStorageKey(deleted.coverUploadKey))
     return reply.code(204).send()
   })
+}
+
+/** The Approval Queue of an Event that requires Guest Approval, and its Hosts' decisions on Pending Guests. */
+function registerGuestApprovalRoutes(app: FastifyInstance, db: Database, requireSignedInUser: RequireSignedInUser): void {
+  app.get<{ Params: { id: string } }>('/events/:id/approval-queue', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    return readApprovalQueue(db, event.id)
+  })
+
+  for (const decision of ['approve', 'decline'] as const) {
+    app.post<{ Params: { id: string, guestId: string } }>(`/events/:id/guests/:guestId/${decision}`, async (request, reply) => {
+      const user = await requireSignedInUser(request.headers.authorization, reply)
+      if (user === undefined) return reply
+
+      const event = await findVisibleEvent(db, request.params.id, user)
+      if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+      if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+      const guestId = request.params.guestId
+      const guestStatus = UUID.test(guestId) ? await readGuestStatus(db, event.id, guestId) : null
+      if (guestStatus === null) return reply.code(404).send({ error: 'guest_not_found', message: 'This Guest does not exist' } satisfies ApiError)
+
+      // One transaction, so a Host's decision always comes with the Guest's Notification.
+      const isDecided = await db.transaction(async (tx) => {
+        if (!await decidePendingGuest(tx, event.id, guestId, decision)) return false
+        const outcome = decision === 'approve' ? 'approved' : 'declined'
+        await notify(tx, [guestId], { kind: 'Approval decision', eventId: event.id, text: `Your RSVP to ${event.title} was ${outcome}` })
+        return true
+      })
+      if (!isDecided) return reply.code(409).send({ error: 'not_pending', message: 'This Guest isn\'t waiting for approval' } satisfies ApiError)
+      return readApprovalQueue(db, event.id)
+    })
+  }
 }
 
 /** Set an Event's Cover to a Poster or an uploaded image, and serve uploaded Covers. */
@@ -265,7 +322,7 @@ async function insertEvent(db: Database, hostId: string, { startsAt, endsAt, loc
 
 /** Replaces the Event's details, custom fields and sections with `request`'s. */
 async function updateEvent(db: Database, eventId: string, request: EventRequest): Promise<void> {
-  const { title, startsAt, endsAt, timezone, locationText, locationCoordinates, description, titleFont, theme, effect, customFields, sections } = request
+  const { title, startsAt, endsAt, timezone, locationText, locationCoordinates, description, titleFont, theme, effect, customFields, sections, requiresGuestApproval } = request
   await db.transaction(async (tx) => {
     await tx.update(events).set({
       title,
@@ -278,6 +335,7 @@ async function updateEvent(db: Database, eventId: string, request: EventRequest)
       titleFont,
       theme,
       effect,
+      requiresGuestApproval,
     }).where(eq(events.id, eventId))
     await replaceCustomFieldsAndSections(tx, eventId, { customFields, sections })
   })
@@ -296,6 +354,10 @@ function isPast(event: Event, now: Date): boolean {
 
 /** Only Published, non-Past Events accept RSVPs. */
 const acceptsRsvps = (event: Event, now: Date): boolean => event.status === 'Published' && !isPast(event, now)
+
+/** Whether an RSVP of `guestStatus` waits for a Host's approval on an Event that requires Guest Approval. */
+const isApprovalGuestStatus = (guestStatus: GuestStatus): guestStatus is (typeof APPROVAL_GUEST_STATUSES)[number] =>
+  (APPROVAL_GUEST_STATUSES as readonly GuestStatus[]).includes(guestStatus)
 
 /** The SQL twin of `!isPast(event, now())`. */
 const isNotPast = gt(sql`coalesce(${events.endsAt}, ${events.startsAt} + make_interval(hours => ${DEFAULT_EVENT_HOURS}))`, sql`now()`)
@@ -374,6 +436,7 @@ function toEvent({ event, hostEmail }: { event: typeof events.$inferSelect, host
     host: { id: event.hostId, displayName: displayNameOf(hostEmail) },
     viewerRole: event.hostId === viewer.id ? 'Host' : null,
     cover: toCover(event),
+    requiresGuestApproval: event.requiresGuestApproval,
   }
 }
 

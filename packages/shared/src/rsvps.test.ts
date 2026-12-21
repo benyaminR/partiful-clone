@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GUEST_STATUSES, eventPageSchema, rsvpRequestSchema } from './rsvps.ts'
+import { GUEST_STATUSES, approvalQueueSchema, eventPageSchema, rsvpRequestSchema } from './rsvps.ts'
 
 describe('GUEST_STATUSES', () => {
   it('lists every Guest Status', () => {
@@ -34,6 +34,7 @@ describe('eventPageSchema', () => {
     host: { id: '7f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'ada' },
     viewerRole: null,
     cover: null,
+    requiresGuestApproval: false,
     link: 'partiful-clone://e/6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
     acceptsRsvps: true,
     viewerGuestStatus: 'Going',
@@ -62,5 +63,23 @@ describe('eventPageSchema', () => {
   it('rejects counts that miss a Guest Status', () => {
     const { Waitlisted: _, ...counts } = page.guestListPreview.counts
     expect(eventPageSchema.safeParse({ ...page, guestListPreview: { ...page.guestListPreview, counts } }).success).toBe(false)
+  })
+})
+
+describe('approvalQueueSchema', () => {
+  const pendingGuest = {
+    id: '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
+    displayName: 'grace',
+    rsvpGuestStatus: 'Going',
+    pendingSince: '2027-01-10T12:00:00.000Z',
+  }
+
+  it('accepts the Pending Guests with the Guest Status each RSVP chose', () => {
+    expect(approvalQueueSchema.parse({ guests: [pendingGuest] })).toEqual({ guests: [pendingGuest] })
+  })
+
+  it('accepts only Going or Maybe as a Pending Guest\'s RSVP', () => {
+    expect(approvalQueueSchema.safeParse({ guests: [{ ...pendingGuest, rsvpGuestStatus: 'Maybe' }] }).success).toBe(true)
+    expect(approvalQueueSchema.safeParse({ guests: [{ ...pendingGuest, rsvpGuestStatus: 'Can\'t Go' }] }).success).toBe(false)
   })
 })

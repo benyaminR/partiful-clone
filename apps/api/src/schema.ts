@@ -3,7 +3,7 @@
 import {
   DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, NOTIFICATION_KINDS, type CustomFieldIcon, type Effect, type Theme, type TitleFont,
 } from '@partiful-clone/shared'
-import { date, doublePrecision, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+import { boolean, date, doublePrecision, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -52,6 +52,8 @@ export const events = pgTable('events', {
   titleFont: text('title_font').$type<TitleFont>().notNull().default(DEFAULT_TITLE_FONT),
   theme: text('theme').$type<Theme>().notNull().default(DEFAULT_THEME),
   effect: text('effect').$type<Effect>().notNull().default(DEFAULT_EFFECT),
+  /** Require Guest Approval: an RSVP of Going or Maybe makes the Guest Pending until a Host decides. */
+  requiresGuestApproval: boolean('requires_guest_approval').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('events_host_id_idx').on(table.hostId)])
 
@@ -63,6 +65,8 @@ export const guests = pgTable('guests', {
   eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   status: guestStatus('status').notNull(),
+  /** While the Guest is Pending: the Guest Status their RSVP chose, which a Host's approval applies. */
+  rsvpGuestStatus: guestStatus('rsvp_guest_status'),
   statusChangedAt: timestamp('status_changed_at', { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [

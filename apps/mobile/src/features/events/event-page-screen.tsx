@@ -14,6 +14,7 @@ import { eventStyles } from './event-styles'
 import { formatGuestCounts, initialsOf } from './guest-list-preview'
 import { EventShareButtons } from './event-share-buttons'
 import { HostActionBar } from './host-action-bar'
+import { rsvpStatusNote } from './rsvp-status-note'
 import { ThemeBackground } from './theme-background'
 import { useEvent } from './use-event'
 
@@ -72,8 +73,11 @@ export function EventPageScreen() {
         <EventPageCover cover={event.cover} isHost={event.viewerRole === 'Host'} onPick={changeCover} />
         <EventDetails event={event} />
         <GuestListPreviewCard preview={event.guestListPreview} />
-        {event.acceptsRsvps && (
+        {event.acceptsRsvps && event.viewerGuestStatus !== 'Declined' && (
           <RsvpBar viewerGuestStatus={event.viewerGuestStatus} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
+        )}
+        {rsvpStatusNote(event.viewerGuestStatus) !== undefined && (
+          <Text testID="event-page-rsvp-status" style={eventStyles.hint}>{rsvpStatusNote(event.viewerGuestStatus)}</Text>
         )}
         {message !== undefined && <Text testID="event-page-message" style={eventStyles.error}>{message}</Text>}
         {event.viewerRole === 'Host' && event.status === 'Draft' && (

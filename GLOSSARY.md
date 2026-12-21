@@ -157,6 +157,14 @@ _Avoid_: Reply, response
 A Guest Status for Users who asked to join an Event that requires approval and await a Host's decision.
 _Avoid_: Requested, awaiting
 
+**Require Guest Approval**:
+An Event's setting under which an RSVP of Going or Maybe makes the Guest Pending, and the Host is notified. Approving gives the Guest the Guest Status their RSVP chose; declining makes them Declined. Either way the Guest is notified. Off by default.
+_Avoid_: Approval mode, gated RSVP
+
+**Approval Queue**:
+The list of an Event's Pending Guests, longest Pending first, each with the Guest Status their RSVP chose, where a Host or Cohost approves or declines them. Opened from Pending on the Host Action Bar, whose badge counts the Pending Guests.
+_Avoid_: Request list, approvals inbox
+
 **Declined**:
 A Guest Status for Users whose Pending request a Host rejected. Distinct from Can't Go, which the Guest chooses.
 

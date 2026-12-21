@@ -64,6 +64,13 @@
       "when": 1797845073650,
       "tag": "0008_event_custom_fields_and_sections",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797845265821,
+      "tag": "0009_guest_approval",
+      "breakpoints": true
     }
   ]
 }
