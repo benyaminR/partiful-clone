@@ -22,17 +22,27 @@ export async function search(db: Database, viewer: SessionUser, text: string, ta
 async function searchEvents(db: Database, viewer: SessionUser, text: string): Promise<SearchEventResult[]> {
   const pattern = containsPattern(text)
   const matching = await selectHomeEvents(db, viewer, and(
+    isPublicUpcomingFor(db, viewer),
+    or(ilike(events.title, pattern), ilike(events.description, pattern), ilike(events.locationText, pattern)),
+  ))
+  const starred = new Set((await db.select({ eventId: interests.eventId }).from(interests).where(eq(interests.userId, viewer.id))).map(({ eventId }) => eventId))
+  return matching.map((event) => ({ event, viewerIsInterested: starred.has(event.id) }))
+}
+
+/**
+ * Whether an Event is one Search and Explore may show the viewer: Published, Public and not Past, hosted by no User who Blocks
+ * the viewer or whom the viewer Blocks.
+ */
+export function isPublicUpcomingFor(db: Database, viewer: SessionUser) {
+  return and(
     eq(events.status, 'Published'),
     eq(events.visibility, 'Public'),
     isNotPast,
-    or(ilike(events.title, pattern), ilike(events.description, pattern), ilike(events.locationText, pattern)),
     notExists(db.select({ blockerId: blocks.blockerId }).from(blocks).where(or(
       and(eq(blocks.blockerId, viewer.id), eq(blocks.blockedId, events.hostId)),
       and(eq(blocks.blockerId, events.hostId), eq(blocks.blockedId, viewer.id)),
     ))),
-  ))
-  const starred = new Set((await db.select({ eventId: interests.eventId }).from(interests).where(eq(interests.userId, viewer.id))).map(({ eventId }) => eventId))
-  return matching.map((event) => ({ event, viewerIsInterested: starred.has(event.id) }))
+  )
 }
 
 async function searchPeople(db: Database, viewer: SessionUser, text: string): Promise<SearchUserResult[]> {

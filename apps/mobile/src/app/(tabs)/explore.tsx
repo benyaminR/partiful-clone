@@ -1,5 +1,3 @@
-import { PlaceholderScreen } from '@/features/placeholder-screen'
+import { ExploreScreen } from '@/features/explore/explore-screen'
 
-export default function ExploreScreen() {
-  return <PlaceholderScreen title="Explore" />
-}
+export default ExploreScreen

@@ -1,4 +1,4 @@
-import { and, count, eq, gte, inArray, like } from 'drizzle-orm'
+import { and, count, eq, gte, inArray, like, notLike } from 'drizzle-orm'
 import { afterAll, describe, expect, inject, it } from 'vitest'
 import { buildApp } from './app.ts'
 import { createDatabase } from './database.ts'
@@ -41,7 +41,7 @@ describe('seedDatabase profiles', () => {
   })
 })
 
-/** Test files share one database, so these counts look only at Events hosted by seeded Users. */
+/** Test files share one database, so these counts look only at Events hosted by seeded Users and the seeded Cities (other tests' are named "City …"). */
 const seededEventIds = () => db.select({ id: events.id }).from(events)
   .innerJoin(users, eq(events.hostId, users.id)).where(like(users.email, '%@partiful-clone.test'))
 
@@ -49,7 +49,7 @@ describe('seedDatabase discovery data', () => {
   it('creates the cities New York and Hamm with coordinates', async () => {
     await seedDatabase(db)
 
-    const rows = await db.select().from(cities)
+    const rows = await db.select().from(cities).where(notLike(cities.name, 'City %'))
 
     expect(rows.map((city) => city.name).sort()).toEqual(['Hamm', 'New York'])
     for (const city of rows) {
@@ -104,7 +104,7 @@ describe('seedDatabase discovery data', () => {
     await seedDatabase(db)
 
     const rows = await db.select({ title: collections.title, city: cities.name, tags: collections.tags, startsOn: collections.startsOn, endsOn: collections.endsOn, maxPriceCents: collections.maxPriceCents })
-      .from(collections).innerJoin(cities, eq(collections.cityId, cities.id))
+      .from(collections).innerJoin(cities, eq(collections.cityId, cities.id)).where(notLike(cities.name, 'City %'))
 
     const titles = rows.map((row) => row.title)
     expect(titles).toEqual(expect.arrayContaining(['NYE with an open bar', 'NYE under $50', "It's the holiday season", 'See a show']))
@@ -136,8 +136,8 @@ describe('seedDatabase discovery data', () => {
       (await db.select({ n: count() }).from(events).where(inArray(events.id, seededEventIds())))[0]?.n,
       (await db.select({ n: count() }).from(guests).where(inArray(guests.eventId, seededEventIds())))[0]?.n,
       (await db.select({ n: count() }).from(interests).where(inArray(interests.eventId, seededEventIds())))[0]?.n,
-      (await db.select({ n: count() }).from(cities))[0]?.n,
-      (await db.select({ n: count() }).from(collections))[0]?.n,
+      (await db.select({ n: count() }).from(cities).where(notLike(cities.name, 'City %')))[0]?.n,
+      (await db.select({ n: count() }).from(collections).innerJoin(cities, eq(collections.cityId, cities.id)).where(notLike(cities.name, 'City %')))[0]?.n,
       (await db.select({ n: count() }).from(ticketTiers).where(inArray(ticketTiers.eventId, seededEventIds())))[0]?.n,
       (await db.select({ n: count() }).from(chipIns).where(inArray(chipIns.eventId, seededEventIds())))[0]?.n,
     ]

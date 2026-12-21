@@ -24,6 +24,7 @@ import { closeRsvpsPastDeadline } from './rsvp-options.ts'
 import { createScheduler } from './scheduler.ts'
 import { readConfig } from './config.ts'
 import { createLiveUpdates } from './live-updates.ts'
+import { registerExploreRoutes } from './explore-routes.ts'
 import { registerEventRoutes } from './event-routes.ts'
 import { registerEventPreviewRoutes } from './event-preview-routes.ts'
 import { registerInviteRoutes } from './invite-routes.ts'
@@ -82,6 +83,7 @@ export function buildApp(
   registerNotificationRoutes(app, db, accessTokenSecret)
   registerMutualRoutes(app, db, accessTokenSecret)
   registerSearchRoutes(app, db, accessTokenSecret)
+  registerExploreRoutes(app, db, accessTokenSecret)
   registerContactMatchingRoutes(app, db, accessTokenSecret)
   registerInviteRoutes(app, db, accessTokenSecret, clock)
   registerGifRoutes(app, accessTokenSecret, gifSearch)
