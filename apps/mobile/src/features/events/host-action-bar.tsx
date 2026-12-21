@@ -84,31 +84,7 @@ export function MoreMenu({ event, isOpen, onClose, onCancel, onChange }: {
 
   function chooseCalendar() {
     onClose()
-    const message = hasCalendarFile(event)
-      ? 'Add the Event to this device\'s calendar, or share its .ics link for Google Calendar, iCal or Outlook.'
-      : 'Add the Event to this device\'s calendar. Its .ics link works once the Event is Published.'
-    Alert.alert('Add to calendar', message, [
-      { text: 'Not now', style: 'cancel' },
-      {
-        text: 'Device calendar',
-        onPress: async () => {
-          try {
-            await createEventInCalendarAsync(deviceCalendarEvent(event))
-          } catch {
-            Alert.alert('Couldn\'t open the calendar', 'Try the .ics link instead.')
-          }
-        },
-      },
-      ...(hasCalendarFile(event)
-        ? [{
-            text: 'Share .ics link',
-            onPress: () => {
-              const url = calendarFileUrl(API_URL, event.id)
-              void Share.share({ url, message: url, title: event.title })
-            },
-          }]
-        : []),
-    ])
+    offerCalendarChoices(event)
   }
 
   async function changeMute(isMuted: boolean) {
@@ -190,4 +166,33 @@ export function MoreMenu({ event, isOpen, onClose, onCancel, onChange }: {
       </Pressable>
     </Modal>
   )
+}
+
+/** Offers to add the Event to the device calendar and, once it has a calendar file, to share its .ics link. */
+function offerCalendarChoices(event: EventPage) {
+  const message = hasCalendarFile(event)
+    ? 'Add the Event to this device\'s calendar, or share its .ics link for Google Calendar, iCal or Outlook.'
+    : 'Add the Event to this device\'s calendar. Its .ics link works once the Event is Published.'
+  Alert.alert('Add to calendar', message, [
+    { text: 'Not now', style: 'cancel' },
+    {
+      text: 'Device calendar',
+      onPress: async () => {
+        try {
+          await createEventInCalendarAsync(deviceCalendarEvent(event))
+        } catch {
+          Alert.alert('Couldn\'t open the calendar', 'Try the .ics link instead.')
+        }
+      },
+    },
+    ...(hasCalendarFile(event)
+      ? [{
+          text: 'Share .ics link',
+          onPress: () => {
+            const url = calendarFileUrl(API_URL, event.id)
+            void Share.share({ url, message: url, title: event.title })
+          },
+        }]
+      : []),
+  ])
 }
