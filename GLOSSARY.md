@@ -145,7 +145,7 @@ The tab with a month grid of the viewer's Events (Cover thumbnails on their days
 _Avoid_: Planner, schedule
 
 **Events on this day**:
-The Calendar tab's list of the upcoming Published Public Events in the viewer's current Explore City on the selected day, each with an Interested star.
+The Calendar tab's list of the Published Public Events in the viewer's current Explore City on the selected day, past days included, each with an Interested star.
 _Avoid_: Suggestions, nearby events
 
 **Next Up**:

@@ -130,7 +130,7 @@ export function CalendarScreen() {
       {yours.map(({ event }) => <EventRow key={event.id} testID={`calendar-your-event-${event.id}`} event={event} />)}
 
       <Text style={eventStyles.cardTitle}>Events on this day</Text>
-      {onDay.length === 0 && <Text style={eventStyles.hint}>No Public Events in your Explore city on this day.</Text>}
+      {onDay.length === 0 && <Text style={eventStyles.hint}>No Public Events in your Explore City on this day.</Text>}
       {onDay.map((result) => (
         <View key={result.event.id} style={eventStyles.row}>
           <EventRow testID={`calendar-day-event-${result.event.id}`} event={result.event} />

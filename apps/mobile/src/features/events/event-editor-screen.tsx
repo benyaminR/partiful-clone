@@ -86,7 +86,8 @@ export function EventEditorScreen() {
 
   return (
     <EventEditorForm
-      key={formKey}
+      // A + Add for another day starts a fresh form on that date, as the form reads its initial input once.
+      key={`${formKey}:${date ?? ''}`}
       initialInput={blankInput(date)}
       header={(
         <>

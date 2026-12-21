@@ -83,6 +83,22 @@ describe('GET /calendar', () => {
     const starts = entries.map(({ event }) => event.startsAt)
     expect(starts).toEqual([...starts].sort())
   })
+
+  it('leaves out Drafts the viewer does not host and starred Events that are no longer Public', async () => {
+    const host = await signUpUser()
+    const viewer = await signUpUser()
+    const draft = await createEvent(host.headers, daysFromNow(3), { publish: false })
+    const madePrivate = await createEvent(host.headers, daysFromNow(4), { visibility: 'Public' })
+    await db.insert(guests).values({ eventId: draft.id, userId: viewer.user.id, status: 'Invited' })
+    expect((await app.inject({ method: 'PUT', url: `/events/${madePrivate.id}/interested`, headers: viewer.headers })).statusCode).toBe(200)
+    const privacy = { visibility: 'Private', guestListDisplay: 'All Guests', isAddressHiddenUntilGoing: false }
+    expect((await app.inject({ method: 'PUT', url: `/events/${madePrivate.id}/display-and-privacy`, headers: host.headers, payload: privacy })).statusCode).toBe(200)
+
+    const ids = (await readCalendar(viewer.headers, daysFromNow(-1), daysFromNow(10))).map(({ event }) => event.id)
+
+    expect(ids).not.toContain(draft.id)
+    expect(ids).not.toContain(madePrivate.id)
+  })
 })
 
 describe('GET /calendar/day', () => {
@@ -120,5 +136,17 @@ describe('GET /calendar/day', () => {
     expect(listed[0]!.viewerIsInterested).toBe(true)
     const ids = listed.map(({ event }) => event.id)
     for (const hidden of [nextDay, elsewhere, privateEvent, draft]) expect(ids).not.toContain(hidden.id)
+  })
+
+  it('lists the Public Events of a past day too', async () => {
+    const host = await signUpUser()
+    const viewer = await signUpUser()
+    const city = await createCity()
+    const noon = new Date(`${dateOf(daysFromNow(-3))}T12:00:00Z`)
+    const past = await createEvent(host.headers, noon, { visibility: 'Public', city: city.name })
+
+    const answer = await app.inject({ method: 'GET', url: '/calendar/day', headers: viewer.headers, query: { date: dateOf(noon), cityId: city.id } })
+
+    expect(eventsOnDaySchema.parse(answer.json()).events.map(({ event }) => event.id)).toEqual([past.id])
   })
 })
