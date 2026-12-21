@@ -219,12 +219,8 @@ function registerRsvpRoutes(
     }
     const now = clock()
     const rsvpSettings = await readRsvpSettings(db, event.id)
-    if (!acceptsRsvps(event, rsvpSettings, now)) {
-      return reply.code(409).send({ error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' } satisfies ApiError)
-    }
-    if (parsed.data.guestStatus === 'Maybe' && !rsvpSettings.rsvpOptions.isMaybeEnabled) {
-      return reply.code(409).send({ error: 'maybe_disabled', message: 'This Event offers only Going and Can\'t Go' } satisfies ApiError)
-    }
+    const refusal = refuseRsvp(event, rsvpSettings, parsed.data.guestStatus, now)
+    if (refusal !== undefined) return reply.code(409).send(refusal)
 
     const outcome = await rsvp(db, { eventId: event.id, userId: user.id, ...parsed.data })
     if (outcome.kind === 'Too many Plus Ones') {
@@ -388,6 +384,15 @@ function isPast(event: Event, now: Date): boolean {
 /** Only Published, non-Past Events whose RSVP Deadline has not passed accept RSVPs. */
 const acceptsRsvps = (event: Event, rsvpSettings: RsvpSettings, now: Date): boolean =>
   event.status === 'Published' && !isPast(event, now) && !haveRsvpsClosed(rsvpSettings, now)
+
+/** Why `event` refuses an RSVP of `guestStatus` at `now`, or `undefined` when it takes it. */
+function refuseRsvp(event: Event, rsvpSettings: RsvpSettings, guestStatus: GuestStatus, now: Date): ApiError | undefined {
+  if (!acceptsRsvps(event, rsvpSettings, now)) return { error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' }
+  if (guestStatus === 'Maybe' && !rsvpSettings.rsvpOptions.isMaybeEnabled) {
+    return { error: 'maybe_disabled', message: 'This Event offers only Going and Can\'t Go' }
+  }
+  return undefined
+}
 
 /** The SQL twin of `!isPast(event, now())`. */
 const isNotPast = gt(sql`coalesce(${events.endsAt}, ${events.startsAt} + make_interval(hours => ${DEFAULT_EVENT_HOURS}))`, sql`now()`)
