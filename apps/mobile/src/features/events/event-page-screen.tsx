@@ -22,6 +22,7 @@ import { formatGuestCounts, initialsOf } from './guest-list-preview'
 import { EventShareButtons } from './event-share-buttons'
 import { HostActionBar, MoreMenu } from './host-action-bar'
 import { moreMenuEntries } from './more-menu-entries'
+import { HostCard, InterestedAndRemindMe, isPublishedPublic, TimezonePills } from './public-event-extras'
 import { formatSpotsLeft, stepPlusOnes } from './plus-ones'
 import { asksQuestionnaire } from './questionnaire-answers'
 import { QuestionnaireSheet } from './questionnaire-sheet'
@@ -35,7 +36,7 @@ import { useEvent } from './use-event'
  * The Event page: title, date/time with timezone, location, description, Custom Fields, Event Sections, Host, Guest List Preview
  * and the Event's link with Copy link and Share, drawn in the Event's Title Font and Theme under its
  * Effect, the same for every viewer. Its Host and Cohosts get the Host Action Bar; the Host can
- * publish a Draft here; anyone can RSVP to a Published Event. An Event polling its Guests shows "Date TBD" and its Date Poll. An Event with a Chip In shows its Chip In card, and every Event its live Activity Feed. A Cancelled Event shows a Cancelled banner.
+ * publish a Draft here; anyone can RSVP to a Published Event. A Published Public Event adds timezone switcher pills, the Interested star, Remind me and a Host card with Follow. An Event polling its Guests shows "Date TBD" and its Date Poll. An Event with a Chip In shows its Chip In card, and every Event its live Activity Feed. A Cancelled Event shows a Cancelled banner.
  */
 export function EventPageScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -44,6 +45,8 @@ export function EventPageScreen() {
   const [isPublishing, setIsPublishing] = useState(false)
   const [isRsvping, setIsRsvping] = useState(false)
   const [isSettingPaidFlag, setIsSettingPaidFlag] = useState(false)
+  // The timezone switcher pill picked; the Event's own zone until the viewer picks theirs.
+  const [shownTimezone, setShownTimezone] = useState<string>()
 
   async function publish() {
     setIsPublishing(true)
@@ -97,7 +100,9 @@ export function EventPageScreen() {
         <Stack.Screen options={{ title: event.title }} />
         {event.status === 'Cancelled' && <CancelledBanner />}
         <EventPageCover cover={event.cover} canChangeCover={event.viewerRole !== null} onPick={changeCover} />
-        <EventDetails event={event} />
+        <EventDetails event={event} shownTimezone={shownTimezone ?? event.timezone} />
+        {isPublishedPublic(event) && <TimezonePills event={event} shownTimezone={shownTimezone ?? event.timezone} onPick={setShownTimezone} />}
+        {isPublishedPublic(event) && <HostCard event={event} onChange={setEvent} />}
         <DatePollCard event={event} onChange={setEvent} />
         <GuestListPreviewCard preview={event.guestListPreview} onOpen={() => router.push(`/e/${event.id}/guests`)} />
         <Pressable testID="event-page-photo-album" accessibilityRole="button" style={eventStyles.card} onPress={() => router.push(`/album/${event.id}`)}>
@@ -105,6 +110,7 @@ export function EventPageScreen() {
         </Pressable>
         <ChipInCard event={event} isSettingPaidFlag={isSettingPaidFlag} onSetPaidFlag={changePaidFlag} />
         <EventPageRsvp event={event} isRsvping={isRsvping} onChoose={chooseGuestStatus} onBought={(bought) => { setEvent(bought); setMessage(undefined) }} />
+        {isPublishedPublic(event) && <InterestedAndRemindMe event={event} onChange={setEvent} />}
         {message !== undefined && <Text testID="event-page-message" style={eventStyles.error}>{message}</Text>}
         {event.viewerRole !== null && event.status === 'Draft' && (
           <PublishButton isPublishing={isPublishing} onPress={publish} />
@@ -177,15 +183,15 @@ function CancelledBanner() {
   )
 }
 
-/** The Event's Draft badge, title, date/time, location, Host, description, Custom Fields and Event Sections. */
-function EventDetails({ event }: { event: EventPage }) {
+/** The Event's Draft badge, title, date/time in `shownTimezone`, location, Host, description, Custom Fields and Event Sections. */
+function EventDetails({ event, shownTimezone }: { event: EventPage, shownTimezone: string }) {
   return (
     <>
         {event.status === 'Draft' && (
           <View testID="event-status" style={eventStyles.badge}><Text style={eventStyles.badgeText}>{event.status}</Text></View>
         )}
         <EventHeader
-          title={event.title} titleFont={event.titleFont} theme={event.theme} time={eventTimeLabel(event)}
+          title={event.title} titleFont={event.titleFont} theme={event.theme} time={eventTimeLabel({ ...event, timezone: shownTimezone })}
           locationText={event.locationText} hostLine={`Hosted by ${event.host.displayName}`}
           onHostPress={() => router.push(`/u/${event.host.id}`)} description={event.description}
           customFields={event.customFields} sections={event.sections}

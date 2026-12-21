@@ -109,10 +109,10 @@ export const guestListPreviewSchema = z.object({
 
 export type GuestListPreview = z.infer<typeof guestListPreviewSchema>
 
-/** An Event as its Event page shows it to the signed-in User. */
 /** How many hours before an Event starts the scheduler sends a Personal Reminder (Remind me). */
 export const PERSONAL_REMINDER_HOURS_BEFORE = 1
 
+/** An Event as its Event page shows it to the signed-in User. */
 export const eventPageSchema = eventSchema.extend({
   link: z.string(),
   /** Only Published, non-Past Events whose RSVP Deadline has not passed accept RSVPs. */

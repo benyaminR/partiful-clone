@@ -258,6 +258,12 @@ How many Plus Ones each Guest of an Event may bring, set by the Host; 0 turns Pl
 A User's star on a Public Event. Not a Guest Status; it does not make the User a Guest.
 _Avoid_: Saved, bookmarked, favorite
 
+**Interested tab**:
+The Home tab listing the upcoming Published Public Events the viewer starred Interested, soonest first.
+
+**Timezone pills**:
+The switcher on a Published Public Event's page that shows its date and time in the Event's timezone or, when it differs, the viewer's device timezone.
+
 **RSVP Options**:
 The Event Settings menu section where a Host or Cohost sets how an Event takes RSVPs: whether Maybe is offered, Allow Guests To Invite Mutuals, the RSVP Button Style and the RSVP Deadline.
 
@@ -396,6 +402,13 @@ The Auto-Reminder ("Remind to RSVP") that asks an Event's Invited and Maybe Gues
 
 **Start Reminder**:
 The Auto-Reminder ("Before the event") sent to an Event's Going Guests 1 to 72 hours before it starts (3 by default).
+
+**Personal Reminder**:
+The Notification a User asks for with Remind me on a Published Public Event's page, sent to them alone by the API's scheduler 1 hour before it starts. Set by the User, not the Host, so never an Auto-Reminder, and not a Guest Status. Sent once, only while the Event is Published, Public, has a date and has not started.
+_Avoid_: Reminder (bare), alert
+
+**Host card**:
+The card on a Published Public Event's page that names its Host, opens their profile, and offers Follow / Following unless the viewer is the Host.
 
 ## Money
 
