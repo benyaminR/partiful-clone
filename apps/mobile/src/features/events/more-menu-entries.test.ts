@@ -1,20 +1,36 @@
 import { moreMenuEntries } from './more-menu-entries'
 
+const hostView = { viewerRole: 'Host', status: 'Published', viewerGuestStatus: null, viewerHasMuted: false } as const
+
 describe('moreMenuEntries', () => {
-  it('gives the Host of a Published Event Event Settings, View questionnaire responses, Cancel Event and Delete Event', () => {
-    expect(moreMenuEntries({ viewerRole: 'Host', status: 'Published' }))
-      .toEqual(['Event Settings', 'View questionnaire responses', 'Cancel Event', 'Delete Event'])
+  it('gives the Host of a Published Event every entry, Delete Event last', () => {
+    expect(moreMenuEntries(hostView)).toEqual([
+      'Event Settings', 'Clone Event', 'View questionnaire responses', 'Add to calendar', 'Mute Event', 'Cancel Event', 'Delete Event',
+    ])
   })
 
   it.each(['Draft', 'Cancelled'] as const)('offers no Cancel Event on a %s Event', (status) => {
-    expect(moreMenuEntries({ viewerRole: 'Host', status })).toEqual(['Event Settings', 'View questionnaire responses', 'Delete Event'])
+    expect(moreMenuEntries({ ...hostView, status })).not.toContain('Cancel Event')
   })
 
   it('never offers a Cohost Delete Event', () => {
-    expect(moreMenuEntries({ viewerRole: 'Cohost', status: 'Published' })).toEqual(['Event Settings', 'View questionnaire responses', 'Cancel Event'])
+    expect(moreMenuEntries({ ...hostView, viewerRole: 'Cohost' })).toEqual([
+      'Event Settings', 'Clone Event', 'View questionnaire responses', 'Add to calendar', 'Mute Event', 'Cancel Event',
+    ])
   })
 
-  it('gives a viewer with no host role nothing', () => {
-    expect(moreMenuEntries({ viewerRole: null, status: 'Published' })).toEqual([])
+  it('offers Unmute Event once the viewer muted the Event', () => {
+    const entries = moreMenuEntries({ ...hostView, viewerHasMuted: true })
+    expect(entries).toContain('Unmute Event')
+    expect(entries).not.toContain('Mute Event')
+  })
+
+  it('gives a Guest Add to calendar and Mute Event only', () => {
+    expect(moreMenuEntries({ ...hostView, viewerRole: null, viewerGuestStatus: 'Going' })).toEqual(['Add to calendar', 'Mute Event'])
+    expect(moreMenuEntries({ ...hostView, viewerRole: null, viewerGuestStatus: 'Invited', viewerHasMuted: true })).toEqual(['Add to calendar', 'Unmute Event'])
+  })
+
+  it('gives a viewer who is not a Guest Add to calendar only', () => {
+    expect(moreMenuEntries({ ...hostView, viewerRole: null, viewerGuestStatus: null })).toEqual(['Add to calendar'])
   })
 })

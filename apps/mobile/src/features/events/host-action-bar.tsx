@@ -1,10 +1,12 @@
 import type { Event, EventPage } from '@partiful-clone/shared'
+import { createEventInCalendarAsync } from 'expo-calendar/legacy'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Alert, Modal, Pressable, Text, View } from 'react-native'
+import { Alert, Modal, Pressable, Share, Text, View } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
 import { API_URL } from '@/features/health/api-url'
-import { cancelEvent, deleteEvent } from './event-api'
+import { calendarFileUrl, deviceCalendarEvent } from './add-to-calendar'
+import { cancelEvent, cloneEvent, deleteEvent, setMute } from './event-api'
 import { shareEvent } from './event-share-buttons'
 import { eventStyles } from './event-styles'
 import { hostActionBarEntries, pendingBadgeCount, type HostActionBarEntry } from './host-action-bar-entries'
@@ -13,9 +15,10 @@ import { moreMenuEntries, type MoreMenuEntry } from './more-menu-entries'
 /**
  * The floating bar of host controls on an Event page. Renders nothing for Guests and other viewers.
  * Pending carries a badge counting the Pending Guests and opens the Approval Queue.
- * `onCancel` gets the Event once its Host or a Cohost has cancelled it from the More menu.
+ * `onCancel` gets the Event once its Host or a Cohost has cancelled it from the More menu, `onChange` the Event page
+ * once they muted or unmuted it there.
  */
-export function HostActionBar({ event, onCancel }: { event: EventPage, onCancel: (event: Event) => void }) {
+export function HostActionBar({ event, onCancel, onChange }: { event: EventPage, onCancel: (event: Event) => void, onChange: (event: EventPage) => void }) {
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false)
   const entries = hostActionBarEntries(event)
   if (entries.length === 0) return null
@@ -46,19 +49,69 @@ export function HostActionBar({ event, onCancel }: { event: EventPage, onCancel:
           </Pressable>
         ))}
       </View>
-      <MoreMenu event={event} isOpen={isMoreMenuOpen} onClose={() => setIsMoreMenuOpen(false)} onCancel={onCancel} />
+      <MoreMenu event={event} isOpen={isMoreMenuOpen} onClose={() => setIsMoreMenuOpen(false)} onCancel={onCancel} onChange={onChange} />
     </>
   )
 }
 
-/** The More menu: Event Settings, View questionnaire responses, and Cancel Event and Delete Event, each confirmed first. */
-function MoreMenu({ event, isOpen, onClose, onCancel }: {
-  event: Event
+/**
+ * The More menu: Event Settings, Clone Event, View questionnaire responses, Add to calendar, Mute Event (or Unmute Event),
+ * and Cancel Event and Delete Event, each confirmed first; each viewer gets the entries `moreMenuEntries` gives them.
+ */
+export function MoreMenu({ event, isOpen, onClose, onCancel, onChange }: {
+  event: EventPage
   isOpen: boolean
   onClose: () => void
   onCancel: (event: Event) => void
+  onChange: (event: EventPage) => void
 }) {
   const { authorizedFetch } = useSession()
+
+  function confirmClone() {
+    onClose()
+    Alert.alert('Clone this Event?', 'You get a new Draft with its details and settings, without its Guests, comments or photos.', [
+      { text: 'Not now', style: 'cancel' },
+      {
+        text: 'Clone Event',
+        onPress: async () => {
+          const result = await cloneEvent(API_URL, event.id, authorizedFetch)
+          if (result.isOk) router.push(`/e/${result.event.id}`)
+          else Alert.alert('Couldn\'t clone the Event', result.message)
+        },
+      },
+    ])
+  }
+
+  function chooseCalendar() {
+    onClose()
+    Alert.alert('Add to calendar', 'Add the Event to this device\'s calendar, or share its .ics link for Google Calendar, iCal or Outlook.', [
+      { text: 'Not now', style: 'cancel' },
+      {
+        text: 'Device calendar',
+        onPress: async () => {
+          try {
+            await createEventInCalendarAsync(deviceCalendarEvent(event))
+          } catch {
+            Alert.alert('Couldn\'t open the calendar', 'Try the .ics link instead.')
+          }
+        },
+      },
+      {
+        text: 'Share .ics link',
+        onPress: () => {
+          const url = calendarFileUrl(API_URL, event.id)
+          void Share.share({ url, message: url, title: event.title })
+        },
+      },
+    ])
+  }
+
+  async function changeMute(isMuted: boolean) {
+    onClose()
+    const result = await setMute(API_URL, event.id, isMuted, authorizedFetch)
+    if (result.isOk) onChange(result.event)
+    else Alert.alert(isMuted ? 'Couldn\'t mute the Event' : 'Couldn\'t unmute the Event', result.message)
+  }
 
   function confirmCancel() {
     onClose()
@@ -104,7 +157,11 @@ function MoreMenu({ event, isOpen, onClose, onCancel }: {
 
   const actions: Record<MoreMenuEntry, () => void> = {
     'Event Settings': openEventSettings,
+    'Clone Event': confirmClone,
     'View questionnaire responses': openQuestionnaireResponses,
+    'Add to calendar': chooseCalendar,
+    'Mute Event': () => void changeMute(true),
+    'Unmute Event': () => void changeMute(false),
     'Cancel Event': confirmCancel,
     'Delete Event': confirmDelete,
   }

@@ -73,6 +73,7 @@ describe('eventPageSchema', () => {
     viewerAnswers: [],
     ticketTiers: [],
     viewerTicketCount: 0,
+    viewerHasMuted: false,
   }
 
   it('accepts an Event with its link, the viewer\'s Guest Status and a Guest List Preview', () => {

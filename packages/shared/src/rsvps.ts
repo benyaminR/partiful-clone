@@ -128,6 +128,8 @@ export const eventPageSchema = eventSchema.extend({
   ticketTiers: z.array(ticketTierSchema),
   /** The Tickets the viewer bought; 0 when they hold none. */
   viewerTicketCount: z.number().int().nonnegative(),
+  /** Whether the viewer muted the Event: it sends them no Notifications while they have. */
+  viewerHasMuted: z.boolean(),
 })
 
 export type EventPage = z.infer<typeof eventPageSchema>

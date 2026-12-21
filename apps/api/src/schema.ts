@@ -5,7 +5,7 @@ import {
   type Answer, type ChipInCurrency, type ChipInHandle, type ChipInRequirement, type CustomFieldIcon, type Effect, type GuestListDisplay, type QuestionKind, type Visibility,
   type RsvpButtonStyle, type TicketCurrency, type Theme, type TitleFont,
 } from '@partiful-clone/shared'
-import { boolean, date, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+import { type AnyPgColumn, boolean, date, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -74,6 +74,8 @@ export const events = pgTable('events', {
   locationCity: text('location_city'),
   /** Whether Guests answer the Event's Questionnaire when they RSVP. */
   isQuestionnaireEnabled: boolean('questionnaire_enabled').notNull().default(false),
+  /** The Event this one is a Clone of; `null` for an Event made from scratch, or once the original is deleted. */
+  clonedFromId: uuid('cloned_from_id').references((): AnyPgColumn => events.id, { onDelete: 'set null' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('events_host_id_idx').on(table.hostId)])
 
@@ -207,3 +209,10 @@ export const autoReminders = pgTable('auto_reminders', {
   startReminderHoursBefore: integer('start_reminder_hours_before').notNull(),
   startReminderSentAt: timestamp('start_reminder_sent_at', { withTimezone: true }),
 })
+
+/** A User's Mute of an Event: while the row exists, the Event sends them no Notifications. */
+export const eventMutes = pgTable('event_mutes', {
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [primaryKey({ columns: [table.eventId, table.userId] })])

@@ -20,6 +20,7 @@ import {
   type EventPage,
   type GuestList,
   type ManageHosts,
+  type MuteRequest,
   type PaidFlagRequest,
   type PaidGuest,
   type PendingGuest,
@@ -55,6 +56,16 @@ export const updateEvent = (apiUrl: string, eventId: string, request: UpdateEven
 /** Cancels a Published Event: it stays viewable as Cancelled and every Guest gets a Notification. */
 export const cancelEvent = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
   requestEvent(fetcher, `${apiUrl}/events/${eventId}/cancel`, { method: 'POST' })
+
+/** Clones the Event into a new Draft the viewer hosts, with its settings and content but none of its Guests. Hosts and Cohosts only. */
+export const cloneEvent = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
+  requestEvent(fetcher, `${apiUrl}/events/${eventId}/clone`, { method: 'POST' })
+
+/** Mutes the Event for the viewer, so it sends them no Notifications, or unmutes it, and gives the updated Event page. */
+export const setMute = (apiUrl: string, eventId: string, isMuted: boolean, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}/mute`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ isMuted } satisfies MuteRequest),
+  })
 
 /** Deletes the Event and everything on it. Only its Host may. */
 export async function deleteEvent(apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<object>> {

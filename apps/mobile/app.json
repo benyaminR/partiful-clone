@@ -42,6 +42,12 @@
           "contactsPermission": "See which of your contacts are already Users, to invite them to Events."
         }
       ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Add Events to your calendar."
+        }
+      ],
       "expo-font"
     ],
     "scheme": "partiful-clone"

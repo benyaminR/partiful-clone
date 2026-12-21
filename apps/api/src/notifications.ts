@@ -1,15 +1,36 @@
-import { and, count, desc, eq, isNull, sql } from 'drizzle-orm'
+import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm'
 import type { NotificationInbox, NotificationKind } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
-import { notifications } from './schema.ts'
+import { eventMutes, notifications } from './schema.ts'
 
 /** A database transaction, for writes that must land together. */
 export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0]
 
-/** Writes one Notification per User into their inbox. Delivery is mocked: the inbox is all there is (ADR-0003). */
+/**
+ * Writes one Notification per User into their inbox, leaving out the Users who muted the Event it is about.
+ * Delivery is mocked: the inbox is all there is (ADR-0003).
+ */
 export async function notify(db: Database | Transaction, userIds: string[], notification: { kind: NotificationKind, eventId: string | null, text: string }): Promise<void> {
   if (userIds.length === 0) return
-  await db.insert(notifications).values(userIds.map((userId) => ({ userId, ...notification })))
+  const muted = notification.eventId === null ? [] : await db.select({ userId: eventMutes.userId }).from(eventMutes)
+    .where(and(eq(eventMutes.eventId, notification.eventId), inArray(eventMutes.userId, userIds)))
+  const mutedIds = new Set(muted.map(({ userId }) => userId))
+  const recipients = userIds.filter((userId) => !mutedIds.has(userId))
+  if (recipients.length === 0) return
+  await db.insert(notifications).values(recipients.map((userId) => ({ userId, ...notification })))
+}
+
+/** Mutes the Event for the User, so it sends them no Notifications, or unmutes it. */
+export async function setMute(db: Database, eventId: string, userId: string, isMuted: boolean): Promise<void> {
+  if (isMuted) await db.insert(eventMutes).values({ eventId, userId }).onConflictDoNothing()
+  else await db.delete(eventMutes).where(and(eq(eventMutes.eventId, eventId), eq(eventMutes.userId, userId)))
+}
+
+/** Whether the User muted the Event. */
+export async function hasMuted(db: Database, eventId: string, userId: string): Promise<boolean> {
+  const [row] = await db.select({ userId: eventMutes.userId }).from(eventMutes)
+    .where(and(eq(eventMutes.eventId, eventId), eq(eventMutes.userId, userId)))
+  return row !== undefined
 }
 
 /** The User's Notifications, newest first, and how many are unread. */

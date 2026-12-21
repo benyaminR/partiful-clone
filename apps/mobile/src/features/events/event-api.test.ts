@@ -1,8 +1,8 @@
 import type { ChipIn, Question, TicketTiersRequest } from '@partiful-clone/shared'
 import {
-  addCohost, approveGuest, cancelEvent, checkOutTickets, createEvent, declineGuest, deleteEvent, exportQuestionnaireResponses, fetchApprovalQueue, fetchAutoReminders, fetchEvent,
+  addCohost, approveGuest, cancelEvent, cloneEvent, checkOutTickets, createEvent, declineGuest, deleteEvent, exportQuestionnaireResponses, fetchApprovalQueue, fetchAutoReminders, fetchEvent,
   fetchGuestList, fetchHomeEvents, fetchManageHosts, fetchPaidGuests, fetchQuestionnaireResponses, openCohostLink, pickPoster, publishEvent, removeCohost, rsvp, saveAutoReminders,
-  saveChipIn, saveDisplayAndPrivacy, saveQuestionnaire, saveRsvpOptions, saveTicketTiers, setCohostLink, setPaidFlag, updateEvent, uploadCover,
+  saveChipIn, saveDisplayAndPrivacy, saveQuestionnaire, saveRsvpOptions, saveTicketTiers, setCohostLink, setMute, setPaidFlag, updateEvent, uploadCover,
 } from './event-api'
 
 const event = {
@@ -52,6 +52,7 @@ const eventPage = {
   viewerAnswers: [],
   ticketTiers: [],
   viewerTicketCount: 0,
+  viewerHasMuted: false,
 }
 
 /** A fetch that answers `status` with `body`, and records each request. */
@@ -162,6 +163,38 @@ describe('cancelEvent', () => {
     const api = respondWith(409, { error: 'not_published', message: 'Only a Published Event can be cancelled' })
 
     await expect(cancelEvent('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: false, message: 'Only a Published Event can be cancelled' })
+  })
+})
+
+describe('cloneEvent', () => {
+  it('posts to the Event\'s clone route and gives the new Draft', async () => {
+    const clone = { ...event, id: '0f0e0d0c-0b0a-4909-8807-060504030201', status: 'Draft' }
+    const api = respondWith(201, clone)
+
+    await expect(cloneEvent('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true, event: clone })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/clone`, method: 'POST', body: undefined }])
+  })
+
+  it('gives the API\'s message when the viewer is not a Host', async () => {
+    const api = respondWith(403, { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' })
+
+    await expect(cloneEvent('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: false, message: 'Only the Event\'s Hosts can do this' })
+  })
+})
+
+describe('setMute', () => {
+  it('puts whether the viewer mutes the Event and gives the updated Event page', async () => {
+    const muted = { ...eventPage, viewerHasMuted: true }
+    const api = respondWith(200, muted)
+
+    await expect(setMute('http://api', event.id, true, api.fetcher)).resolves.toEqual({ isOk: true, event: muted })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/mute`, method: 'PUT', body: { isMuted: true } }])
+  })
+
+  it('gives the API\'s message for a viewer who is not a Guest', async () => {
+    const api = respondWith(409, { error: 'not_a_guest', message: 'RSVP to this Event first' })
+
+    await expect(setMute('http://api', event.id, true, api.fetcher)).resolves.toEqual({ isOk: false, message: 'RSVP to this Event first' })
   })
 })
 
