@@ -1,5 +1,7 @@
 import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm'
-import { GUEST_STATUSES, type GuestListPreview, type GuestStatus, type RsvpRequest } from '@partiful-clone/shared'
+import {
+  APPROVAL_GUEST_STATUSES, GUEST_STATUSES, type ApprovalQueue, type GuestListPreview, type GuestStatus, type PendingGuest, type RsvpRequest,
+} from '@partiful-clone/shared'
 import type { Database } from './database.ts'
 import { notify, type Transaction } from './notifications.ts'
 import { events, guests, users } from './schema.ts'
@@ -8,46 +10,84 @@ import { events, guests, users } from './schema.ts'
 const AVATAR_STACK_SIZE = 5
 
 /**
- * What became of an RSVP: recorded, turned away because the Guest and their Plus Ones do not fit the Event's
- * Capacity, or turned away because they bring more Plus Ones than the Event's Plus One limit.
+ * What became of an RSVP: recorded, turned away because a Host declined the Guest, turned away because the Guest and
+ * their Plus Ones do not fit the Event's Capacity, or turned away because they bring more Plus Ones than the Event's Plus One limit.
  */
-export type RsvpOutcome = { kind: 'Recorded' } | { kind: 'Event is full' } | { kind: 'Too many Plus Ones', plusOneLimit: number }
+export type RsvpOutcome = { kind: 'Recorded' } | { kind: 'Declined' } | { kind: 'Event is full' } | { kind: 'Too many Plus Ones', plusOneLimit: number }
 
 /**
  * Records the User's RSVP: makes them a Guest of the Event, or changes their Guest Status and Plus Ones.
+ * On an Event that requires Guest Approval, a Guest's RSVP of Going or Maybe makes them Pending instead, keeping the
+ * Guest Status it chose in `rsvpGuestStatus` for a Host's approval to apply, and a new request notifies the Host.
  * A Going Guest who does not fit the Capacity with their Plus Ones is Waitlisted if the Waitlist is on, and otherwise
  * turned away; a Guest already Going keeps their spot rather than lose it to the Waitlist. Any spot the
  * RSVP frees goes to the Waitlist.
  */
-export async function rsvp(db: Database, { eventId, userId, guestStatus, plusOnes }: { eventId: string, userId: string } & Required<RsvpRequest>): Promise<RsvpOutcome> {
+export async function rsvp(db: Database, { eventId, userId, guestName, isHost, guestStatus, plusOnes }: {
+  eventId: string
+  userId: string
+  /** How the Guest shows in the Host's approval request. */
+  guestName: string
+  isHost: boolean
+} & Required<RsvpRequest>): Promise<RsvpOutcome> {
   return db.transaction(async (tx) => {
     const event = await lockEvent(tx, eventId)
     if (plusOnes > event.plusOneLimit) return { kind: 'Too many Plus Ones', plusOneLimit: event.plusOneLimit }
+    const previous = await readGuest(tx, eventId, userId)
+    if (previous?.status === 'Declined') return { kind: 'Declined' }
     const keptPlusOnes = guestStatus === 'Can\'t Go' ? 0 : plusOnes
+
+    // Hosts, and Guests a Host already approved, need no approval.
+    const isApproved = previous !== null && (isApprovalGuestStatus(previous.status) || previous.status === 'Waitlisted')
+    if (event.requiresGuestApproval && !isHost && isApprovalGuestStatus(guestStatus) && !isApproved) {
+      await upsertGuest(tx, { eventId, userId, status: 'Pending', rsvpGuestStatus: guestStatus, plusOnes: keptPlusOnes })
+      if (previous?.status !== 'Pending') {
+        await notify(tx, [event.hostId], { kind: 'Approval request', eventId, text: `${guestName} asked to join ${event.title}` })
+      }
+      return { kind: 'Recorded' }
+    }
+
     let status: GuestStatus = guestStatus
     if (guestStatus === 'Going' && !fits(spotsTakenBy(keptPlusOnes), await countSpotsLeft(tx, event, userId))) {
-      if (!event.waitlistEnabled || (await readGuest(tx, eventId, userId))?.status === 'Going') return { kind: 'Event is full' }
+      if (!event.waitlistEnabled || previous?.status === 'Going') return { kind: 'Event is full' }
       status = 'Waitlisted'
     }
 
-    await tx.insert(guests).values({ eventId, userId, status, plusOnes: keptPlusOnes })
-      .onConflictDoUpdate({
-        target: [guests.eventId, guests.userId],
-        // A Waitlisted Guest who RSVPs Going again keeps their place on the Waitlist.
-        set: { status, plusOnes: keptPlusOnes, statusChangedAt: sql`case when ${guests.status} = excluded.status then ${guests.statusChangedAt} else now() end` },
-      })
+    await upsertGuest(tx, { eventId, userId, status, rsvpGuestStatus: null, plusOnes: keptPlusOnes })
     await promoteWaitlist(tx, event)
     return { kind: 'Recorded' }
   })
 }
+
+/** Makes the User a Guest of the Event, or changes their Guest. */
+async function upsertGuest(tx: Transaction, guest: { eventId: string, userId: string, status: GuestStatus, rsvpGuestStatus: GuestStatus | null, plusOnes: number }) {
+  const { status, rsvpGuestStatus, plusOnes } = guest
+  await tx.insert(guests).values(guest)
+    .onConflictDoUpdate({
+      target: [guests.eventId, guests.userId],
+      // A Waitlisted Guest who RSVPs Going again keeps their place on the Waitlist.
+      set: { status, rsvpGuestStatus, plusOnes, statusChangedAt: sql`case when ${guests.status} = excluded.status then ${guests.statusChangedAt} else now() end` },
+    })
+}
+
+/** Whether an RSVP of `guestStatus` waits for a Host's approval on an Event that requires Guest Approval. */
+const isApprovalGuestStatus = (guestStatus: GuestStatus): guestStatus is (typeof APPROVAL_GUEST_STATUSES)[number] =>
+  (APPROVAL_GUEST_STATUSES as readonly GuestStatus[]).includes(guestStatus)
 
 /**
  * Locks the Event's row until the transaction ends, so the changes to its Going spots are made one at
  * a time and Going Guests and their Plus Ones never exceed its Capacity.
  */
 export async function lockEvent(tx: Transaction, eventId: string) {
-  const [event] = await tx.select({ id: events.id, title: events.title, capacity: events.capacity, waitlistEnabled: events.waitlistEnabled, plusOneLimit: events.plusOneLimit })
-    .from(events).where(eq(events.id, eventId)).for('update')
+  const [event] = await tx.select({
+    id: events.id,
+    hostId: events.hostId,
+    title: events.title,
+    capacity: events.capacity,
+    waitlistEnabled: events.waitlistEnabled,
+    plusOneLimit: events.plusOneLimit,
+    requiresGuestApproval: events.requiresGuestApproval,
+  }).from(events).where(eq(events.id, eventId)).for('update')
   if (event === undefined) throw new Error(`No Event ${eventId}`)
   return event
 }
@@ -112,6 +152,49 @@ export async function readGuestListPreview(db: Database, eventId: string): Promi
     .orderBy(sql`${guests.status} = 'Maybe'`, asc(guests.statusChangedAt), asc(guests.id))
     .limit(AVATAR_STACK_SIZE)
   return { counts, guests: stacked.map(({ id, email }) => ({ id, displayName: displayNameOf(email) })) }
+}
+
+/**
+ * A Host's decision on a Pending Guest, of which the Guest is notified: approving applies the Guest Status their RSVP chose,
+ * honouring the Capacity as an RSVP does, and declining makes them Declined.
+ */
+export async function decidePendingGuest(db: Database, eventId: string, userId: string, decision: 'approve' | 'decline'): Promise<'Decided' | 'Not pending' | 'Event is full'> {
+  return db.transaction(async (tx) => {
+    const event = await lockEvent(tx, eventId)
+    const [guest] = await tx.select({ rsvpGuestStatus: guests.rsvpGuestStatus, plusOnes: guests.plusOnes }).from(guests)
+      .where(and(eq(guests.eventId, eventId), eq(guests.userId, userId), eq(guests.status, 'Pending')))
+    if (guest === undefined) return 'Not pending'
+
+    // Only an RSVP of Going or Maybe makes a Guest Pending, and it is stored with them.
+    let status: GuestStatus = decision === 'approve' ? guest.rsvpGuestStatus as GuestStatus : 'Declined'
+    if (status === 'Going' && !fits(spotsTakenBy(guest.plusOnes), await countSpotsLeft(tx, event))) {
+      if (!event.waitlistEnabled) return 'Event is full'
+      status = 'Waitlisted'
+    }
+    await tx.update(guests).set({ status, rsvpGuestStatus: null, statusChangedAt: sql`now()` })
+      .where(and(eq(guests.eventId, eventId), eq(guests.userId, userId)))
+    const outcome = decision === 'approve' ? 'approved' : 'declined'
+    await notify(tx, [userId], { kind: 'Approval decision', eventId, text: `Your RSVP to ${event.title} was ${outcome}` })
+    return 'Decided'
+  })
+}
+
+/** The Event's Pending Guests, longest Pending first, each with the Guest Status their RSVP chose. */
+export async function readApprovalQueue(db: Database, eventId: string): Promise<ApprovalQueue> {
+  const rows = await db.select({ id: users.id, email: users.email, rsvpGuestStatus: guests.rsvpGuestStatus, pendingSince: guests.statusChangedAt })
+    .from(guests)
+    .innerJoin(users, eq(users.id, guests.userId))
+    .where(and(eq(guests.eventId, eventId), eq(guests.status, 'Pending')))
+    .orderBy(asc(guests.statusChangedAt), asc(guests.id))
+  return {
+    guests: rows.map(({ id, email, rsvpGuestStatus, pendingSince }) => ({
+      id,
+      displayName: displayNameOf(email),
+      // Only an RSVP of Going or Maybe makes a Guest Pending, and it is stored with them.
+      rsvpGuestStatus: rsvpGuestStatus as PendingGuest['rsvpGuestStatus'],
+      pendingSince: pendingSince.toISOString(),
+    })),
+  }
 }
 
 /** Users have no names until profile setup; until then a User shows as their email's name. */

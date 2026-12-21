@@ -50,6 +50,26 @@ export const rsvpOptionsRequestSchema = z.object({
 
 export type RsvpOptionsRequest = z.input<typeof rsvpOptionsRequestSchema>
 
+/** The Guest Statuses an RSVP asks a Host to approve when the Event requires Guest Approval. */
+export const APPROVAL_GUEST_STATUSES = ['Going', 'Maybe'] as const satisfies readonly GuestStatus[]
+
+/** A Pending Guest as the Approval Queue shows them: who, the Guest Status their RSVP chose, and since when they are Pending. */
+export const pendingGuestSchema = z.object({
+  id: z.uuid(),
+  displayName: z.string(),
+  rsvpGuestStatus: z.enum(APPROVAL_GUEST_STATUSES),
+  pendingSince: z.iso.datetime(),
+})
+
+export type PendingGuest = z.infer<typeof pendingGuestSchema>
+
+/** `GET /events/:id/approval-queue`: the Event's Pending Guests, longest Pending first. Hosts and Cohosts only. */
+export const approvalQueueSchema = z.object({
+  guests: z.array(pendingGuestSchema),
+})
+
+export type ApprovalQueue = z.infer<typeof approvalQueueSchema>
+
 /** A Guest as the guest list preview shows them. */
 export const guestSchema = z.object({
   id: z.uuid(),

@@ -31,6 +31,7 @@ const blankInput = (): EventEditorInput => ({
   title: '', startDate: '', startTime: '', endDate: '', endTime: '', timezone: deviceTimezone(), locationText: '', locationCoordinates: null, description: '',
   titleFont: DEFAULT_TITLE_FONT, theme: DEFAULT_THEME, effect: DEFAULT_EFFECT, capacity: '', waitlistEnabled: false, plusOneLimit: 0,
   customFields: [], sections: [],
+  requiresGuestApproval: false,
 })
 
 /** A button under the editor's fields: it submits the checked request, and gives a message to show if that fails. */
@@ -148,7 +149,6 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
 
   const pick = (picked: Partial<Pick<EventEditorInput, 'titleFont' | 'theme' | 'effect' | 'customFields' | 'sections'>>) =>
     setInput((current) => ({ ...current, ...picked }))
-  const previewTime = readEventEditorTime(input)
 
   const field = (name: 'title' | 'startDate' | 'startTime' | 'endDate' | 'endTime' | 'description') => ({
     value: input[name],
@@ -169,19 +169,7 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
     <ScrollView contentContainerStyle={eventStyles.scroll} keyboardShouldPersistTaps="handled">
       {header}
 
-      <ThemeBackground testID="event-preview" theme={input.theme} style={eventStyles.preview}>
-        <EventHeader
-          title={input.title.trim() === '' ? 'Untitled Event' : input.title} titleFont={input.titleFont} theme={input.theme}
-          time={previewTime.isValid ? formatEventTime(previewTime.request) : 'Date and time'}
-          locationText={input.locationText.trim() === '' ? null : input.locationText} hostLine={`Hosted by ${hostName}`}
-          description={input.description.trim() === '' ? null : input.description}
-          customFields={input.customFields
-            .filter(({ label }) => label.trim() !== '')
-            .map(({ label, icon, url }) => ({ label, icon, url: customFieldSchema.shape.url.safeParse(url).data ?? null }))}
-          sections={input.sections.filter(({ title }) => title.trim() !== '')}
-        />
-        <EffectOverlay effect={input.effect} />
-      </ThemeBackground>
+      <EventEditorPreview input={input} hostName={hostName} />
 
       <TextInput
         testID="event-title" style={[eventStyles.input, eventStyles.titleInput, { fontFamily: titleFontFamily(input.titleFont) }]}
@@ -248,6 +236,10 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
 
       <Text style={eventStyles.label}>Sections</Text>
       <EventSectionsBuilder sections={input.sections} onChange={(sections) => pick({ sections })} />
+
+      <RequireGuestApprovalSwitch
+        value={input.requiresGuestApproval} onChange={(requiresGuestApproval) => setInput((current) => ({ ...current, requiresGuestApproval }))}
+      />
 
       {message !== undefined && <Text testID="event-editor-error" style={eventStyles.error}>{message}</Text>}
       {actions.map((action) => (
@@ -321,6 +313,39 @@ function CapacityFields({ input, setInput }: {
         onStep={(step) => setInput((current) => ({ ...current, plusOneLimit: Math.max(0, current.plusOneLimit + step) }))}
       />
     </>
+  )
+}
+
+/** The Event as its Guests will see it, Hosted by `hostName`, with placeholders for the fields not filled in yet. */
+function EventEditorPreview({ input, hostName }: { input: EventEditorInput, hostName: string }) {
+  const previewTime = readEventEditorTime(input)
+  return (
+    <ThemeBackground testID="event-preview" theme={input.theme} style={eventStyles.preview}>
+      <EventHeader
+        title={input.title.trim() === '' ? 'Untitled Event' : input.title} titleFont={input.titleFont} theme={input.theme}
+        time={previewTime.isValid ? formatEventTime(previewTime.request) : 'Date and time'}
+        locationText={input.locationText.trim() === '' ? null : input.locationText} hostLine={`Hosted by ${hostName}`}
+        description={input.description.trim() === '' ? null : input.description}
+        customFields={input.customFields
+          .filter(({ label }) => label.trim() !== '')
+          .map(({ label, icon, url }) => ({ label, icon, url: customFieldSchema.shape.url.safeParse(url).data ?? null }))}
+        sections={input.sections.filter(({ title }) => title.trim() !== '')}
+      />
+      <EffectOverlay effect={input.effect} />
+    </ThemeBackground>
+  )
+}
+
+/** The Event's Require Guest Approval setting. */
+function RequireGuestApprovalSwitch({ value, onChange }: { value: boolean, onChange: (requiresGuestApproval: boolean) => void }) {
+  return (
+    <View style={eventStyles.row}>
+      <View style={eventStyles.rowItem}>
+        <Text style={eventStyles.label}>Require Guest Approval</Text>
+        <Text style={eventStyles.hint}>Guests who RSVP Going or Maybe wait until you approve them</Text>
+      </View>
+      <Switch testID="event-requires-guest-approval" accessibilityLabel="Require Guest Approval" value={value} onValueChange={onChange} />
+    </View>
   )
 }
 

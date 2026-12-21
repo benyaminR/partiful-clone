@@ -1,4 +1,7 @@
-import { cancelEvent, createEvent, deleteEvent, fetchEvent, fetchHomeEvents, pickPoster, publishEvent, rsvp, saveRsvpOptions, updateEvent, uploadCover } from './event-api'
+import {
+  approveGuest, cancelEvent, createEvent, declineGuest, deleteEvent, fetchApprovalQueue, fetchEvent, fetchHomeEvents, pickPoster, publishEvent, rsvp, saveRsvpOptions, updateEvent,
+  uploadCover,
+} from './event-api'
 
 const event = {
   id: '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
@@ -19,6 +22,7 @@ const event = {
   capacity: null,
   waitlistEnabled: false,
   plusOneLimit: 2,
+  requiresGuestApproval: false,
 }
 
 const eventPage = {
@@ -254,5 +258,51 @@ describe('uploadCover', () => {
 
     await expect(uploadCover('http://api', event.id, { uri: 'file:///cover.gif', mimeType: 'image/gif' }, api.fetcher, readFile))
       .resolves.toEqual({ isOk: false, message: 'Choose a JPEG, PNG, HEIC or WebP image' })
+  })
+})
+
+const approvalQueue = {
+  guests: [{ id: '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'grace', rsvpGuestStatus: 'Going', pendingSince: '2027-01-10T12:00:00.000Z' }],
+}
+
+describe('fetchApprovalQueue', () => {
+  it('gets the Event\'s Pending Guests', async () => {
+    const api = respondWith(200, approvalQueue)
+
+    await expect(fetchApprovalQueue('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true, guests: approvalQueue.guests })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/approval-queue`, method: 'GET', body: undefined }])
+  })
+
+  it('gives the API\'s message when the viewer is not a Host', async () => {
+    const api = respondWith(403, { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' })
+
+    await expect(fetchApprovalQueue('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: false, message: 'Only the Event\'s Hosts can do this' })
+  })
+})
+
+describe('approveGuest', () => {
+  it('posts to the Pending Guest\'s approve route and gives the Pending Guests left', async () => {
+    const api = respondWith(200, { guests: [] })
+    const guestId = approvalQueue.guests[0]!.id
+
+    await expect(approveGuest('http://api', event.id, guestId, api.fetcher)).resolves.toEqual({ isOk: true, guests: [] })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/guests/${guestId}/approve`, method: 'POST', body: undefined }])
+  })
+})
+
+describe('declineGuest', () => {
+  it('posts to the Pending Guest\'s decline route and gives the Pending Guests left', async () => {
+    const api = respondWith(200, { guests: [] })
+    const guestId = approvalQueue.guests[0]!.id
+
+    await expect(declineGuest('http://api', event.id, guestId, api.fetcher)).resolves.toEqual({ isOk: true, guests: [] })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/guests/${guestId}/decline`, method: 'POST', body: undefined }])
+  })
+
+  it('gives the API\'s message when the Guest is no longer Pending', async () => {
+    const api = respondWith(409, { error: 'not_pending', message: 'This Guest isn\'t waiting for approval' })
+
+    await expect(declineGuest('http://api', event.id, approvalQueue.guests[0]!.id, api.fetcher))
+      .resolves.toEqual({ isOk: false, message: 'This Guest isn\'t waiting for approval' })
   })
 })

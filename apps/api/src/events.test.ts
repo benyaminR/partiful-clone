@@ -72,6 +72,7 @@ describe('POST /events', () => {
       capacity: null,
       waitlistEnabled: false,
       plusOneLimit: 0,
+      requiresGuestApproval: false,
     })
   })
 

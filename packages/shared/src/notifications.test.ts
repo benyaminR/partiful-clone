@@ -3,7 +3,7 @@ import { NOTIFICATION_KINDS, notificationInboxSchema } from './notifications.ts'
 
 describe('NOTIFICATION_KINDS', () => {
   it('lists the kinds of Notification built so far', () => {
-    expect(NOTIFICATION_KINDS).toEqual(['Event cancellation', 'Waitlist promotion'])
+    expect(NOTIFICATION_KINDS).toEqual(['Event cancellation', 'Waitlist promotion', 'Approval request', 'Approval decision'])
   })
 })
 

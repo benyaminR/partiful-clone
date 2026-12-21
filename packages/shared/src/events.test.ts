@@ -11,8 +11,12 @@ describe('createEventRequestSchema', () => {
   it('accepts a title, a start date/time and a timezone, with no end, location or description', () => {
     expect(createEventRequestSchema.parse(valid)).toEqual({
       ...valid, startsAt: '2027-01-16T00:00:00.000Z', titleFont: 'Classic', theme: 'Midnight', effect: 'None',
-      capacity: null, waitlistEnabled: false, plusOneLimit: 0, customFields: [], sections: [],
+      capacity: null, waitlistEnabled: false, plusOneLimit: 0, customFields: [], sections: [], requiresGuestApproval: false,
     })
+  })
+
+  it('accepts a Host\'s choice to require Guest Approval', () => {
+    expect(createEventRequestSchema.parse({ ...valid, requiresGuestApproval: true }).requiresGuestApproval).toBe(true)
   })
 
   it('stores the start and end as UTC', () => {
@@ -67,6 +71,7 @@ describe('eventSchema', () => {
       capacity: null,
       waitlistEnabled: false,
       plusOneLimit: 0,
+      requiresGuestApproval: false,
     }
     expect(eventSchema.parse(event)).toEqual(event)
   })
@@ -98,7 +103,7 @@ describe('updateEventRequestSchema', () => {
   it('accepts the edited details, normalised like a new Event', () => {
     expect(updateEventRequestSchema.parse({ ...valid, locationText: ' ' })).toEqual({
       ...valid, startsAt: '2027-01-16T01:00:00.000Z', titleFont: 'Classic', theme: 'Midnight', effect: 'None',
-      capacity: null, waitlistEnabled: false, plusOneLimit: 0, customFields: [], sections: [],
+      capacity: null, waitlistEnabled: false, plusOneLimit: 0, customFields: [], sections: [], requiresGuestApproval: false,
     })
   })
 

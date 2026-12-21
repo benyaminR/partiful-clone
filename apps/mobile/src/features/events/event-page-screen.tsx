@@ -16,6 +16,7 @@ import { EventShareButtons } from './event-share-buttons'
 import { HostActionBar } from './host-action-bar'
 import { formatSpotsLeft, stepPlusOnes } from './plus-ones'
 import { formatRsvpDeadline, offeredRsvpGuestStatuses, rsvpButtonLook } from './rsvp-bar'
+import { rsvpStatusNote } from './rsvp-status-note'
 import { Stepper } from './stepper'
 import { ThemeBackground } from './theme-background'
 import { useEvent } from './use-event'
@@ -75,11 +76,7 @@ export function EventPageScreen() {
         <EventPageCover cover={event.cover} isHost={event.viewerRole === 'Host'} onPick={changeCover} />
         <EventDetails event={event} />
         <GuestListPreviewCard preview={event.guestListPreview} />
-        {event.acceptsRsvps && (
-          // Keyed on the viewer's Plus Ones so the stepper starts over from what the API recorded after each RSVP.
-          <RsvpBar key={event.viewerPlusOnes} event={event} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
-        )}
-        <RsvpDeadlineNote event={event} />
+        <EventPageRsvp event={event} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
         {message !== undefined && <Text testID="event-page-message" style={eventStyles.error}>{message}</Text>}
         {event.viewerRole === 'Host' && event.status === 'Draft' && (
           <PublishButton isPublishing={isPublishing} onPress={publish} />
@@ -120,6 +117,28 @@ function EventDetails({ event }: { event: EventPage }) {
           locationText={event.locationText} hostLine={`Hosted by ${event.host.displayName}`} description={event.description}
           customFields={event.customFields} sections={event.sections}
         />
+    </>
+  )
+}
+
+/**
+ * The RSVP bar, hidden from a Declined Guest and when the Event accepts no RSVPs, the RSVP Deadline note, and the note
+ * for a Pending or Declined Guest.
+ */
+function EventPageRsvp({ event, isRsvping, onChoose }: {
+  event: EventPage
+  isRsvping: boolean
+  onChoose: (request: RsvpRequest) => void
+}) {
+  const statusNote = rsvpStatusNote(event.viewerGuestStatus)
+  return (
+    <>
+      {event.acceptsRsvps && event.viewerGuestStatus !== 'Declined' && (
+        // Keyed on the viewer's Plus Ones so the stepper starts over from what the API recorded after each RSVP.
+        <RsvpBar key={event.viewerPlusOnes} event={event} isRsvping={isRsvping} onChoose={onChoose} />
+      )}
+      <RsvpDeadlineNote event={event} />
+      {statusNote !== undefined && <Text testID="event-page-rsvp-status" style={eventStyles.hint}>{statusNote}</Text>}
     </>
   )
 }

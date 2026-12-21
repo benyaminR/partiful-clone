@@ -1,11 +1,13 @@
 import {
   apiErrorSchema,
+  approvalQueueSchema,
   eventPageSchema,
   eventSchema,
   homeEventsResponseSchema,
   type CreateEventRequest,
   type Event,
   type EventPage,
+  type PendingGuest,
   type PosterId,
   type RsvpOptionsRequest,
   type RsvpRequest,
@@ -89,6 +91,25 @@ export async function fetchHomeEvents(apiUrl: string, tab: HomeTab, fetcher: typ
   if (!result.isOk) return result
   const parsed = homeEventsResponseSchema.safeParse(result.json)
   return parsed.success ? { isOk: true, events: parsed.data.events } : { isOk: false, message: UNEXPECTED }
+}
+
+/** The Event's Approval Queue: its Pending Guests, longest Pending first. Hosts and Cohosts only. */
+export const fetchApprovalQueue = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ guests: PendingGuest[] }>> =>
+  requestApprovalQueue(fetcher, `${apiUrl}/events/${eventId}/approval-queue`, { method: 'GET' })
+
+/** Approves a Pending Guest, giving them the Guest Status their RSVP chose, and gives the Pending Guests left. */
+export const approveGuest = (apiUrl: string, eventId: string, guestId: string, fetcher: typeof fetch): Promise<EventApiResult<{ guests: PendingGuest[] }>> =>
+  requestApprovalQueue(fetcher, `${apiUrl}/events/${eventId}/guests/${guestId}/approve`, { method: 'POST' })
+
+/** Declines a Pending Guest, making them Declined, and gives the Pending Guests left. */
+export const declineGuest = (apiUrl: string, eventId: string, guestId: string, fetcher: typeof fetch): Promise<EventApiResult<{ guests: PendingGuest[] }>> =>
+  requestApprovalQueue(fetcher, `${apiUrl}/events/${eventId}/guests/${guestId}/decline`, { method: 'POST' })
+
+async function requestApprovalQueue(fetcher: typeof fetch, url: string, init: RequestInit): Promise<EventApiResult<{ guests: PendingGuest[] }>> {
+  const result = await requestJson(fetcher, url, init)
+  if (!result.isOk) return result
+  const parsed = approvalQueueSchema.safeParse(result.json)
+  return parsed.success ? { isOk: true, guests: parsed.data.guests } : { isOk: false, message: UNEXPECTED }
 }
 
 async function requestEvent(fetcher: typeof fetch, url: string, init: RequestInit): Promise<EventApiResult<{ event: Event }>> {

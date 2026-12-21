@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GUEST_STATUSES, RSVP_BUTTON_STYLES, eventPageSchema, rsvpOptionsRequestSchema, rsvpRequestSchema } from './rsvps.ts'
+import { GUEST_STATUSES, RSVP_BUTTON_STYLES, approvalQueueSchema, eventPageSchema, rsvpOptionsRequestSchema, rsvpRequestSchema } from './rsvps.ts'
 
 describe('GUEST_STATUSES', () => {
   it('lists every Guest Status', () => {
@@ -45,6 +45,7 @@ describe('eventPageSchema', () => {
     capacity: 10,
     waitlistEnabled: true,
     plusOneLimit: 1,
+    requiresGuestApproval: false,
     link: 'partiful-clone://e/6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
     acceptsRsvps: true,
     rsvpOptions: { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null },
@@ -112,5 +113,23 @@ describe('rsvpOptionsRequestSchema', () => {
   it('rejects an RSVP Deadline that is not a date and time', () => {
     expect(rsvpOptionsRequestSchema.safeParse({ isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: 'tomorrow' }).error?.issues[0]?.message)
       .toBe('Pick a date and time')
+  })
+})
+
+describe('approvalQueueSchema', () => {
+  const pendingGuest = {
+    id: '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
+    displayName: 'grace',
+    rsvpGuestStatus: 'Going',
+    pendingSince: '2027-01-10T12:00:00.000Z',
+  }
+
+  it('accepts the Pending Guests with the Guest Status each RSVP chose', () => {
+    expect(approvalQueueSchema.parse({ guests: [pendingGuest] })).toEqual({ guests: [pendingGuest] })
+  })
+
+  it('accepts only Going or Maybe as a Pending Guest\'s RSVP', () => {
+    expect(approvalQueueSchema.safeParse({ guests: [{ ...pendingGuest, rsvpGuestStatus: 'Maybe' }] }).success).toBe(true)
+    expect(approvalQueueSchema.safeParse({ guests: [{ ...pendingGuest, rsvpGuestStatus: 'Can\'t Go' }] }).success).toBe(false)
   })
 })

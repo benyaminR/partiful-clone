@@ -30,6 +30,8 @@ export interface EventEditorInput {
   customFields: CustomFieldInput[]
   /** In the order the Event page shows them. */
   sections: EventSectionInput[]
+  /** Require Guest Approval: an RSVP of Going or Maybe makes the Guest Pending until a Host decides. */
+  requiresGuestApproval: boolean
 }
 
 /** The editor's fields checked against the API's contract: the request to send, or the first problem to show. */
@@ -53,6 +55,7 @@ export function readEventEditorInput(input: EventEditorInput): InputReading<Crea
     plusOneLimit: input.plusOneLimit,
     customFields: input.customFields,
     sections: input.sections,
+    requiresGuestApproval: input.requiresGuestApproval,
   })
   if (!parsed.success) return { isValid: false, message: parsed.error.issues[0]?.message ?? 'Check your Event' }
   const { customFields, ...details } = parsed.data
@@ -86,7 +89,7 @@ export function toEventEditorInput(
   event: Pick<
     EventPage,
     'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'locationCoordinates' | 'description' | 'titleFont' | 'theme' | 'effect'
-    | 'capacity' | 'waitlistEnabled' | 'plusOneLimit' | 'customFields' | 'sections'
+    | 'capacity' | 'waitlistEnabled' | 'plusOneLimit' | 'customFields' | 'sections' | 'requiresGuestApproval'
   >,
 ): EventEditorInput {
   const start = toWallClock(event.startsAt, event.timezone)
@@ -109,6 +112,7 @@ export function toEventEditorInput(
     plusOneLimit: event.plusOneLimit,
     customFields: event.customFields.map(({ label, icon, url }) => ({ label, icon, url: url ?? '' })),
     sections: event.sections.map(({ title, body }) => ({ title, body })),
+    requiresGuestApproval: event.requiresGuestApproval,
   }
 }
 

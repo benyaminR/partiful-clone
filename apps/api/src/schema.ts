@@ -63,6 +63,8 @@ export const events = pgTable('events', {
   capacity: integer('capacity'),
   waitlistEnabled: boolean('waitlist_enabled').notNull().default(false),
   plusOneLimit: integer('plus_one_limit').notNull().default(0),
+  /** Require Guest Approval: an RSVP of Going or Maybe makes the Guest Pending until a Host decides. */
+  requiresGuestApproval: boolean('requires_guest_approval').notNull().default(false),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('events_host_id_idx').on(table.hostId)])
 
@@ -75,6 +77,8 @@ export const guests = pgTable('guests', {
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   status: guestStatus('status').notNull(),
   plusOnes: integer('plus_ones').notNull().default(0),
+  /** While the Guest is Pending: the Guest Status their RSVP chose, which a Host's approval applies. */
+  rsvpGuestStatus: guestStatus('rsvp_guest_status'),
   /** When the Guest last moved to their Guest Status: the Waitlist is promoted in this order. */
   statusChangedAt: timestamp('status_changed_at', { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),

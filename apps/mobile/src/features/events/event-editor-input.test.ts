@@ -18,6 +18,7 @@ const filled: EventEditorInput = {
   plusOneLimit: 0,
   customFields: [],
   sections: [],
+  requiresGuestApproval: false,
 }
 
 describe('readEventEditorInput', () => {
@@ -38,6 +39,7 @@ describe('readEventEditorInput', () => {
         plusOneLimit: 0,
         customFields: [],
         sections: [],
+        requiresGuestApproval: false,
       },
     })
   })
@@ -54,6 +56,11 @@ describe('readEventEditorInput', () => {
 
   it.each(['0', 'lots', '2.5', '-4'])('asks for a Capacity it can read instead of %j', (capacity) => {
     expect(readEventEditorInput({ ...filled, capacity })).toEqual({ isValid: false, message: 'Capacity must be at least 1, or Unlimited' })
+  })
+
+  it('sends the Host\'s choice to require Guest Approval', () => {
+    const reading = readEventEditorInput({ ...filled, requiresGuestApproval: true })
+    expect(reading.isValid && reading.request.requiresGuestApproval).toBe(true)
   })
 
   it('sends the Title Font, Theme and Effect the Host picked', () => {
@@ -83,6 +90,7 @@ describe('readEventEditorInput', () => {
       request: {
         title: 'Ada\'s birthday', startsAt: '2027-01-16T00:00:00.000Z', timezone: 'America/New_York', titleFont: 'Classic', theme: 'Midnight', effect: 'None',
         capacity: null, waitlistEnabled: false, plusOneLimit: 0, customFields: [], sections: [],
+        requiresGuestApproval: false,
       },
     })
   })
@@ -119,6 +127,7 @@ describe('toEventEditorInput', () => {
     plusOneLimit: 1,
     customFields: [],
     sections: [],
+    requiresGuestApproval: true,
   } as const
 
   it('fills the editor with the Event\'s details, its times in the Event timezone', () => {
@@ -140,6 +149,7 @@ describe('toEventEditorInput', () => {
       plusOneLimit: 1,
       customFields: [],
       sections: [],
+      requiresGuestApproval: true,
     })
   })
 

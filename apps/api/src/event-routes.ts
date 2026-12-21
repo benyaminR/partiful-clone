@@ -19,7 +19,7 @@ import {
 } from '@partiful-clone/shared'
 import { readCustomFieldsAndSections, replaceCustomFieldsAndSections } from './custom-fields.ts'
 import type { Database } from './database.ts'
-import { countSpotsLeft, countSpotsTaken, displayNameOf, lockEvent, promoteWaitlist, readGuest, readGuestListPreview, rsvp } from './guests.ts'
+import { countSpotsLeft, countSpotsTaken, decidePendingGuest, displayNameOf, lockEvent, promoteWaitlist, readApprovalQueue, readGuest, readGuestListPreview, rsvp } from './guests.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
 import { notify } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
@@ -99,6 +99,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
   registerRsvpRoutes(app, db, clock, requireSignedInUser)
 
   registerCancelAndDeleteRoutes(app, db, objectStorage, requireSignedInUser)
+  registerGuestApprovalRoutes(app, db, requireSignedInUser)
   registerCoverRoutes(app, db, objectStorage, requireSignedInUser)
   registerHomeRoutes(app, db, requireSignedInUser)
 }
@@ -198,13 +199,47 @@ function registerRsvpRoutes(
       return reply.code(409).send({ error: 'maybe_disabled', message: 'This Event offers only Going and Can\'t Go' } satisfies ApiError)
     }
 
-    const outcome = await rsvp(db, { eventId: event.id, userId: user.id, ...parsed.data })
+    const outcome = await rsvp(db, { eventId: event.id, userId: user.id, guestName: displayNameOf(user.email), isHost: event.viewerRole !== null, ...parsed.data })
+    if (outcome.kind === 'Declined') return reply.code(409).send({ error: 'declined', message: 'The Host declined your RSVP' } satisfies ApiError)
     if (outcome.kind === 'Too many Plus Ones') {
       return reply.code(400).send({ error: 'too_many_plus_ones', message: tooManyPlusOnesMessage(outcome.plusOneLimit) } satisfies ApiError)
     }
     if (outcome.kind === 'Event is full') return reply.code(409).send({ error: 'event_full', message: 'Event is full' } satisfies ApiError)
     return toEventPage(db, event, user, now)
   })
+}
+
+/** The Approval Queue of an Event that requires Guest Approval, and its Hosts' decisions on Pending Guests. */
+function registerGuestApprovalRoutes(app: FastifyInstance, db: Database, requireSignedInUser: RequireSignedInUser): void {
+  app.get<{ Params: { id: string } }>('/events/:id/approval-queue', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    return readApprovalQueue(db, event.id)
+  })
+
+  for (const decision of ['approve', 'decline'] as const) {
+    app.post<{ Params: { id: string, guestId: string } }>(`/events/:id/guests/:guestId/${decision}`, async (request, reply) => {
+      const user = await requireSignedInUser(request.headers.authorization, reply)
+      if (user === undefined) return reply
+
+      const event = await findVisibleEvent(db, request.params.id, user)
+      if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+      if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+      const guestId = request.params.guestId
+      const guest = UUID.test(guestId) ? await readGuest(db, event.id, guestId) : null
+      if (guest === null) return reply.code(404).send({ error: 'guest_not_found', message: 'This Guest does not exist' } satisfies ApiError)
+
+      const outcome = await decidePendingGuest(db, event.id, guestId, decision)
+      if (outcome === 'Not pending') return reply.code(409).send({ error: 'not_pending', message: 'This Guest isn\'t waiting for approval' } satisfies ApiError)
+      if (outcome === 'Event is full') return reply.code(409).send({ error: 'event_full', message: 'Event is full' } satisfies ApiError)
+      return readApprovalQueue(db, event.id)
+    })
+  }
 }
 
 /** Set an Event's Cover to a Poster or an uploaded image, and serve uploaded Covers. */
@@ -316,7 +351,7 @@ async function insertEvent(db: Database, hostId: string, { startsAt, endsAt, loc
  * spots Going Guests and their Plus Ones take when the new Capacity is below them.
  */
 async function updateEvent(db: Database, eventId: string, request: EventRequest): Promise<number | null> {
-  const { title, startsAt, endsAt, timezone, locationText, locationCoordinates, description, titleFont, theme, effect, capacity, waitlistEnabled, plusOneLimit, customFields, sections } = request
+  const { title, startsAt, endsAt, timezone, locationText, locationCoordinates, description, titleFont, theme, effect, capacity, waitlistEnabled, plusOneLimit, customFields, sections, requiresGuestApproval } = request
   return db.transaction(async (tx) => {
     await lockEvent(tx, eventId)
     // Going Guests are never moved to the Waitlist, so Capacity can't drop below the spots they already take.
@@ -336,6 +371,7 @@ async function updateEvent(db: Database, eventId: string, request: EventRequest)
       capacity,
       waitlistEnabled,
       plusOneLimit,
+      requiresGuestApproval,
     }).where(eq(events.id, eventId)).returning()
     await replaceCustomFieldsAndSections(tx, eventId, { customFields, sections })
     // A raised (or Unlimited) Capacity frees spots for the Waitlist.
@@ -444,6 +480,7 @@ function toEvent({ event, hostEmail }: { event: typeof events.$inferSelect, host
     capacity: event.capacity,
     waitlistEnabled: event.waitlistEnabled,
     plusOneLimit: event.plusOneLimit,
+    requiresGuestApproval: event.requiresGuestApproval,
   }
 }
 
