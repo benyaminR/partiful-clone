@@ -23,9 +23,13 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
       secretKey: env.S3_SECRET_KEY ?? 'partiful-secret',
       bucket: env.S3_BUCKET ?? 'partiful',
     },
-    nominatim: {
-      searchUrl: env.NOMINATIM_SEARCH_URL ?? 'https://nominatim.openstreetmap.org/search',
-      userAgent: env.NOMINATIM_USER_AGENT ?? 'partiful-clone/0.0.0 (unofficial non-commercial learning clone; https://github.com/benyaminR/partiful-clone)',
-    },
+    nominatim: readNominatimSettings(env),
+  }
+}
+
+function readNominatimSettings(env: NodeJS.ProcessEnv): NominatimSettings {
+  return {
+    searchUrl: env.NOMINATIM_SEARCH_URL ?? 'https://nominatim.openstreetmap.org/search',
+    userAgent: env.NOMINATIM_USER_AGENT ?? 'partiful-clone/0.0.0 (unofficial non-commercial learning clone; https://github.com/benyaminR/partiful-clone)',
   }
 }

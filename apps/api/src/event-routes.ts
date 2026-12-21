@@ -97,59 +97,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     return findEvent(db, event.id, user)
   })
 
-  /** The Event `id` if `user` hosts it, or `undefined` after answering 404. */
-  async function requireHostedEvent(id: string, user: SessionUser, reply: FastifyReply): Promise<Event | undefined> {
-    const event = await findVisibleEvent(db, id, user)
-    if (event === undefined || event.host.id !== user.id) {
-      await reply.code(404).send(EVENT_NOT_FOUND)
-      return undefined
-    }
-    return event
-  }
-
-  /** Makes `cover` the Event's Cover, deleting the image of an earlier uploaded Cover. */
-  async function replaceCover(eventId: string, cover: { coverPosterId: string | null, coverUploadKey: string | null }, viewer: SessionUser): Promise<Event | undefined> {
-    const [previous] = await db.select({ coverUploadKey: events.coverUploadKey }).from(events).where(eq(events.id, eventId))
-    await db.update(events).set(cover).where(eq(events.id, eventId))
-    if (previous?.coverUploadKey) await objectStorage.deleteObject(coverStorageKey(previous.coverUploadKey))
-    return findEvent(db, eventId, viewer)
-  }
-
-  app.put<{ Params: { id: string } }>('/events/:id/cover', async (request, reply) => {
-    const user = await requireSignedInUser(request.headers.authorization, reply)
-    if (user === undefined) return reply
-    const event = await requireHostedEvent(request.params.id, user, reply)
-    if (event === undefined) return reply
-
-    const parsed = pickPosterRequestSchema.safeParse(request.body)
-    if (!parsed.success) {
-      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
-    }
-    return replaceCover(event.id, { coverPosterId: parsed.data.posterId, coverUploadKey: null }, user)
-  })
-
-  app.put<{ Params: { id: string } }>('/events/:id/cover/upload', async (request, reply) => {
-    const user = await requireSignedInUser(request.headers.authorization, reply)
-    if (user === undefined) return reply
-    const event = await requireHostedEvent(request.params.id, user, reply)
-    if (event === undefined) return reply
-
-    const contentType = request.headers['content-type']?.split(';')[0]?.trim() ?? ''
-    if (!IMAGE_CONTENT_TYPES.includes(contentType) || !Buffer.isBuffer(request.body)) {
-      return reply.code(415).send({ error: 'unsupported_image', message: 'Choose a JPEG, PNG, HEIC or WebP image' } satisfies ApiError)
-    }
-
-    const coverUploadKey = randomUUID()
-    await objectStorage.putObject(coverStorageKey(coverUploadKey), request.body, contentType)
-    return replaceCover(event.id, { coverPosterId: null, coverUploadKey }, user)
-  })
-
-  app.get<{ Params: { key: string } }>('/covers/:key', async (request, reply) => {
-    const key = z.uuid().safeParse(request.params.key)
-    const image = key.success ? await objectStorage.readObject(coverStorageKey(key.data)) : undefined
-    if (image === undefined) return reply.code(404).send({ error: 'cover_not_found', message: 'This Cover does not exist' } satisfies ApiError)
-    return reply.type(image.contentType).header('cache-control', 'public, max-age=31536000, immutable').send(Buffer.from(image.body))
-  })
+  registerCoverRoutes(app, db, objectStorage, requireSignedInUser)
 
   app.get<{ Params: { id: string } }>('/events/:id', async (request, reply) => {
     const user = await requireSignedInUser(request.headers.authorization, reply)
@@ -202,6 +150,68 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     if (user === undefined) return reply
 
     return { events: await selectHomeEvents(db, user, and(eq(events.status, 'Published'), isNotPast, isGuestOf(db, user, ['Invited']))) }
+  })
+}
+
+/** Set an Event's Cover, from the library or an upload, and serve uploaded Covers. */
+function registerCoverRoutes(
+  app: FastifyInstance,
+  db: Database,
+  objectStorage: ObjectStorage,
+  requireSignedInUser: (authorization: string | undefined, reply: FastifyReply) => Promise<SessionUser | undefined>,
+): void {
+  /** The Event `id` if `user` hosts it, or `undefined` after answering 404. */
+  async function requireHostedEvent(id: string, user: SessionUser, reply: FastifyReply): Promise<Event | undefined> {
+    const event = await findVisibleEvent(db, id, user)
+    if (event === undefined || event.host.id !== user.id) {
+      await reply.code(404).send(EVENT_NOT_FOUND)
+      return undefined
+    }
+    return event
+  }
+
+  /** Makes `cover` the Event's Cover, deleting the image of an earlier uploaded Cover. */
+  async function replaceCover(eventId: string, cover: { coverPosterId: string | null, coverUploadKey: string | null }, viewer: SessionUser): Promise<Event | undefined> {
+    const [previous] = await db.select({ coverUploadKey: events.coverUploadKey }).from(events).where(eq(events.id, eventId))
+    await db.update(events).set(cover).where(eq(events.id, eventId))
+    if (previous?.coverUploadKey) await objectStorage.deleteObject(coverStorageKey(previous.coverUploadKey))
+    return findEvent(db, eventId, viewer)
+  }
+
+  app.put<{ Params: { id: string } }>('/events/:id/cover', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+    const event = await requireHostedEvent(request.params.id, user, reply)
+    if (event === undefined) return reply
+
+    const parsed = pickPosterRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+    return replaceCover(event.id, { coverPosterId: parsed.data.posterId, coverUploadKey: null }, user)
+  })
+
+  app.put<{ Params: { id: string } }>('/events/:id/cover/upload', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+    const event = await requireHostedEvent(request.params.id, user, reply)
+    if (event === undefined) return reply
+
+    const contentType = request.headers['content-type']?.split(';')[0]?.trim() ?? ''
+    if (!IMAGE_CONTENT_TYPES.includes(contentType) || !Buffer.isBuffer(request.body)) {
+      return reply.code(415).send({ error: 'unsupported_image', message: 'Choose a JPEG, PNG, HEIC or WebP image' } satisfies ApiError)
+    }
+
+    const coverUploadKey = randomUUID()
+    await objectStorage.putObject(coverStorageKey(coverUploadKey), request.body, contentType)
+    return replaceCover(event.id, { coverPosterId: null, coverUploadKey }, user)
+  })
+
+  app.get<{ Params: { key: string } }>('/covers/:key', async (request, reply) => {
+    const key = z.uuid().safeParse(request.params.key)
+    const image = key.success ? await objectStorage.readObject(coverStorageKey(key.data)) : undefined
+    if (image === undefined) return reply.code(404).send({ error: 'cover_not_found', message: 'This Cover does not exist' } satisfies ApiError)
+    return reply.type(image.contentType).header('cache-control', 'public, max-age=31536000, immutable').send(Buffer.from(image.body))
   })
 }
 
