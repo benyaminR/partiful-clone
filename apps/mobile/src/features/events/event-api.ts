@@ -1,6 +1,7 @@
 import {
   apiErrorSchema,
   approvalQueueSchema,
+  autoRemindersSchema,
   eventPageSchema,
   eventSchema,
   guestListSchema,
@@ -9,6 +10,8 @@ import {
   paidGuestsSchema,
   questionnaireResponsesSchema,
   type AddCohostRequest,
+  type AutoReminders,
+  type AutoRemindersRequest,
   type ChipInRequest,
   type CohostLinkRequest,
   type CreateEventRequest,
@@ -160,6 +163,16 @@ export const saveDisplayAndPrivacy = (apiUrl: string, eventId: string, request: 
     method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request),
   })
 
+/** The Event's Auto-Reminders and when each was sent. Hosts and Cohosts only. */
+export const fetchAutoReminders = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ autoReminders: AutoReminders }>> =>
+  requestAutoReminders(fetcher, `${apiUrl}/events/${eventId}/auto-reminders`, { method: 'GET' })
+
+/** Saves a Host's or Cohost's Auto-Reminders for the Event and gives them back. */
+export const saveAutoReminders = (apiUrl: string, eventId: string, request: AutoRemindersRequest, fetcher: typeof fetch): Promise<EventApiResult<{ autoReminders: AutoReminders }>> =>
+  requestAutoReminders(fetcher, `${apiUrl}/events/${eventId}/auto-reminders`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request),
+  })
+
 /** The Event's Guests the signed-in User may see per its Guest List Display. */
 export async function fetchGuestList(apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<GuestList>> {
   const result = await requestJson(fetcher, `${apiUrl}/events/${eventId}/guests`, { method: 'GET' })
@@ -244,6 +257,13 @@ async function requestManageHosts(fetcher: typeof fetch, url: string, init: Requ
   if (!result.isOk) return result
   const parsed = manageHostsSchema.safeParse(result.json)
   return parsed.success ? { isOk: true, manageHosts: parsed.data } : { isOk: false, message: UNEXPECTED }
+}
+
+async function requestAutoReminders(fetcher: typeof fetch, url: string, init: RequestInit): Promise<EventApiResult<{ autoReminders: AutoReminders }>> {
+  const result = await requestJson(fetcher, url, init)
+  if (!result.isOk) return result
+  const parsed = autoRemindersSchema.safeParse(result.json)
+  return parsed.success ? { isOk: true, autoReminders: parsed.data } : { isOk: false, message: UNEXPECTED }
 }
 
 async function requestJson(fetcher: typeof fetch, url: string, init: RequestInit): Promise<EventApiResult<{ json: unknown }>> {

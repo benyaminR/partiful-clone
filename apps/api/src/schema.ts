@@ -193,3 +193,17 @@ export const tickets = pgTable('tickets', {
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('tickets_ticket_tier_id_idx').on(table.ticketTierId), index('tickets_event_id_user_id_idx').on(table.eventId, table.userId)])
+
+/**
+ * An Event's Auto-Reminders, once a Host or Cohost has saved them: the RSVP Reminder to its Invited and Maybe Guests and
+ * the Start Reminder to its Going Guests. The scheduler sends each once and records when; an Event without a row has both off.
+ */
+export const autoReminders = pgTable('auto_reminders', {
+  eventId: uuid('event_id').primaryKey().references(() => events.id, { onDelete: 'cascade' }),
+  isRsvpReminderEnabled: boolean('is_rsvp_reminder_enabled').notNull(),
+  rsvpReminderDaysBefore: integer('rsvp_reminder_days_before').notNull(),
+  rsvpReminderSentAt: timestamp('rsvp_reminder_sent_at', { withTimezone: true }),
+  isStartReminderEnabled: boolean('is_start_reminder_enabled').notNull(),
+  startReminderHoursBefore: integer('start_reminder_hours_before').notNull(),
+  startReminderSentAt: timestamp('start_reminder_sent_at', { withTimezone: true }),
+})

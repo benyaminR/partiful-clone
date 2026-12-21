@@ -4,6 +4,7 @@ import { and, asc, desc, eq, exists, gt, inArray, ne, not, or, sql, type SQL } f
 import { z } from 'zod'
 import {
   addCohostRequestSchema,
+  autoRemindersRequestSchema,
   chipInRequestSchema,
   cohostLinkRequestSchema,
   createEventRequestSchema,
@@ -26,6 +27,7 @@ import {
   type LocationCoordinates,
   type SessionUser,
 } from '@partiful-clone/shared'
+import { readAutoReminders, saveAutoReminders } from './auto-reminders.ts'
 import { readChipIn, readPaidGuests, saveChipIn, setPaidFlag } from './chip-in.ts'
 import { addCohost, findEventOfCohostLink, joinAsCohost, readManageHosts, removeCohost, setCohostLink } from './cohosts.ts'
 import { readCustomFieldsAndSections, replaceCustomFieldsAndSections } from './custom-fields.ts'
@@ -124,6 +126,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
   registerChipInRoutes(app, db, clock, requireSignedInUser)
   registerQuestionnaireRoutes(app, db, clock, requireSignedInUser)
   registerTicketRoutes(app, db, clock, requireSignedInUser)
+  registerAutoReminderRoutes(app, db, requireSignedInUser)
 
   registerCancelAndDeleteRoutes(app, db, objectStorage, requireSignedInUser)
   registerGuestApprovalRoutes(app, db, requireSignedInUser)
@@ -530,6 +533,37 @@ function refuseCheckout(outcome: CheckoutOutcome): ApiError | undefined {
     case 'Declined': return { error: 'declined', message: 'The Host declined your RSVP' }
     case 'Event is full': return { error: 'event_full', message: 'Event is full' }
   }
+}
+
+/** Show and set an Event's Auto-Reminders, which the scheduler sends. Hosts and Cohosts only. */
+function registerAutoReminderRoutes(app: FastifyInstance, db: Database, requireSignedInUser: RequireSignedInUser): void {
+  app.get<{ Params: { id: string } }>('/events/:id/auto-reminders', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    return readAutoReminders(db, event.id)
+  })
+
+  app.put<{ Params: { id: string } }>('/events/:id/auto-reminders', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    const parsed = autoRemindersRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+
+    await saveAutoReminders(db, event.id, parsed.data)
+    return readAutoReminders(db, event.id)
+  })
 }
 
 /** The Approval Queue of an Event that requires Guest Approval, and its Hosts' decisions on Pending Guests. */

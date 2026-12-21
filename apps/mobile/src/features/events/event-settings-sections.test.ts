@@ -1,12 +1,12 @@
 import { eventSettingsSections } from './event-settings-sections'
 
 describe('eventSettingsSections', () => {
-  it('lists Manage Hosts, RSVP Options, Chip In, Questionnaire, Audience/Privacy, Display & Privacy, Tickets and Help/Support, the sections built so far, to a Host', () => {
-    expect(eventSettingsSections({ viewerRole: 'Host' })).toEqual(['Manage Hosts', 'RSVP Options', 'Chip In', 'Questionnaire', 'Audience/Privacy', 'Display & Privacy', 'Tickets', 'Help/Support'])
+  it('lists Manage Hosts, RSVP Options, Chip In, Questionnaire, Audience/Privacy, Display & Privacy, Auto-Reminders, Tickets and Help/Support, the sections built so far, to a Host', () => {
+    expect(eventSettingsSections({ viewerRole: 'Host' })).toEqual(['Manage Hosts', 'RSVP Options', 'Chip In', 'Questionnaire', 'Audience/Privacy', 'Display & Privacy', 'Auto-Reminders', 'Tickets', 'Help/Support'])
   })
 
   it('lists the same sections to a Cohost', () => {
-    expect(eventSettingsSections({ viewerRole: 'Cohost' })).toEqual(['Manage Hosts', 'RSVP Options', 'Chip In', 'Questionnaire', 'Audience/Privacy', 'Display & Privacy', 'Tickets', 'Help/Support'])
+    expect(eventSettingsSections({ viewerRole: 'Cohost' })).toEqual(['Manage Hosts', 'RSVP Options', 'Chip In', 'Questionnaire', 'Audience/Privacy', 'Display & Privacy', 'Auto-Reminders', 'Tickets', 'Help/Support'])
   })
 
   it('lists nothing to Guests and every other viewer', () => {

@@ -214,3 +214,10 @@ export {
   type TicketTierRequest,
   type TicketTiersRequest,
 } from './tickets.ts'
+export {
+  DEFAULT_AUTO_REMINDERS,
+  autoRemindersRequestSchema,
+  autoRemindersSchema,
+  type AutoReminders,
+  type AutoRemindersRequest,
+} from './auto-reminders.ts'
