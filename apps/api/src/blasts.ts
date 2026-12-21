@@ -17,7 +17,11 @@ const RECIPIENT_CHOICE_GUEST_STATUSES: Record<BlastRecipientChoice, readonly Gue
   'All': ['Going', 'Maybe', 'Invited', 'Waitlisted', 'Can\'t Go'],
 }
 
-/** Blast images live under their own prefix in object storage, keyed by a random id per upload. */
+/**
+ * Blast images live under their own prefix in object storage, per Event, keyed by a random id per upload: an image uploaded for
+ * one Event's Blast can't be sent with another's.
+ */
+export const blastImageKey = (eventId: string, imageId: string): string => `${eventId}/${imageId}`
 export const blastImageStorageKey = (imageKey: string): string => `blast-images/${imageKey}`
 
 /** Where the API serves an image sent with a Blast. */

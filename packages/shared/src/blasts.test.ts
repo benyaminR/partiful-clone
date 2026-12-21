@@ -5,7 +5,7 @@ import { blastImageSchema, blastReplyRequestSchema, blastRequestSchema } from '.
 const imageId = '5f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10'
 
 describe('blastRequestSchema', () => {
-  it('offers the audiences Going, Maybe, Invited, Waitlisted and All', () => {
+  it('offers the Blast Recipients choices Going, Maybe, Invited, Waitlisted and All', () => {
     expect(BLAST_RECIPIENT_CHOICES).toEqual(['Going', 'Maybe', 'Invited', 'Waitlisted', 'All'])
   })
 
@@ -32,13 +32,13 @@ describe('blastRequestSchema', () => {
     expect(answer.error?.issues[0]?.message).toBe('A Blast is at most 2000 characters')
   })
 
-  it('rejects a Blast without an recipients', () => {
+  it('rejects a Blast without Blast Recipients', () => {
     const answer = blastRequestSchema.safeParse({ text: 'Doors at 7', recipients: [] })
 
     expect(answer.error?.issues[0]?.message).toBe('Pick who gets the Blast')
   })
 
-  it('rejects an recipients that is not offered, such as Pending or Declined Guests', () => {
+  it('rejects a Blast Recipients choice that is not offered, such as Pending or Declined Guests', () => {
     for (const recipients of ['Pending', 'Declined', 'Can\'t Go']) {
       expect(blastRequestSchema.safeParse({ text: 'Doors at 7', recipients: [recipients] }).success, recipients).toBe(false)
     }

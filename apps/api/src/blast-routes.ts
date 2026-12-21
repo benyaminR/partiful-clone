@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { blastReplyRequestSchema, blastRequestSchema, type ApiError, type BlastImage } from '@partiful-clone/shared'
-import { blastImageStorageKey, findVisibleBlast, replyToBlast, sendBlast } from './blasts.ts'
+import { blastImageKey, blastImageStorageKey, findVisibleBlast, replyToBlast, sendBlast } from './blasts.ts'
 import type { Database } from './database.ts'
 import { EVENT_NOT_FOUND, findVisibleEvent } from './event-routes.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
@@ -23,7 +23,7 @@ export function registerBlastRoutes(app: FastifyInstance, db: Database, accessTo
       return reply.code(415).send({ error: 'unsupported_image', message: 'Choose a JPEG, PNG, HEIC or WebP image' } satisfies ApiError)
     }
     const imageId = randomUUID()
-    await objectStorage.putObject(blastImageStorageKey(imageId), request.body, contentType)
+    await objectStorage.putObject(blastImageStorageKey(blastImageKey(event.id, imageId)), request.body, contentType)
     return reply.code(201).send({ imageId } satisfies BlastImage)
   })
 
@@ -37,11 +37,12 @@ export function registerBlastRoutes(app: FastifyInstance, db: Database, accessTo
     const parsed = blastRequestSchema.safeParse(request.body)
     if (!parsed.success) return reply.code(400).send(invalidRequest(parsed.error))
     const { text, recipients, imageId } = parsed.data
-    if (imageId !== undefined && await objectStorage.readObject(blastImageStorageKey(imageId)) === undefined) {
+    const imageKey = imageId === undefined ? null : blastImageKey(event.id, imageId)
+    if (imageKey !== null && await objectStorage.readObject(blastImageStorageKey(imageKey)) === undefined) {
       return reply.code(404).send(BLAST_IMAGE_NOT_FOUND)
     }
 
-    const blast = await sendBlast(db, { event, authorId: user.id, text, recipients, imageKey: imageId ?? null })
+    const blast = await sendBlast(db, { event, authorId: user.id, text, recipients, imageKey })
     return reply.code(201).send(blast)
   })
 
@@ -62,9 +63,12 @@ export function registerBlastRoutes(app: FastifyInstance, db: Database, accessTo
     return reply.code(201).send(await replyToBlast(db, { event, blast, authorId: user.id, text: parsed.data.text }))
   })
 
-  app.get<{ Params: { key: string } }>('/blast-images/:key', async (request, reply) => {
-    const key = z.uuid().safeParse(request.params.key)
-    const image = key.success ? await objectStorage.readObject(blastImageStorageKey(key.data)) : undefined
+  app.get<{ Params: { eventId: string, imageId: string } }>('/blast-images/:eventId/:imageId', async (request, reply) => {
+    const eventId = z.uuid().safeParse(request.params.eventId)
+    const imageId = z.uuid().safeParse(request.params.imageId)
+    const image = eventId.success && imageId.success
+      ? await objectStorage.readObject(blastImageStorageKey(blastImageKey(eventId.data, imageId.data)))
+      : undefined
     if (image === undefined) return reply.code(404).send(BLAST_IMAGE_NOT_FOUND)
     return reply.type(image.contentType).header('cache-control', 'public, max-age=31536000, immutable').send(Buffer.from(image.body))
   })
@@ -73,6 +77,6 @@ export function registerBlastRoutes(app: FastifyInstance, db: Database, accessTo
 const invalidRequest = (error: z.ZodError): ApiError => ({ error: 'invalid_request', message: error.issues[0]?.message ?? 'The request is invalid' })
 
 const UNAUTHENTICATED: ApiError = { error: 'unauthenticated', message: 'Log in to continue' }
-const NOT_A_HOST: ApiError = { error: 'not_a_host', message: 'Only the Event\'s Hosts can send a Blast' }
+const NOT_A_HOST: ApiError = { error: 'not_a_host', message: 'Only the Event\'s Host and Cohosts can send a Blast' }
 const BLAST_NOT_FOUND: ApiError = { error: 'blast_not_found', message: 'This Blast does not exist' }
 const BLAST_IMAGE_NOT_FOUND: ApiError = { error: 'blast_image_not_found', message: 'This image does not exist' }

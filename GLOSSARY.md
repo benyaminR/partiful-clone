@@ -283,7 +283,7 @@ Who a Blast goes to, picked by Guest Status: any of Going, Maybe, Invited and Wa
 _Avoid_: Audience, segment, mailing list
 
 **Activity Feed**:
-The chronological stream of updates, Comments and Photo Posts on an Event.
+The chronological stream of updates, Comments and Photo Posts on an Event, under the Blasts pinned on top of it for the viewer.
 _Avoid_: Wall, timeline
 
 **Comment**:

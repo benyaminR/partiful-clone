@@ -160,11 +160,11 @@ describe('Blast recipients', () => {
     const answer = await sendBlast(going.headers, event.id, { text: 'Hi all', recipients: ['All'] })
 
     expect(answer.statusCode).toBe(403)
-    expect(answer.json()).toEqual({ error: 'not_a_host', message: 'Only the Event\'s Hosts can send a Blast' })
+    expect(answer.json()).toEqual({ error: 'not_a_host', message: 'Only the Event\'s Host and Cohosts can send a Blast' })
     expect(await notifiedGuests({ maybe })).toEqual([])
   })
 
-  it('refuses a Blast without an recipients', async () => {
+  it('refuses a Blast without Blast Recipients', async () => {
     const host = await signUpUser()
     const event = await createPublishedEvent(host.headers)
 
@@ -232,7 +232,7 @@ describe('Blast images', () => {
     await sendBlast(host.headers, event.id, { text: 'The venue', recipients: ['Going'], imageId })
 
     const [blast] = (await viewActivityFeed(going.headers, event.id)).blasts
-    expect(blast?.imageUrl).toBe(`/blast-images/${imageId}`)
+    expect(blast?.imageUrl).toBe(`/blast-images/${event.id}/${imageId}`)
     const image = await app.inject({ method: 'GET', url: blast!.imageUrl! })
     expect(image.statusCode).toBe(200)
     expect(image.headers['content-type']).toBe('image/png')
@@ -244,6 +244,18 @@ describe('Blast images', () => {
     const event = await createPublishedEvent(host.headers)
 
     const answer = await sendBlast(host.headers, event.id, { text: 'The venue', recipients: ['All'], imageId: randomUUID() })
+
+    expect(answer.statusCode).toBe(404)
+    expect(answer.json()).toEqual({ error: 'blast_image_not_found', message: 'This image does not exist' })
+  })
+
+  it('refuses a Blast with an image uploaded for another Event', async () => {
+    const host = await signUpUser()
+    const event = await createPublishedEvent(host.headers)
+    const otherEvent = await createPublishedEvent(host.headers)
+    const { imageId } = (await uploadBlastImage(host.headers, otherEvent.id)).json<{ imageId: string }>()
+
+    const answer = await sendBlast(host.headers, event.id, { text: 'The venue', recipients: ['All'], imageId })
 
     expect(answer.statusCode).toBe(404)
     expect(answer.json()).toEqual({ error: 'blast_image_not_found', message: 'This image does not exist' })
@@ -306,7 +318,7 @@ describe('POST /events/:id/blasts/:blastId/replies', () => {
     expect(answer.json()).toEqual({ error: 'blast_not_found', message: 'This Blast does not exist' })
   })
 
-  it('refuses a reply to a reply: replies are one level deep', async () => {
+  it('refuses a reply to a reply: replies are one level deep, and a reply to a Blast is not a Comment', async () => {
     const host = await signUpUser()
     const event = await createPublishedEvent(host.headers)
     const going = await addGuest(event.id, 'Going')
@@ -315,6 +327,7 @@ describe('POST /events/:id/blasts/:blastId/replies', () => {
 
     const answer = await app.inject({ method: 'POST', url: `/events/${event.id}/comments`, headers: host.headers, payload: { text: 'Great', parentId: reply.id } })
 
-    expect(answer.statusCode).toBe(409)
+    expect(answer.statusCode).toBe(404)
+    expect(answer.json()).toMatchObject({ error: 'comment_not_found' })
   })
 })
