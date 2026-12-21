@@ -13,14 +13,35 @@ export type CalendarFileEvent = Pick<
  * Going shows only its city, since anyone holding the link may fetch the file.
  */
 export function renderCalendarFile(event: CalendarFileEvent, now: Date): string {
-  const endsAt = event.endsAt ?? new Date(event.startsAt.getTime() + DEFAULT_EVENT_HOURS * 60 * 60 * 1000)
   const location = event.isAddressHiddenUntilGoing ? event.locationCity : event.locationText
+  return renderCalendar('Calendar File', [eventLines(event, location, now)])
+}
+
+/**
+ * A User's Calendar Sync Feed: an iCalendar file with one VEVENT per Event they are Going to or Hosting, which
+ * Google Calendar, iCal and Outlook add and fetch again to pick up changes. Its User may see every address.
+ */
+export function renderCalendarSyncFeed(events: readonly CalendarFileEvent[], now: Date): string {
+  return renderCalendar('Calendar Sync Feed', events.map((event) => eventLines(event, event.locationText, now)))
+}
+
+function renderCalendar(product: string, vevents: readonly string[][]): string {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Partiful Clone//Calendar File//EN',
+    `PRODID:-//Partiful Clone//${product}//EN`,
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
+    ...vevents.flat(),
+    'END:VCALENDAR',
+  ]
+  return lines.map(foldLine).join('\r\n') + '\r\n'
+}
+
+/** The Event's VEVENT. An Event without an end lasts 6 hours, as it does until it is Past. */
+function eventLines(event: CalendarFileEvent, location: string | null, now: Date): string[] {
+  const endsAt = event.endsAt ?? new Date(event.startsAt.getTime() + DEFAULT_EVENT_HOURS * 60 * 60 * 1000)
+  return [
     'BEGIN:VEVENT',
     `UID:${event.id}@partiful-clone`,
     `DTSTAMP:${toUtcDateTime(now)}`,
@@ -32,9 +53,7 @@ export function renderCalendarFile(event: CalendarFileEvent, now: Date): string 
     `URL:${eventLink(event.id)}`,
     `STATUS:${event.status === 'Cancelled' ? 'CANCELLED' : 'CONFIRMED'}`,
     'END:VEVENT',
-    'END:VCALENDAR',
   ]
-  return lines.map(foldLine).join('\r\n') + '\r\n'
 }
 
 /** A UTC date-time as iCalendar writes it, e.g. `20270116T000000Z`. */

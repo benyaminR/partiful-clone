@@ -120,6 +120,10 @@ _Avoid_: Duplicate, template
 An Event's `.ics` file, served by the API at `/e/{id}/calendar.ics` to anyone holding the link and never for a Draft, which Google Calendar, iCal and Outlook add. An Event without an end lasts 6 hours in it, and an address hidden until Going shows only its city. Add to calendar in the More menu adds the Event to the device calendar or shares this link.
 _Avoid_: Calendar export, invite file
 
+**Calendar Sync Feed**:
+A User's personal `.ics` of the Events they are Going to or Hosting (as Host or Cohost), never a Draft, which Google Calendar, iCal and Outlook add and fetch again, so it follows their RSVPs. A Cancelled Event stays in it marked cancelled, and it shows every address in full. Served by the API at `/calendar-sync/{token}/calendar.ics`, whose secret token is the only proof of whose feed it is; Settings → Calendar Sync shows the URL and can regenerate it, which ends the old URL.
+_Avoid_: iCal feed, calendar subscription, subscribe (for adding it)
+
 **Next Up**:
 The Home tab listing the upcoming Published Events where the viewer is Going, Maybe, Host or Cohost.
 _Avoid_: Upcoming (as the tab's name), my plans

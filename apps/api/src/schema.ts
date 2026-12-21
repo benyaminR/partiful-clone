@@ -19,6 +19,8 @@ export const users = pgTable('users', {
   birthday: date('birthday'),
   /** E.164, used only for contact matching and never shown to other Users. */
   phoneE164: text('phone_e164'),
+  /** The secret token naming the User's Calendar Sync Feed; `null` until they first open Calendar Sync. */
+  calendarSyncToken: text('calendar_sync_token').unique(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 })
 

@@ -6,7 +6,7 @@ import { Avatar } from './avatar'
 import { formatBirthday } from './birthday'
 import { useOwnProfile } from './use-own-profile'
 
-/** The Profile tab: the signed-in User's avatar, name and birthday month, with Edit profile and Log out. */
+/** The Profile tab: the signed-in User's avatar, name and birthday month, with Edit profile, Calendar Sync and Log out. */
 export function OwnProfileScreen() {
   const { logOut } = useSession()
   const { profile, message } = useOwnProfile()
@@ -23,6 +23,9 @@ export function OwnProfileScreen() {
       {message !== undefined && <Text testID="profile-error" style={authStyles.error}>{message}</Text>}
       <Pressable testID="edit-profile" accessibilityRole="button" style={[authStyles.primaryButton, styles.button]} onPress={() => router.push('/edit-profile')}>
         <Text style={authStyles.primaryButtonText}>Edit profile</Text>
+      </Pressable>
+      <Pressable testID="calendar-sync" accessibilityRole="button" style={[authStyles.secondaryButton, styles.button]} onPress={() => router.push('/settings/calendar-sync')}>
+        <Text style={authStyles.secondaryButtonText}>Calendar Sync</Text>
       </Pressable>
       <Pressable testID="log-out" accessibilityRole="button" style={styles.logOut} onPress={logOut}>
         <Text style={styles.logOutText}>Log out</Text>

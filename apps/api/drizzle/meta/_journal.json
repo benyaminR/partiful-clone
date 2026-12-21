@@ -176,6 +176,13 @@
       "when": 1797849515390,
       "tag": "0024_date_poll",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797849613165,
+      "tag": "0025_calendar_sync",
+      "breakpoints": true
     }
   ]
 }
