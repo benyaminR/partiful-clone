@@ -36,6 +36,7 @@ function RootNavigator() {
         <Stack.Screen name="e/[id]/settings" options={{ headerShown: true, title: 'Event Settings', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/help-support" options={{ headerShown: true, title: 'Help/Support', headerBackTitle: 'Back' }} />
         <Stack.Screen name="edit-profile" options={{ headerShown: true, title: 'Edit profile' }} />
+        <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications', headerBackTitle: 'Back' }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn} redirectTo="(tabs)">
         <Stack.Screen name="get-started" />

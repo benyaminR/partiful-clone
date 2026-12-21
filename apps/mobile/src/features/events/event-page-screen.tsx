@@ -17,7 +17,7 @@ import { useEvent } from './use-event'
 /**
  * The Event page: title, date/time with timezone, location, description, Host, guest list preview
  * and the Event's link. Its Host and Cohosts get the Host Action Bar; the Host can publish a Draft
- * here; anyone can RSVP to a Published Event.
+ * here; anyone can RSVP to a Published Event. A Cancelled Event shows a Cancelled banner.
  */
 export function EventPageScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -64,6 +64,7 @@ export function EventPageScreen() {
     <View style={eventStyles.screen}>
       <ScrollView contentContainerStyle={[eventStyles.scroll, event.viewerRole !== null && eventStyles.scrollAboveActionBar]}>
         <Stack.Screen options={{ title: event.title }} />
+        {event.status === 'Cancelled' && <CancelledBanner />}
         <EventPageCover cover={event.cover} isHost={event.viewerRole === 'Host'} onPick={changeCover} />
         <EventDetails event={event} />
         <GuestListPreviewCard preview={event.guestListPreview} />
@@ -81,16 +82,26 @@ export function EventPageScreen() {
           </View>
         )}
       </ScrollView>
-      <HostActionBar event={event} />
+      <HostActionBar event={event} onCancel={(cancelled) => setEvent((page) => page === undefined ? undefined : { ...page, ...cancelled, acceptsRsvps: false })} />
     </View>
   )
 }
 
-/** The Event's status badge (unless Published), title, date/time, location, Host and description. */
+/** Tops a Cancelled Event's page, which stays viewable. */
+function CancelledBanner() {
+  return (
+    <View testID="event-cancelled-banner" accessibilityRole="alert" style={eventStyles.cancelledBanner}>
+      <Text style={eventStyles.cancelledBannerTitle}>Cancelled</Text>
+      <Text style={eventStyles.cancelledBannerText}>The Host cancelled this Event.</Text>
+    </View>
+  )
+}
+
+/** The Event's Draft badge, title, date/time, location, Host and description. */
 function EventDetails({ event }: { event: EventPage }) {
   return (
     <>
-        {event.status !== 'Published' && (
+        {event.status === 'Draft' && (
           <View testID="event-status" style={eventStyles.badge}><Text style={eventStyles.badgeText}>{event.status}</Text></View>
         )}
         <Text testID="event-page-title" style={eventStyles.title}>{event.title}</Text>

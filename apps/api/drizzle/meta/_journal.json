@@ -36,6 +36,13 @@
       "when": 1797844253743,
       "tag": "0004_event_cover",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797844471683,
+      "tag": "0005_notifications",
+      "breakpoints": true
     }
   ]
 }

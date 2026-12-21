@@ -81,6 +81,14 @@ _Avoid_: Upcoming (as the tab's name), my plans
 The Home tab listing the upcoming Published Events where the viewer's Guest Status is Invited.
 _Avoid_: Inbox, requests
 
+**Past**:
+The Home tab listing the Events that have ended (end time, or start + 6h if there is none) where the viewer was Going or is the Host, most recent first. Derived from the time, never stored as an Event Status.
+_Avoid_: History, archive, ended (as the tab's name)
+
+**Cancelled**:
+An Event whose Event Status is Cancelled: its Host or a Cohost called it off. Its page stays viewable with a Cancelled banner, it accepts no RSVPs, and every Guest got a Notification. Distinct from deleting, which removes the Event.
+_Avoid_: Called off, archived
+
 **Visibility**:
 Whether an Event is Private (reachable only by link) or Public (discoverable in Explore, Search and Trending).
 _Avoid_: Privacy (unqualified), audience
@@ -172,7 +180,8 @@ The chronological stream of updates, Comments and photo posts on an Event.
 _Avoid_: Wall, timeline
 
 **Notification**:
-An entry in a User's in-app inbox. Delivery is mocked; there is no push or email.
+An entry in a User's in-app inbox (the Notification inbox), unread until the User opens it or marks all read; Home's unread badge counts the unread ones. Delivery is mocked; there is no push or email.
+_Avoid_: Alert, push, message
 
 ## Money
 

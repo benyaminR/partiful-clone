@@ -1,4 +1,4 @@
-import { createEvent, fetchEvent, fetchHomeEvents, pickPoster, publishEvent, rsvp, updateEvent, uploadCover } from './event-api'
+import { cancelEvent, createEvent, deleteEvent, fetchEvent, fetchHomeEvents, pickPoster, publishEvent, rsvp, updateEvent, uploadCover } from './event-api'
 
 const event = {
   id: '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
@@ -113,11 +113,46 @@ describe('fetchHomeEvents', () => {
     ['hosting', 'http://api/home/hosting'],
     ['next-up', 'http://api/home/next-up'],
     ['invites', 'http://api/home/invites'],
+    ['past', 'http://api/home/past'],
   ] as const)('gets the Events of the %s tab', async (tab, url) => {
     const api = respondWith(200, { events: [event] })
 
     await expect(fetchHomeEvents('http://api', tab, api.fetcher)).resolves.toEqual({ isOk: true, events: [event] })
     expect(api.requests).toEqual([{ url, method: 'GET', body: undefined }])
+  })
+})
+
+describe('cancelEvent', () => {
+  it('posts to the Event\'s cancel route and gives the Cancelled Event', async () => {
+    const api = respondWith(200, { ...event, status: 'Cancelled' })
+
+    await expect(cancelEvent('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true, event: { ...event, status: 'Cancelled' } })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/cancel`, method: 'POST', body: undefined }])
+  })
+
+  it('gives the API\'s message when the Event is not Published', async () => {
+    const api = respondWith(409, { error: 'not_published', message: 'Only a Published Event can be cancelled' })
+
+    await expect(cancelEvent('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: false, message: 'Only a Published Event can be cancelled' })
+  })
+})
+
+describe('deleteEvent', () => {
+  it('deletes the Event', async () => {
+    const api = respondWith(204)
+
+    await expect(deleteEvent('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}`, method: 'DELETE', body: undefined }])
+  })
+
+  it('gives the API\'s message when the viewer is not the Host', async () => {
+    const api = respondWith(403, { error: 'not_the_host', message: 'Only the Event\'s Host can delete it' })
+
+    await expect(deleteEvent('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: false, message: 'Only the Event\'s Host can delete it' })
+  })
+
+  it('says the server is unreachable on a network error', async () => {
+    await expect(deleteEvent('http://api', event.id, failing)).resolves.toEqual({ isOk: false, message: 'Can\'t reach the server. Try again.' })
   })
 })
 
