@@ -49,6 +49,14 @@ _Avoid_: Unpublished, private (for a Draft)
 The Home tab listing the Events where the viewer is Host or Cohost, Drafts included.
 _Avoid_: My events, organizing
 
+**Host Action Bar**:
+The floating bar of host controls a Host or Cohost sees on their Event's page: Edit, Blast, Pending, Invite and More. Guests never see it.
+_Avoid_: Toolbar, admin bar
+
+**Event Settings menu**:
+The hub listing an Event's host settings sections (Manage Hosts, RSVP Options, Questionnaire, …), reached from the Host Action Bar's More. Only Hosts and Cohosts reach it.
+_Avoid_: Preferences, options page
+
 **Visibility**:
 Whether an Event is Private (reachable only by link) or Public (discoverable in Explore, Search and Trending).
 _Avoid_: Privacy (unqualified), audience

@@ -1,4 +1,4 @@
-import { readEventEditorInput, type EventEditorInput } from './event-editor-input'
+import { readEventEditorInput, toEventEditorInput, type EventEditorInput } from './event-editor-input'
 
 const filled: EventEditorInput = {
   title: 'Ada\'s birthday',
@@ -60,5 +60,43 @@ describe('readEventEditorInput', () => {
 
   it('rejects an end before the start', () => {
     expect(readEventEditorInput({ ...filled, endTime: '18:00' })).toEqual({ isValid: false, message: 'The end must be after the start' })
+  })
+})
+
+describe('toEventEditorInput', () => {
+  const event = {
+    title: 'Ada\'s birthday',
+    startsAt: '2027-01-16T00:00:00.000Z',
+    endsAt: '2027-01-16T04:30:00.000Z',
+    timezone: 'America/New_York',
+    locationText: 'Ada\'s place, Brooklyn',
+    description: 'Bring snacks',
+  }
+
+  it('fills the editor with the Event\'s details, its times in the Event timezone', () => {
+    expect(toEventEditorInput(event)).toEqual({
+      title: 'Ada\'s birthday',
+      startDate: '2027-01-15',
+      startTime: '19:00',
+      endDate: '',
+      endTime: '23:30',
+      timezone: 'America/New_York',
+      locationText: 'Ada\'s place, Brooklyn',
+      description: 'Bring snacks',
+    })
+  })
+
+  it('fills the end date when the Event ends on another day', () => {
+    expect(toEventEditorInput({ ...event, endsAt: '2027-01-16T07:00:00.000Z' })).toMatchObject({ endDate: '2027-01-16', endTime: '02:00' })
+  })
+
+  it('leaves the end, location and description blank when the Event has none', () => {
+    expect(toEventEditorInput({ ...event, endsAt: null, locationText: null, description: null }))
+      .toMatchObject({ endDate: '', endTime: '', locationText: '', description: '' })
+  })
+
+  it('gives back the same request when saved unchanged', () => {
+    const reading = readEventEditorInput(toEventEditorInput(event))
+    expect(reading).toEqual({ isValid: true, request: event })
   })
 })

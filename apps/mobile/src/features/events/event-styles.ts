@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native'
 
 /** The look shared by the Event editor, the Event page and the Hosting tab. */
 export const eventStyles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#fff' },
   scroll: { flexGrow: 1, padding: 24, gap: 12, backgroundColor: '#fff' },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12, backgroundColor: '#fff' },
   label: { fontSize: 13, fontWeight: '600', color: '#555', textTransform: 'uppercase' },
@@ -29,4 +30,16 @@ export const eventStyles = StyleSheet.create({
   tabSelected: { backgroundColor: '#111' },
   tabText: { fontSize: 14, fontWeight: '600', color: '#111' },
   tabTextSelected: { color: '#fff' },
+  scrollAboveActionBar: { paddingBottom: 120 },
+  actionBar: {
+    position: 'absolute', left: 16, right: 16, bottom: 32, flexDirection: 'row', justifyContent: 'space-around',
+    borderRadius: 999, paddingVertical: 10, paddingHorizontal: 8, backgroundColor: '#111',
+    shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 6,
+  },
+  actionBarEntry: { paddingHorizontal: 12, paddingVertical: 8 },
+  actionBarEntryText: { color: '#fff', fontSize: 15, fontWeight: '600' },
+  sheetBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0, 0, 0, 0.3)' },
+  sheet: { gap: 8, padding: 24, paddingBottom: 40, borderTopLeftRadius: 24, borderTopRightRadius: 24, backgroundColor: '#fff' },
+  menuRow: { paddingVertical: 16, borderBottomWidth: 1, borderBottomColor: '#eee' },
+  menuRowText: { fontSize: 17, color: '#111' },
 })

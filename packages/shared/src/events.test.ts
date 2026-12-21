@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createEventRequestSchema, eventSchema } from './events.ts'
+import { createEventRequestSchema, eventSchema, updateEventRequestSchema } from './events.ts'
 
 describe('createEventRequestSchema', () => {
   const valid = {
@@ -55,12 +55,36 @@ describe('eventSchema', () => {
       locationText: null,
       description: null,
       host: { id: '7f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'ada' },
+      viewerRole: 'Host',
     }
     expect(eventSchema.parse(event)).toEqual(event)
+  })
+
+  it('tells whether the viewer is the Host, a Cohost, or neither', () => {
+    expect(eventSchema.shape.viewerRole.safeParse('Host').success).toBe(true)
+    expect(eventSchema.shape.viewerRole.safeParse('Cohost').success).toBe(true)
+    expect(eventSchema.shape.viewerRole.safeParse(null).success).toBe(true)
+    expect(eventSchema.shape.viewerRole.safeParse('Guest').success).toBe(false)
   })
 
   it('rejects an unknown Event Status', () => {
     expect(eventSchema.shape.status.safeParse('Archived').success).toBe(false)
     expect(eventSchema.shape.status.safeParse('Published').success).toBe(true)
+  })
+})
+
+describe('updateEventRequestSchema', () => {
+  const valid = {
+    title: 'Ada\'s 30th birthday',
+    startsAt: '2027-01-15T20:00:00-05:00',
+    timezone: 'America/New_York',
+  }
+
+  it('accepts the edited details, normalised like a new Event', () => {
+    expect(updateEventRequestSchema.parse({ ...valid, locationText: ' ' })).toEqual({ ...valid, startsAt: '2027-01-16T01:00:00.000Z' })
+  })
+
+  it('rejects an edit that removes the title', () => {
+    expect(updateEventRequestSchema.safeParse({ ...valid, title: '' }).error?.issues[0]?.message).toBe('Give your Event a title')
   })
 })

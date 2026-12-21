@@ -16,14 +16,18 @@ export {
   type SignUpRequest,
 } from './auth.ts'
 export {
+  EVENT_HOST_ROLES,
   EVENT_STATUSES,
   createEventRequestSchema,
   eventHostSchema,
   eventSchema,
   eventStatusSchema,
   hostingEventsResponseSchema,
+  updateEventRequestSchema,
   type CreateEventRequest,
   type Event,
+  type EventHostRole,
   type EventStatus,
   type HostingEventsResponse,
+  type UpdateEventRequest,
 } from './events.ts'

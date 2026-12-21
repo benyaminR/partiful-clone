@@ -1,4 +1,4 @@
-import { createEventRequestSchema, type CreateEventRequest } from '@partiful-clone/shared'
+import { createEventRequestSchema, type CreateEventRequest, type Event } from '@partiful-clone/shared'
 import type { InputReading } from '@/features/auth/auth-input'
 import { zonedTimeToUtc } from './zoned-time'
 
@@ -42,6 +42,31 @@ export function readEventEditorInput(input: EventEditorInput): InputReading<Crea
   })
   if (!parsed.success) return { isValid: false, message: parsed.error.issues[0]?.message ?? 'Check your Event' }
   return { isValid: true, request: withoutUndefined(parsed.data) }
+}
+
+/** The editor's fields filled with an Event's details, so its Host can edit them. */
+export function toEventEditorInput(event: Pick<Event, 'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'description'>): EventEditorInput {
+  const start = toWallClock(event.startsAt, event.timezone)
+  const end = event.endsAt === null ? undefined : toWallClock(event.endsAt, event.timezone)
+  return {
+    title: event.title,
+    startDate: start.date,
+    startTime: start.time,
+    endDate: end === undefined || end.date === start.date ? '' : end.date,
+    endTime: end?.time ?? '',
+    timezone: event.timezone,
+    locationText: event.locationText ?? '',
+    description: event.description ?? '',
+  }
+}
+
+/** The `YYYY-MM-DD` date and `HH:MM` time `timezone`'s wall clock shows at the UTC instant `instant`. */
+function toWallClock(instant: string, timezone: string): { date: string, time: string } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: timezone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
+  }).formatToParts(new Date(instant))
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? ''
+  return { date: `${part('year')}-${part('month')}-${part('day')}`, time: `${part('hour')}:${part('minute')}` }
 }
 
 function readDate(text: string): { year: number, month: number, day: number } | undefined {
