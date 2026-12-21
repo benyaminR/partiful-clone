@@ -39,28 +39,44 @@ export async function rsvp(db: Database, { eventId, userId, guestName, isHost, g
     if (previous?.status === 'Declined') return { kind: 'Declined' }
     const keptPlusOnes = guestStatus === 'Can\'t Go' ? 0 : plusOnes
 
-    // Hosts, and Guests a Host already approved, need no approval.
-    const isApproved = previous !== null && (isApprovalGuestStatus(previous.status) || previous.status === 'Waitlisted')
-    if (event.requiresGuestApproval && !isHost && isApprovalGuestStatus(guestStatus) && !isApproved) {
-      const guestId = await upsertGuest(tx, { eventId, userId, status: 'Pending', rsvpGuestStatus: guestStatus, plusOnes: keptPlusOnes })
-      if (answers !== undefined) await replaceAnswers(tx, guestId, answers)
+    if (needsApproval(event, isHost, guestStatus, previous)) {
+      await recordGuest(tx, { eventId, userId, status: 'Pending', rsvpGuestStatus: guestStatus, plusOnes: keptPlusOnes }, answers)
       if (previous?.status !== 'Pending') {
         await notify(tx, [event.hostId], { kind: 'Approval request', eventId, text: `${guestName} asked to join ${event.title}` })
       }
       return { kind: 'Recorded' }
     }
 
-    let status: GuestStatus = guestStatus
-    if (guestStatus === 'Going' && !fits(spotsTakenBy(keptPlusOnes), await countSpotsLeft(tx, event, userId))) {
-      if (!event.waitlistEnabled || previous?.status === 'Going') return { kind: 'Event is full' }
-      status = 'Waitlisted'
-    }
+    const status = guestStatus === 'Going' ? await placeGoingGuest(tx, event, { userId, plusOnes: keptPlusOnes }, previous) : guestStatus
+    if (status === undefined) return { kind: 'Event is full' }
 
-    const guestId = await upsertGuest(tx, { eventId, userId, status, rsvpGuestStatus: null, plusOnes: keptPlusOnes })
-    if (answers !== undefined) await replaceAnswers(tx, guestId, answers)
+    await recordGuest(tx, { eventId, userId, status, rsvpGuestStatus: null, plusOnes: keptPlusOnes }, answers)
     await promoteWaitlist(tx, event)
     return { kind: 'Recorded' }
   })
+}
+
+/** Whether an RSVP of `guestStatus` waits for a Host's approval. Hosts, and Guests a Host already approved, need no approval. */
+function needsApproval(event: LockedEvent, isHost: boolean, guestStatus: GuestStatus, previous: { status: GuestStatus } | null): boolean {
+  const isApproved = previous !== null && (isApprovalGuestStatus(previous.status) || previous.status === 'Waitlisted')
+  return event.requiresGuestApproval && !isHost && isApprovalGuestStatus(guestStatus) && !isApproved
+}
+
+/**
+ * The Guest Status of a Going RSVP: Going if the Guest fits the Capacity with their Plus Ones, otherwise Waitlisted
+ * if the Waitlist is on; `undefined` when the Event is full to them: the Waitlist is off, or they are already Going and
+ * keep their spot rather than lose it to the Waitlist.
+ */
+async function placeGoingGuest(tx: Transaction, event: LockedEvent, guest: { userId: string, plusOnes: number }, previous: { status: GuestStatus } | null): Promise<GuestStatus | undefined> {
+  if (fits(spotsTakenBy(guest.plusOnes), await countSpotsLeft(tx, event, guest.userId))) return 'Going'
+  if (!event.waitlistEnabled || previous?.status === 'Going') return undefined
+  return 'Waitlisted'
+}
+
+/** Upserts the Guest, and replaces their answers to the Questionnaire with `answers`, if given. */
+async function recordGuest(tx: Transaction, guest: Parameters<typeof upsertGuest>[1], answers: Answer[] | undefined): Promise<void> {
+  const guestId = await upsertGuest(tx, guest)
+  if (answers !== undefined) await replaceAnswers(tx, guestId, answers)
 }
 
 /** Makes the User a Guest of the Event, or changes their Guest, and gives the Guest's id. */

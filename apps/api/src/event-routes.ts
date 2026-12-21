@@ -21,7 +21,7 @@ import {
 } from '@partiful-clone/shared'
 import { readCustomFieldsAndSections, replaceCustomFieldsAndSections } from './custom-fields.ts'
 import type { Database } from './database.ts'
-import { countSpotsLeft, countSpotsTaken, decidePendingGuest, displayNameOf, lockEvent, promoteWaitlist, readApprovalQueue, readGuest, readGuestListPreview, rsvp } from './guests.ts'
+import { countSpotsLeft, countSpotsTaken, decidePendingGuest, displayNameOf, lockEvent, promoteWaitlist, readApprovalQueue, readGuest, readGuestListPreview, rsvp, type RsvpOutcome } from './guests.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
 import { notify } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
@@ -196,33 +196,52 @@ function registerRsvpRoutes(
     }
     const now = clock()
     const rsvpSettings = await readRsvpSettings(db, event.id)
-    if (!acceptsRsvps(event, rsvpSettings, now)) {
-      return reply.code(409).send({ error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' } satisfies ApiError)
-    }
-    if (parsed.data.guestStatus === 'Maybe' && !rsvpSettings.rsvpOptions.isMaybeEnabled) {
-      return reply.code(409).send({ error: 'maybe_disabled', message: 'This Event offers only Going and Can\'t Go' } satisfies ApiError)
-    }
+    const refusal = refuseGuestStatus(event, rsvpSettings, parsed.data.guestStatus, now)
+    if (refusal !== undefined) return reply.code(409).send(refusal)
 
-    // Going and Maybe answer the Questionnaire while it is on; Can't Go keeps whatever the Guest answered before.
     const { answers: sentAnswers, ...choice } = parsed.data
-    let answers: Answer[] | undefined
-    const questionnaire = await readQuestionnaire(db, event.id)
-    if (questionnaire.isEnabled && choice.guestStatus !== 'Can\'t Go') {
-      const reading = checkAnswers(questionnaire.questions, sentAnswers ?? [])
-      if (reading.kind === 'Incomplete') return reply.code(400).send(QUESTIONNAIRE_INCOMPLETE)
-      if (reading.kind === 'Unknown question') return reply.code(400).send({ error: 'invalid_answer', message: 'Answer only this Event\'s questions' } satisfies ApiError)
-      if (reading.kind === 'Not a choice') return reply.code(400).send({ error: 'invalid_answer', message: 'Pick from the question\'s choices' } satisfies ApiError)
-      answers = reading.answers
-    }
+    const answering = await readRsvpAnswers(db, event.id, choice.guestStatus, sentAnswers)
+    if (answering.kind === 'Refused') return reply.code(400).send(answering.error)
 
-    const outcome = await rsvp(db, { eventId: event.id, userId: user.id, guestName: displayNameOf(user.email), isHost: event.viewerRole !== null, ...choice, answers })
-    if (outcome.kind === 'Declined') return reply.code(409).send({ error: 'declined', message: 'The Host declined your RSVP' } satisfies ApiError)
-    if (outcome.kind === 'Too many Plus Ones') {
-      return reply.code(400).send({ error: 'too_many_plus_ones', message: tooManyPlusOnesMessage(outcome.plusOneLimit) } satisfies ApiError)
+    const outcome = await rsvp(db, { eventId: event.id, userId: user.id, guestName: displayNameOf(user.email), isHost: event.viewerRole !== null, ...choice, answers: answering.answers })
+    if (outcome.kind !== 'Recorded') {
+      const { statusCode, error } = rsvpRefusal(outcome)
+      return reply.code(statusCode).send(error)
     }
-    if (outcome.kind === 'Event is full') return reply.code(409).send({ error: 'event_full', message: 'Event is full' } satisfies ApiError)
     return toEventPage(db, event, user, now)
   })
+}
+
+/** Why the Event takes no RSVP of `guestStatus` now: it isn't accepting RSVPs, or it offers no Maybe. */
+function refuseGuestStatus(event: Event, rsvpSettings: RsvpSettings, guestStatus: GuestStatus, now: Date): ApiError | undefined {
+  if (!acceptsRsvps(event, rsvpSettings, now)) return { error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' }
+  if (guestStatus === 'Maybe' && !rsvpSettings.rsvpOptions.isMaybeEnabled) return { error: 'maybe_disabled', message: 'This Event offers only Going and Can\'t Go' }
+  return undefined
+}
+
+/**
+ * The answers an RSVP records. Going and Maybe answer the Questionnaire while it is on, every required question
+ * and only the Event's questions; Can't Go keeps whatever the Guest answered before.
+ */
+async function readRsvpAnswers(db: Database, eventId: string, guestStatus: GuestStatus, sentAnswers: Answer[] | undefined): Promise<
+  { kind: 'Answered', answers: Answer[] | undefined } | { kind: 'Refused', error: ApiError }
+> {
+  const questionnaire = await readQuestionnaire(db, eventId)
+  if (!questionnaire.isEnabled || guestStatus === 'Can\'t Go') return { kind: 'Answered', answers: undefined }
+  const reading = checkAnswers(questionnaire.questions, sentAnswers ?? [])
+  if (reading.kind === 'Incomplete') return { kind: 'Refused', error: QUESTIONNAIRE_INCOMPLETE }
+  if (reading.kind === 'Unknown question') return { kind: 'Refused', error: { error: 'invalid_answer', message: 'Answer only this Event\'s questions' } }
+  if (reading.kind === 'Not a choice') return { kind: 'Refused', error: { error: 'invalid_answer', message: 'Pick from the question\'s choices' } }
+  return { kind: 'Answered', answers: reading.answers }
+}
+
+/** The reply to an RSVP that was not recorded. */
+function rsvpRefusal(outcome: Exclude<RsvpOutcome, { kind: 'Recorded' }>): { statusCode: number, error: ApiError } {
+  switch (outcome.kind) {
+    case 'Declined': return { statusCode: 409, error: { error: 'declined', message: 'The Host declined your RSVP' } }
+    case 'Too many Plus Ones': return { statusCode: 400, error: { error: 'too_many_plus_ones', message: tooManyPlusOnesMessage(outcome.plusOneLimit) } }
+    case 'Event is full': return { statusCode: 409, error: { error: 'event_full', message: 'Event is full' } }
+  }
 }
 
 /** Save an Event's Questionnaire, and show its Hosts the Guests' responses, or export them as CSV. */
