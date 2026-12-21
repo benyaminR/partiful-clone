@@ -208,7 +208,7 @@ export const eventSchema = z.object({
 
 export type Event = z.infer<typeof eventSchema>
 
-/** A Home tab (`GET /home/hosting`, `/home/next-up`, `/home/invites`, `/home/following`): its Events, soonest first. `GET /home/past` lists the most recent first. */
+/** A Home tab (`GET /home/hosting`, `/home/next-up`, `/home/invites`, `/home/following`, `/home/all`): its Events, soonest first. `GET /home/recently-viewed` lists the most recently viewed first. `GET /home/past` lists the most recent first. */
 export const homeEventsResponseSchema = z.object({
   events: z.array(eventSchema),
 })

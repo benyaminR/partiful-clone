@@ -60,7 +60,7 @@ import { hasPersonalReminder, removePersonalReminder, setPersonalReminder } from
 import { photoStorageKey } from './photo-album.ts'
 import { checkAnswers, readQuestionnaire, readQuestionnaireResponses, readViewerAnswers, saveQuestionnaire, toQuestionnaireCsv } from './questionnaire.ts'
 import { haveRsvpsClosed, type RsvpSettings, readRsvpSettings, saveRsvpOptions } from './rsvp-options.ts'
-import { eventCohosts, events, follows, guests, interests, photos, users } from './schema.ts'
+import { eventCohosts, events, eventViews, follows, guests, interests, photos, users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
 import { type CheckoutOutcome, checkOutTickets, countTicketsOf, readTicketTiers, type SaveTicketTiersOutcome, saveTicketTiers } from './tickets.ts'
 
@@ -130,7 +130,10 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     if (user === undefined) return reply
 
     const event = await findVisibleEvent(db, request.params.id, user)
-    return event === undefined ? reply.code(404).send(EVENT_NOT_FOUND) : toEventPage(db, event, user, clock())
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+
+    await recordView(db, event.id, user.id)
+    return toEventPage(db, event, user, clock())
   })
 
   app.get<{ Params: { id: string } }>('/events/:id/guests', async (request, reply) => {
@@ -828,63 +831,74 @@ function registerCoverRoutes(app: FastifyInstance, db: Database, objectStorage: 
   })
 }
 
+/** How many Events Home's recently viewed list shows. */
+const RECENTLY_VIEWED_LIMIT = 10
+
+/** Note that `userId` just opened the Event's page. */
+const recordView = (db: Database, eventId: string, userId: string) => db.insert(eventViews).values({ eventId, userId })
+  .onConflictDoUpdate({ target: [eventViews.userId, eventViews.eventId], set: { viewedAt: sql`now()` } })
+
+/** The Events of each Home tab, as the `where` of the tabs listing the upcoming ones. */
+const homeTabFilters = (db: Database, user: SessionUser) => ({
+  hosting: or(eq(events.hostId, user.id), isCohostOf(db, user)),
+  nextUp: and(
+    eq(events.status, 'Published'),
+    isNotPast,
+    or(eq(events.hostId, user.id), isCohostOf(db, user), isGuestOf(db, user, ['Going', 'Maybe'])),
+  ),
+  invites: and(eq(events.status, 'Published'), isNotPast, isGuestOf(db, user, ['Invited'])),
+  following: and(
+    eq(events.status, 'Published'),
+    eq(events.visibility, 'Public'),
+    isNotPast,
+    exists(db.select({ followeeId: follows.followeeId }).from(follows)
+      .where(and(eq(follows.followerId, user.id), eq(follows.followeeId, events.hostId)))),
+  ),
+  interested: and(
+    eq(events.status, 'Published'),
+    eq(events.visibility, 'Public'),
+    isNotPast,
+    exists(db.select({ eventId: interests.eventId }).from(interests)
+      .where(and(eq(interests.userId, user.id), eq(interests.eventId, events.id)))),
+  ),
+})
+
 /** The Events of each Home tab. */
 function registerHomeRoutes(app: FastifyInstance, db: Database, requireSignedInUser: RequireSignedInUser): void {
-  app.get('/home/hosting', async (request, reply) => {
+  const registerTab = (name: string, filter: keyof ReturnType<typeof homeTabFilters>) => {
+    app.get(`/home/${name}`, async (request, reply) => {
+      const user = await requireSignedInUser(request.headers.authorization, reply)
+      if (user === undefined) return reply
+
+      return { events: await selectHomeEvents(db, user, homeTabFilters(db, user)[filter]) }
+    })
+  }
+  registerTab('hosting', 'hosting')
+  registerTab('next-up', 'nextUp')
+  registerTab('invites', 'invites')
+  registerTab('following', 'following')
+  registerTab('interested', 'interested')
+
+  app.get('/home/all', async (request, reply) => {
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
 
-    return { events: await selectHomeEvents(db, user, or(eq(events.hostId, user.id), isCohostOf(db, user))) }
-  })
-
-  app.get('/home/next-up', async (request, reply) => {
-    const user = await requireSignedInUser(request.headers.authorization, reply)
-    if (user === undefined) return reply
-
+    const { hosting, nextUp, invites, following, interested } = homeTabFilters(db, user)
     return {
-      events: await selectHomeEvents(db, user, and(
-        eq(events.status, 'Published'),
-        isNotPast,
-        or(eq(events.hostId, user.id), isCohostOf(db, user), isGuestOf(db, user, ['Going', 'Maybe'])),
-      )),
+      events: await selectHomeEvents(db, user, or(and(hosting, isNotPast), nextUp, invites, following, interested)),
     }
   })
 
-  app.get('/home/invites', async (request, reply) => {
+  app.get('/home/recently-viewed', async (request, reply) => {
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
 
-    return { events: await selectHomeEvents(db, user, and(eq(events.status, 'Published'), isNotPast, isGuestOf(db, user, ['Invited']))) }
-  })
-
-  app.get('/home/following', async (request, reply) => {
-    const user = await requireSignedInUser(request.headers.authorization, reply)
-    if (user === undefined) return reply
-
-    return {
-      events: await selectHomeEvents(db, user, and(
-        eq(events.status, 'Published'),
-        eq(events.visibility, 'Public'),
-        isNotPast,
-        exists(db.select({ followeeId: follows.followeeId }).from(follows)
-          .where(and(eq(follows.followerId, user.id), eq(follows.followeeId, events.hostId)))),
-      )),
-    }
-  })
-
-  app.get('/home/interested', async (request, reply) => {
-    const user = await requireSignedInUser(request.headers.authorization, reply)
-    if (user === undefined) return reply
-
-    return {
-      events: await selectHomeEvents(db, user, and(
-        eq(events.status, 'Published'),
-        eq(events.visibility, 'Public'),
-        isNotPast,
-        exists(db.select({ eventId: interests.eventId }).from(interests)
-          .where(and(eq(interests.userId, user.id), eq(interests.eventId, events.id)))),
-      )),
-    }
+    const views = await selectEvents(db, user)
+      .innerJoin(eventViews, and(eq(eventViews.eventId, events.id), eq(eventViews.userId, user.id)))
+      .where(and(eq(events.status, 'Published'), isNotPast))
+      .orderBy(desc(eventViews.viewedAt))
+      .limit(RECENTLY_VIEWED_LIMIT)
+    return { events: views.map((row) => toEvent(row, user)) }
   })
 
   app.get('/home/past', async (request, reply) => {

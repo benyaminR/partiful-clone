@@ -144,6 +144,14 @@ _Avoid_: iCal feed, calendar subscription, subscribe (for adding it)
 The Home tab listing the upcoming Published Events where the viewer is Going, Maybe, Host or Cohost.
 _Avoid_: Upcoming (as the tab's name), my plans
 
+**All**:
+The Home tab listing every upcoming Event of the other tabs except Past (Hosting's Drafts included), each once, by date.
+_Avoid_: Everything, feed
+
+**Recently viewed**:
+Home's quick-access row of the upcoming Published Events the viewer opened most recently, newest view first. Opening an Event's page records the view.
+_Avoid_: History, recents
+
 **Invites**:
 The Home tab listing the upcoming Published Events where the viewer's Guest Status is Invited.
 _Avoid_: Inbox, requests

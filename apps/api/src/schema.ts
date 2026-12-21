@@ -382,6 +382,16 @@ export const interests = pgTable('interests', {
   index('interests_event_id_idx').on(table.eventId),
 ])
 
+/** The last time a User opened an Event's page, for Home's recently viewed list. One row per User and Event. */
+export const eventViews = pgTable('event_views', {
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  viewedAt: timestamp('viewed_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.eventId] }),
+  index('event_views_event_id_idx').on(table.eventId),
+])
+
 /**
  * A User's Personal Reminder (Remind me) on a Public Event: the scheduler sends them one Notification
  * `PERSONAL_REMINDER_HOURS_BEFORE` hours before it starts, and records when.

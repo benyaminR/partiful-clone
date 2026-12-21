@@ -152,6 +152,8 @@ describe('fetchHomeEvents', () => {
     ['past', 'http://api/home/past'],
     ['following', 'http://api/home/following'],
     ['interested', 'http://api/home/interested'],
+    ['all', 'http://api/home/all'],
+    ['recently-viewed', 'http://api/home/recently-viewed'],
   ] as const)('gets the Events of the %s tab', async (tab, url) => {
     const api = respondWith(200, { events: [event] })
 

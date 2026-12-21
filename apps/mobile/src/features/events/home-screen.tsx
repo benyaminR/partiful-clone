@@ -8,11 +8,15 @@ import { ApiHealthBadge } from '@/features/health/api-health-badge'
 import { API_URL } from '@/features/health/api-url'
 import { formatUnreadBadge } from '@/features/notifications/unread-badge'
 import { useNotificationInbox } from '@/features/notifications/use-notification-inbox'
+import { HomeCommunitiesRow } from '@/features/communities/home-communities-row'
+import { ExploreNearYouCard } from '@/features/explore/explore-near-you-card'
 import { eventTimeLabel } from './date-poll-input'
 import { fetchHomeEvents, type HomeTab } from './event-api'
 import { eventStyles } from './event-styles'
+import { RecentlyViewedList } from './recently-viewed-list'
 
-const HOME_TABS: { tab: HomeTab, title: string, empty: string }[] = [
+const HOME_TABS: { tab: Exclude<HomeTab, 'recently-viewed'>, title: string, empty: string }[] = [
+  { tab: 'all', title: 'All', empty: 'Nothing coming up. Events from your other tabs show here by date.' },
   { tab: 'next-up', title: 'Next Up', empty: 'Nothing coming up. RSVP Going or Maybe to an Event and it shows here.' },
   { tab: 'invites', title: 'Invites', empty: 'No Events you\'re Invited to right now.' },
   { tab: 'hosting', title: 'Hosting', empty: 'You aren\'t hosting any Events yet. Create one from the Create tab.' },
@@ -22,7 +26,7 @@ const HOME_TABS: { tab: HomeTab, title: string, empty: string }[] = [
 ]
 
 /**
- * Home with its Next Up, Invites, Hosting, Interested, Following and Past tabs. Next Up: upcoming Events the User is Going
+ * Home with its All, Next Up, Invites, Hosting, Interested, Following and Past tabs. All: the Events of every tab but Past, by date; Next Up: upcoming Events the User is Going
  * or Maybe to or hosts; Invites: upcoming Events they are Invited to; Hosting: Events they host,
  * Drafts included; Interested: upcoming Public Events they starred Interested; Following: upcoming Public Events hosted by the Users they Follow; Past: Events they were
  * Going to or hosted that have ended, most recent first.
@@ -30,7 +34,7 @@ const HOME_TABS: { tab: HomeTab, title: string, empty: string }[] = [
  */
 export function HomeScreen() {
   const { authorizedFetch } = useSession()
-  const [selectedTab, setSelectedTab] = useState<HomeTab>('next-up')
+  const [selectedTab, setSelectedTab] = useState<HomeTab>('all')
   const [listed, setListed] = useState<{ tab: HomeTab, events: Event[] }>()
   const [message, setMessage] = useState<string>()
   const { inbox } = useNotificationInbox()
@@ -62,6 +66,7 @@ export function HomeScreen() {
             <ApiHealthBadge />
             <NotificationsButton unreadCount={inbox?.unreadCount ?? 0} />
           </View>
+          <RecentlyViewedList />
           <View style={eventStyles.tabs}>
             {HOME_TABS.map(({ tab, title }) => {
               const isSelected = tab === selectedTab
@@ -76,6 +81,12 @@ export function HomeScreen() {
             })}
           </View>
         </>
+      }
+      ListFooterComponent={
+        <View style={{ gap: 16, marginTop: 8 }}>
+          <HomeCommunitiesRow />
+          <ExploreNearYouCard />
+        </View>
       }
       ListEmptyComponent={
         message !== undefined
