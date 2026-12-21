@@ -133,8 +133,8 @@ const spotsTakenBy = (plusOnes: number) => 1 + plusOnes
 const fits = (spots: number, spotsLeft: number | null) => spotsLeft === null || spots <= spotsLeft
 
 /** The User's Guest Status and Plus Ones on the Event, or `null` if they are not its Guest. */
-export async function readGuest(db: Database | Transaction, eventId: string, userId: string): Promise<{ status: GuestStatus, plusOnes: number } | null> {
-  const [guest] = await db.select({ status: guests.status, plusOnes: guests.plusOnes }).from(guests)
+export async function readGuest(db: Database | Transaction, eventId: string, userId: string): Promise<{ status: GuestStatus, plusOnes: number, paidAt: Date | null } | null> {
+  const [guest] = await db.select({ status: guests.status, plusOnes: guests.plusOnes, paidAt: guests.paidAt }).from(guests)
     .where(and(eq(guests.eventId, eventId), eq(guests.userId, userId)))
   return guest ?? null
 }

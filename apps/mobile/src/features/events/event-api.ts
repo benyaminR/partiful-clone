@@ -5,12 +5,16 @@ import {
   eventSchema,
   homeEventsResponseSchema,
   manageHostsSchema,
+  paidGuestsSchema,
+  type ChipInRequest,
   type AddCohostRequest,
   type CohostLinkRequest,
   type CreateEventRequest,
   type Event,
   type EventPage,
   type ManageHosts,
+  type PaidFlagRequest,
+  type PaidGuest,
   type PendingGuest,
   type PosterId,
   type RsvpOptionsRequest,
@@ -85,6 +89,26 @@ export const saveRsvpOptions = (apiUrl: string, eventId: string, request: RsvpOp
   requestEventPage(fetcher, `${apiUrl}/events/${eventId}/rsvp-options`, {
     method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request),
   })
+
+/** Saves a Host's or Cohost's Chip In for the Event, or turns it off, and gives the updated Event page. */
+export const saveChipIn = (apiUrl: string, eventId: string, request: ChipInRequest, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}/chip-in`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request),
+  })
+
+/** Sets ("I paid") or clears the signed-in Guest's Paid Flag, never verified, and gives the updated Event page. */
+export const setPaidFlag = (apiUrl: string, eventId: string, hasPaid: boolean, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}/chip-in/paid`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ hasPaid } satisfies PaidFlagRequest),
+  })
+
+/** The Event's Guests who say they paid the Chip In, earliest first. Hosts and Cohosts only. */
+export async function fetchPaidGuests(apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ guests: PaidGuest[] }>> {
+  const result = await requestJson(fetcher, `${apiUrl}/events/${eventId}/chip-in/paid-guests`, { method: 'GET' })
+  if (!result.isOk) return result
+  const parsed = paidGuestsSchema.safeParse(result.json)
+  return parsed.success ? { isOk: true, guests: parsed.data.guests } : { isOk: false, message: UNEXPECTED }
+}
 
 /** What Manage Hosts shows a Host or Cohost: the Host, the Cohosts, the Guests who could become Cohosts and the Cohost Link. */
 export const fetchManageHosts = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ manageHosts: ManageHosts }>> =>

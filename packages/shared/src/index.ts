@@ -142,3 +142,23 @@ export {
   type CohostLinkRequest,
   type ManageHosts,
 } from './cohosts.ts'
+export {
+  CHIP_IN_CURRENCIES,
+  CHIP_IN_HANDLE_APPS,
+  CHIP_IN_REQUIREMENTS,
+  chipInHandleSchema,
+  chipInRequestSchema,
+  chipInSchema,
+  paidFlagRequestSchema,
+  paidGuestSchema,
+  paidGuestsSchema,
+  type ChipIn,
+  type ChipInCurrency,
+  type ChipInHandle,
+  type ChipInHandleApp,
+  type ChipInRequest,
+  type ChipInRequirement,
+  type PaidFlagRequest,
+  type PaidGuest,
+  type PaidGuests,
+} from './chip-in.ts'

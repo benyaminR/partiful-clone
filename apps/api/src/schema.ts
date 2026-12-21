@@ -2,9 +2,9 @@
 // run `pnpm db:generate` after a change to write the migration into ./drizzle.
 import {
   DEFAULT_EFFECT, DEFAULT_RSVP_BUTTON_STYLE, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, NOTIFICATION_KINDS,
-  type CustomFieldIcon, type Effect, type RsvpButtonStyle, type Theme, type TitleFont,
+  type ChipInCurrency, type ChipInHandle, type ChipInRequirement, type CustomFieldIcon, type Effect, type RsvpButtonStyle, type Theme, type TitleFont,
 } from '@partiful-clone/shared'
-import { boolean, date, doublePrecision, index, integer, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+import { boolean, date, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -81,6 +81,8 @@ export const guests = pgTable('guests', {
   rsvpGuestStatus: guestStatus('rsvp_guest_status'),
   /** When the Guest last moved to their Guest Status: the Waitlist is promoted in this order. */
   statusChangedAt: timestamp('status_changed_at', { withTimezone: true }).notNull().defaultNow(),
+  /** The Guest's Paid Flag: when they said they paid the Chip In; `null` while they have not. Never verified. */
+  paidAt: timestamp('paid_at', { withTimezone: true }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   unique('guests_event_id_user_id_unique').on(table.eventId, table.userId),
@@ -132,4 +134,14 @@ export const cohostLinks = pgTable('cohost_links', {
   eventId: uuid('event_id').primaryKey().references(() => events.id, { onDelete: 'cascade' }),
   token: text('token').notNull().unique(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+/** An Event's Chip In, while it has one. Turning it off deletes the row. */
+export const chipIns = pgTable('chip_ins', {
+  eventId: uuid('event_id').primaryKey().references(() => events.id, { onDelete: 'cascade' }),
+  requirement: text('requirement').$type<ChipInRequirement>().notNull(),
+  amount: numeric('amount', { precision: 8, scale: 2 }).notNull(),
+  currency: text('currency').$type<ChipInCurrency>().notNull(),
+  /** In the order the Host added them, at most one per app. */
+  handles: jsonb('handles').$type<ChipInHandle[]>().notNull(),
 })

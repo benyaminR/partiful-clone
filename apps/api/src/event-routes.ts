@@ -4,6 +4,8 @@ import { and, asc, desc, eq, exists, gt, inArray, ne, not, or, sql, type SQL } f
 import { z } from 'zod'
 import {
   addCohostRequestSchema,
+  chipInRequestSchema,
+  paidFlagRequestSchema,
   cohostLinkRequestSchema,
   createEventRequestSchema,
   eventLink,
@@ -19,6 +21,7 @@ import {
   type LocationCoordinates,
   type SessionUser,
 } from '@partiful-clone/shared'
+import { readChipIn, readPaidGuests, saveChipIn, setPaidFlag } from './chip-in.ts'
 import { addCohost, findEventOfCohostLink, joinAsCohost, readManageHosts, removeCohost, setCohostLink } from './cohosts.ts'
 import { readCustomFieldsAndSections, replaceCustomFieldsAndSections } from './custom-fields.ts'
 import type { Database } from './database.ts'
@@ -100,6 +103,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
   })
 
   registerRsvpRoutes(app, db, clock, requireSignedInUser)
+  registerChipInRoutes(app, db, clock, requireSignedInUser)
 
   registerCancelAndDeleteRoutes(app, db, objectStorage, requireSignedInUser)
   registerGuestApprovalRoutes(app, db, requireSignedInUser)
@@ -298,6 +302,58 @@ function registerRsvpRoutes(
     }
     if (outcome.kind === 'Event is full') return reply.code(409).send({ error: 'event_full', message: 'Event is full' } satisfies ApiError)
     return toEventPage(db, event, user, now)
+  })
+}
+
+/** Set an Event's Chip In, let its Guests set their Paid Flag, and show its Hosts who did. */
+function registerChipInRoutes(app: FastifyInstance, db: Database, clock: () => Date, requireSignedInUser: RequireSignedInUser): void {
+  app.put<{ Params: { id: string } }>('/events/:id/chip-in', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    const parsed = chipInRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+
+    await saveChipIn(db, event.id, parsed.data.chipIn)
+    return toEventPage(db, event, user, clock())
+  })
+
+  app.put<{ Params: { id: string } }>('/events/:id/chip-in/paid', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    const parsed = paidFlagRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+    if (await readChipIn(db, event.id) === null) {
+      return reply.code(409).send({ error: 'no_chip_in', message: 'This Event has no Chip In' } satisfies ApiError)
+    }
+    if (await readGuest(db, event.id, user.id) === null) {
+      return reply.code(409).send({ error: 'not_a_guest', message: 'RSVP to this Event first' } satisfies ApiError)
+    }
+
+    await setPaidFlag(db, event.id, user.id, parsed.data.hasPaid)
+    return toEventPage(db, event, user, clock())
+  })
+
+  app.get<{ Params: { id: string } }>('/events/:id/chip-in/paid-guests', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    return readPaidGuests(db, event.id)
   })
 }
 
@@ -512,6 +568,8 @@ async function toEventPage(db: Database, event: Event, viewer: SessionUser, now:
     spotsLeft: await countSpotsLeft(db, event),
     guestListPreview: await readGuestListPreview(db, event.id),
     ...await readCustomFieldsAndSections(db, event.id),
+    chipIn: await readChipIn(db, event.id),
+    viewerHasPaid: guest !== null && guest.paidAt !== null,
   }
 }
 

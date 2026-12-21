@@ -7,8 +7,9 @@ import { savePickedCover, type PickedCover } from '@/features/covers/picked-cove
 import { CoverImage } from '@/features/covers/cover-image'
 import { CoverPicker } from '@/features/covers/cover-picker'
 import { API_URL } from '@/features/health/api-url'
+import { ChipInCard } from './chip-in-card'
 import { EffectOverlay } from './effect-overlay'
-import { publishEvent, rsvp } from './event-api'
+import { publishEvent, rsvp, setPaidFlag } from './event-api'
 import { EventHeader } from './event-header'
 import { eventStyles } from './event-styles'
 import { formatGuestCounts, initialsOf } from './guest-list-preview'
@@ -25,7 +26,7 @@ import { useEvent } from './use-event'
  * The Event page: title, date/time with timezone, location, description, Custom Fields, Event Sections, Host, guest list preview
  * and the Event's link with Copy link and Share, drawn in the Event's Title Font and Theme under its
  * Effect, the same for every viewer. Its Host and Cohosts get the Host Action Bar; the Host can
- * publish a Draft here; anyone can RSVP to a Published Event. A Cancelled Event shows a Cancelled banner.
+ * publish a Draft here; anyone can RSVP to a Published Event. An Event with a Chip In shows its Chip In card. A Cancelled Event shows a Cancelled banner.
  */
 export function EventPageScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -33,6 +34,7 @@ export function EventPageScreen() {
   const { event, setEvent, message, setMessage } = useEvent(id)
   const [isPublishing, setIsPublishing] = useState(false)
   const [isRsvping, setIsRsvping] = useState(false)
+  const [isSettingPaidFlag, setIsSettingPaidFlag] = useState(false)
 
   async function publish() {
     setIsPublishing(true)
@@ -46,6 +48,18 @@ export function EventPageScreen() {
     setIsRsvping(true)
     const result = await rsvp(API_URL, id, request, authorizedFetch)
     setIsRsvping(false)
+    if (result.isOk) {
+      setEvent(result.event)
+      setMessage(undefined)
+    } else {
+      setMessage(result.message)
+    }
+  }
+
+  async function changePaidFlag(hasPaid: boolean) {
+    setIsSettingPaidFlag(true)
+    const result = await setPaidFlag(API_URL, id, hasPaid, authorizedFetch)
+    setIsSettingPaidFlag(false)
     if (result.isOk) {
       setEvent(result.event)
       setMessage(undefined)
@@ -77,6 +91,7 @@ export function EventPageScreen() {
         <EventDetails event={event} />
         <GuestListPreviewCard preview={event.guestListPreview} />
         <EventPageRsvp event={event} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
+        <ChipInCard event={event} isSettingPaidFlag={isSettingPaidFlag} onSetPaidFlag={changePaidFlag} />
         {message !== undefined && <Text testID="event-page-message" style={eventStyles.error}>{message}</Text>}
         {event.viewerRole !== null && event.status === 'Draft' && (
           <PublishButton isPublishing={isPublishing} onPress={publish} />

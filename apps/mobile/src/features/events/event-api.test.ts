@@ -1,6 +1,7 @@
+import type { ChipIn } from '@partiful-clone/shared'
 import {
-  addCohost, approveGuest, cancelEvent, createEvent, declineGuest, deleteEvent, fetchApprovalQueue, fetchEvent, fetchHomeEvents, fetchManageHosts, openCohostLink, pickPoster,
-  publishEvent, removeCohost, rsvp, saveRsvpOptions, setCohostLink, updateEvent, uploadCover,
+  addCohost, approveGuest, cancelEvent, createEvent, declineGuest, deleteEvent, fetchApprovalQueue, fetchEvent, fetchHomeEvents, fetchManageHosts,
+  fetchPaidGuests, openCohostLink, pickPoster, publishEvent, removeCohost, rsvp, saveChipIn, saveRsvpOptions, setCohostLink, setPaidFlag, updateEvent, uploadCover,
 } from './event-api'
 
 const event = {
@@ -40,6 +41,8 @@ const eventPage = {
   },
   customFields: [{ label: 'Black tie', icon: 'shirt', url: null }],
   sections: [{ title: 'Parking', body: 'Street only' }],
+  chipIn: null,
+  viewerHasPaid: false,
 }
 
 /** A fetch that answers `status` with `body`, and records each request. */
@@ -208,6 +211,46 @@ describe('saveRsvpOptions', () => {
 
     await expect(saveRsvpOptions('http://api', event.id, { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null }, api.fetcher))
       .resolves.toEqual({ isOk: false, message: 'Only the Event\'s Hosts can do this' })
+  })
+})
+
+describe('saveChipIn', () => {
+  const chipIn: ChipIn = { requirement: 'Optional', amount: '25.00', currency: 'USD', handles: [{ app: 'Venmo', handle: 'ada' }] }
+
+  it('puts the Chip In to the Event and gives the updated Event page', async () => {
+    const api = respondWith(200, { ...eventPage, chipIn })
+
+    await expect(saveChipIn('http://api', event.id, { chipIn }, api.fetcher)).resolves.toEqual({ isOk: true, event: { ...eventPage, chipIn } })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/chip-in`, method: 'PUT', body: { chipIn } }])
+  })
+
+  it('gives the API\'s message when the viewer is not a Host', async () => {
+    const api = respondWith(403, { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' })
+
+    await expect(saveChipIn('http://api', event.id, { chipIn: null }, api.fetcher)).resolves.toEqual({ isOk: false, message: 'Only the Event\'s Hosts can do this' })
+  })
+})
+
+describe('setPaidFlag', () => {
+  it('puts the viewer\'s Paid Flag and gives the updated Event page', async () => {
+    const api = respondWith(200, { ...eventPage, viewerHasPaid: true })
+
+    await expect(setPaidFlag('http://api', event.id, true, api.fetcher)).resolves.toEqual({ isOk: true, event: { ...eventPage, viewerHasPaid: true } })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/chip-in/paid`, method: 'PUT', body: { hasPaid: true } }])
+  })
+})
+
+describe('fetchPaidGuests', () => {
+  it('gives the Guests who say they paid', async () => {
+    const guests = [{ id: '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'grace', paidAt: '2026-12-01T10:00:00.000Z' }]
+    const api = respondWith(200, { guests })
+
+    await expect(fetchPaidGuests('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true, guests })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/chip-in/paid-guests`, method: 'GET', body: undefined }])
+  })
+
+  it('says when the server can\'t be reached', async () => {
+    await expect(fetchPaidGuests('http://api', event.id, failing)).resolves.toEqual({ isOk: false, message: 'Can\'t reach the server. Try again.' })
   })
 })
 

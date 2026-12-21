@@ -58,6 +58,8 @@ describe('eventPageSchema', () => {
     },
     customFields: [],
     sections: [],
+    chipIn: null,
+    viewerHasPaid: false,
   }
 
   it('accepts an Event with its link, the viewer\'s Guest Status and a guest list preview', () => {
@@ -68,6 +70,11 @@ describe('eventPageSchema', () => {
     const customFields = [{ label: 'Cocktail attire', icon: 'shirt', url: null }, { label: 'Our playlist', icon: 'music', url: 'https://example.com/mix' }]
     const sections = [{ title: 'Parking', body: 'Street only' }]
     expect(eventPageSchema.parse({ ...page, customFields, sections })).toMatchObject({ customFields, sections })
+  })
+
+  it('accepts an Event page with a Chip In the viewer says they paid', () => {
+    const chipIn = { requirement: 'Optional', amount: '12.50', currency: 'EUR', handles: [{ app: 'Revolut', handle: 'ada' }] }
+    expect(eventPageSchema.parse({ ...page, chipIn, viewerHasPaid: true })).toMatchObject({ chipIn, viewerHasPaid: true })
   })
 
   it('accepts a viewer who is not a Guest', () => {

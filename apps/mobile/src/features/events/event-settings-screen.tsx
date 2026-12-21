@@ -8,6 +8,7 @@ import { useEvent } from './use-event'
 const SECTION_PATHS: Partial<Record<EventSettingsSection, (eventId: string) => string>> = {
   'Manage Hosts': (eventId) => `/e/${eventId}/manage-hosts`,
   'RSVP Options': (eventId) => `/e/${eventId}/rsvp-options`,
+  'Chip In': (eventId) => `/e/${eventId}/chip-in`,
   'Help/Support': (eventId) => `/e/${eventId}/help-support`,
 }
 
