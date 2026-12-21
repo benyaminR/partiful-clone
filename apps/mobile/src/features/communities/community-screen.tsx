@@ -8,7 +8,7 @@ import { API_URL } from '@/features/health/api-url'
 import { RoomsList } from '@/features/rooms/rooms-list'
 import { joinCommunity } from './community-api'
 import { CommunityAvatar } from './community-avatar'
-import { LinkedEventsTab, CommunityPhotosTab } from './community-tabs'
+import { CommunityPhotosTab, LinkedEventsTab, UpcomingLinkedEvents } from './community-tabs'
 import { formatMemberCount } from './member-count'
 import { useCommunity } from './use-community'
 
@@ -92,14 +92,18 @@ export function CommunityScreen() {
         ))}
       </View>
 
-      <CommunityTabContent tab={tab} community={community} />
+      <CommunityTabContent tab={tab} community={community} managesRooms={managesCommunityMembers} />
     </ScrollView>
   )
 }
 
-/** The selected tab of the Community: its welcome description on Home, then its Events and Photos tabs. */
-function CommunityTabContent({ tab, community }: { tab: CommunityTab, community: CommunityPage }) {
-  const managesRooms = community.viewerRole === 'Owner' || community.viewerRole === 'Admin'
+/**
+ * The selected tab of the Community: its welcome description, upcoming Linked Events and Rooms on Home, then its Events
+ * and Photos tabs.
+ */
+function CommunityTabContent({ tab, community, managesRooms }: {
+  tab: CommunityTab, community: CommunityPage, managesRooms: boolean,
+}) {
   return (
     <>
       {tab === 'Home' && (
@@ -107,6 +111,7 @@ function CommunityTabContent({ tab, community }: { tab: CommunityTab, community:
           <Text testID="community-welcome-description" style={eventStyles.description}>
             {community.welcomeDescription ?? `Welcome to ${community.name}!`}
           </Text>
+          <UpcomingLinkedEvents communityId={community.id} />
           <RoomsList communityId={community.id} managesRooms={managesRooms} />
         </>
       )}

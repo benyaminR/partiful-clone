@@ -78,12 +78,12 @@ const titlesOf = (events: { title: string }[]) => events.map(({ title }) => titl
 /** A Community whose Owner hosts a Private Event linked to it, and one Member who was never invited to the Event. */
 async function communityWithLinkedEvent(communityDetails: object = { name: 'Brooklyn Runners' }) {
   const owner = await signUpUser()
-  const member = await signUpUser()
+  const communityMember = await signUpUser()
   const community = await createCommunity(owner.headers, communityDetails)
-  await joinCommunity(member.headers, community)
+  await joinCommunity(communityMember.headers, community)
   const event = await createPublishedEvent(owner.headers)
   expect((await linkCommunity(owner.headers, event.id, community.id)).statusCode).toBe(200)
-  return { owner, member, community, event }
+  return { owner, communityMember, community, event }
 }
 
 /** The first bytes of a PNG file: enough for the API, which stores images as they come. */
@@ -117,12 +117,12 @@ describe('PUT /events/:id/linked-community', () => {
 
 describe('The Event page\'s Linked Community', () => {
   it('names a Private Community only to its Community Members and the Event\'s Hosts', async () => {
-    const { owner, member, community, event } = await communityWithLinkedEvent()
+    const { owner, communityMember, community, event } = await communityWithLinkedEvent()
     const guest = await signUpUser()
     await rsvp(guest.headers, event.id, 'Going')
 
     expect((await viewEventPage(owner.headers, event.id)).linkedCommunity).toEqual({ id: community.id, name: 'Brooklyn Runners' })
-    expect((await viewEventPage(member.headers, event.id)).linkedCommunity).toEqual({ id: community.id, name: 'Brooklyn Runners' })
+    expect((await viewEventPage(communityMember.headers, event.id)).linkedCommunity).toEqual({ id: community.id, name: 'Brooklyn Runners' })
     expect((await viewEventPage(guest.headers, event.id)).linkedCommunity).toBeNull()
   })
 
@@ -171,6 +171,21 @@ describe('Who links an Event to a Community', () => {
     expect(answer.statusCode).toBe(403)
     expect(answer.json()).toEqual({ error: 'not_a_community_admin', message: 'Only the Community\'s Owner and Admins can link Events to it' })
     expect((await viewEventPage(host.headers, event.id)).linkedCommunity).toBeNull()
+  })
+
+  it('forbids a Cohost who is only a Member of the Community', async () => {
+    const host = await signUpUser()
+    const owner = await signUpUser()
+    const cohost = await signUpUser()
+    const event = await createPublishedEvent(host.headers)
+    const community = await createCommunity(owner.headers)
+    await makeCohost(host, event.id, cohost)
+    await joinCommunity(cohost.headers, community)
+
+    const answer = await linkCommunity(cohost.headers, event.id, community.id)
+
+    expect(answer.statusCode).toBe(403)
+    expect(answer.json()).toMatchObject({ error: 'not_a_community_admin' })
   })
 
   it('forbids the Community\'s Owner who is only a Guest of the Event', async () => {
@@ -231,6 +246,22 @@ describe('An Event links to at most one Community', () => {
     expect((await viewEventPage(host.headers, event.id)).linkedCommunity).toBeNull()
   })
 
+  it('forbids a Guest, even the Community\'s Owner, to unlink the Event', async () => {
+    const host = await signUpUser()
+    const owner = await signUpUser()
+    const event = await createPublishedEvent(host.headers)
+    const community = await createCommunity(owner.headers)
+    await makeAdmin(owner, community, host)
+    await linkCommunity(host.headers, event.id, community.id)
+    await rsvp(owner.headers, event.id, 'Going')
+
+    const answer = await linkCommunity(owner.headers, event.id, null)
+
+    expect(answer.statusCode).toBe(403)
+    expect(answer.json()).toMatchObject({ error: 'not_a_host' })
+    expect((await viewEventPage(host.headers, event.id)).linkedCommunity).toEqual({ id: community.id, name: 'Brooklyn Runners' })
+  })
+
   it('leaves the Event\'s Visibility as it was', async () => {
     const host = await signUpUser()
     const event = await createPublishedEvent(host.headers)
@@ -255,9 +286,9 @@ describe('An Event links to at most one Community', () => {
 
 describe('GET /communities/:id/events', () => {
   it('shows Community Members a Private Linked Event they were never invited to', async () => {
-    const { member, community } = await communityWithLinkedEvent()
+    const { communityMember, community } = await communityWithLinkedEvent()
 
-    const answer = await viewEventsTab(member.headers, community.id)
+    const answer = await viewEventsTab(communityMember.headers, community.id)
 
     expect(answer.statusCode).toBe(200)
     const events = linkedEventsSchema.parse(answer.json())
@@ -267,16 +298,16 @@ describe('GET /communities/:id/events', () => {
   })
 
   it('lets a Community Member RSVP to a Linked Event without a separate invite', async () => {
-    const { member, event } = await communityWithLinkedEvent()
+    const { communityMember, event } = await communityWithLinkedEvent()
 
-    const answer = await rsvp(member.headers, event.id, 'Going')
+    const answer = await rsvp(communityMember.headers, event.id, 'Going')
 
     expect(answer.statusCode).toBe(200)
     expect(eventPageSchema.parse(answer.json()).viewerGuestStatus).toBe('Going')
   })
 
   it('lists upcoming Linked Events soonest first and Past ones most recent first', async () => {
-    const { owner, member, community } = await communityWithLinkedEvent()
+    const { owner, communityMember, community } = await communityWithLinkedEvent()
     const linked = async (title: string, startsAt: string) => {
       const event = await createPublishedEvent(owner.headers, { title, startsAt })
       await linkCommunity(owner.headers, event.id, community.id)
@@ -286,7 +317,7 @@ describe('GET /communities/:id/events', () => {
     await linked('Turkey trot', '2026-11-26T09:00:00-05:00')
     now = new Date('2027-01-05T12:00:00Z')
 
-    const events = linkedEventsSchema.parse((await viewEventsTab(member.headers, community.id)).json())
+    const events = linkedEventsSchema.parse((await viewEventsTab(communityMember.headers, community.id)).json())
 
     now = new Date('2027-01-01T12:00:00Z')
     expect(titlesOf(events.upcoming)).toEqual(['Track night', 'Sunday long run'])
@@ -294,7 +325,7 @@ describe('GET /communities/:id/events', () => {
   })
 
   it('never lists a Draft, an unlinked Event, or another Community\'s Linked Event', async () => {
-    const { owner, member, community } = await communityWithLinkedEvent()
+    const { owner, communityMember, community } = await communityWithLinkedEvent()
     const draft = await createEvent(owner.headers, { title: 'Draft run' })
     await linkCommunity(owner.headers, draft.id, community.id)
     await createPublishedEvent(owner.headers, { title: 'Not linked' })
@@ -302,16 +333,16 @@ describe('GET /communities/:id/events', () => {
     const elsewhere = await createPublishedEvent(owner.headers, { title: 'Bike ride' })
     await linkCommunity(owner.headers, elsewhere.id, other.id)
 
-    const events = linkedEventsSchema.parse((await viewEventsTab(member.headers, community.id)).json())
+    const events = linkedEventsSchema.parse((await viewEventsTab(communityMember.headers, community.id)).json())
 
     expect(titlesOf(events.upcoming)).toEqual(['Sunday long run'])
   })
 
   it('stops listing an Event once it is unlinked', async () => {
-    const { owner, member, community, event } = await communityWithLinkedEvent()
+    const { owner, communityMember, community, event } = await communityWithLinkedEvent()
     await linkCommunity(owner.headers, event.id, null)
 
-    const events = linkedEventsSchema.parse((await viewEventsTab(member.headers, community.id)).json())
+    const events = linkedEventsSchema.parse((await viewEventsTab(communityMember.headers, community.id)).json())
 
     expect(events.upcoming).toEqual([])
   })
@@ -332,19 +363,28 @@ describe('GET /communities/:id/events', () => {
   })
 
   it('lists a Cancelled Linked Event', async () => {
-    const { owner, member, community, event } = await communityWithLinkedEvent()
+    const { owner, communityMember, community, event } = await communityWithLinkedEvent()
     expect((await app.inject({ method: 'POST', url: `/events/${event.id}/cancel`, headers: owner.headers })).statusCode).toBe(200)
 
-    const events = linkedEventsSchema.parse((await viewEventsTab(member.headers, community.id)).json())
+    const events = linkedEventsSchema.parse((await viewEventsTab(communityMember.headers, community.id)).json())
 
     expect(events.upcoming).toMatchObject([{ id: event.id, status: 'Cancelled' }])
   })
 
   it('stops showing a Private Linked Event to a User who left the Public Community', async () => {
-    const { member, community } = await communityWithLinkedEvent({ name: 'Brooklyn Runners', visibility: 'Public' })
-    expect((await app.inject({ method: 'DELETE', url: `/communities/${community.id}/members/${member.user.id}`, headers: member.headers })).statusCode).toBe(200)
+    const { communityMember, community } = await communityWithLinkedEvent({ name: 'Brooklyn Runners', visibility: 'Public' })
+    expect((await app.inject({ method: 'DELETE', url: `/communities/${community.id}/members/${communityMember.user.id}`, headers: communityMember.headers })).statusCode).toBe(200)
 
-    const events = linkedEventsSchema.parse((await viewEventsTab(member.headers, community.id)).json())
+    const events = linkedEventsSchema.parse((await viewEventsTab(communityMember.headers, community.id)).json())
+
+    expect(events.upcoming).toEqual([])
+  })
+
+  it('stops showing a Private Linked Event to a User an Admin removed from the Public Community', async () => {
+    const { owner, communityMember, community } = await communityWithLinkedEvent({ name: 'Brooklyn Runners', visibility: 'Public' })
+    expect((await app.inject({ method: 'DELETE', url: `/communities/${community.id}/members/${communityMember.user.id}`, headers: owner.headers })).statusCode).toBe(200)
+
+    const events = linkedEventsSchema.parse((await viewEventsTab(communityMember.headers, community.id)).json())
 
     expect(events.upcoming).toEqual([])
   })
@@ -368,14 +408,14 @@ describe('GET /communities/:id/events', () => {
 
 describe('GET /communities/:id/photos', () => {
   it('gathers the photos of the Linked Events\' Photo Albums, newest first, each with its Event', async () => {
-    const { owner, member, community, event } = await communityWithLinkedEvent()
+    const { owner, communityMember, community, event } = await communityWithLinkedEvent()
     const trackNight = await createPublishedEvent(owner.headers, { title: 'Track night' })
     await linkCommunity(owner.headers, trackNight.id, community.id)
     const first = await uploadPhoto(owner.headers, event.id)
-    await rsvp(member.headers, trackNight.id, 'Going')
-    const second = await uploadPhoto(member.headers, trackNight.id)
+    await rsvp(communityMember.headers, trackNight.id, 'Going')
+    const second = await uploadPhoto(communityMember.headers, trackNight.id)
 
-    const answer = await viewPhotosTab(member.headers, community.id)
+    const answer = await viewPhotosTab(communityMember.headers, community.id)
 
     expect(answer.statusCode).toBe(200)
     expect(communityPhotosSchema.parse(answer.json()).photos).toEqual([
@@ -385,13 +425,13 @@ describe('GET /communities/:id/photos', () => {
   })
 
   it('leaves out the photos of Events that are not linked to the Community', async () => {
-    const { owner, member, community, event } = await communityWithLinkedEvent()
+    const { owner, communityMember, community, event } = await communityWithLinkedEvent()
     const unlinked = await createPublishedEvent(owner.headers, { title: 'Not linked' })
     await uploadPhoto(owner.headers, unlinked.id)
     await uploadPhoto(owner.headers, event.id)
     await linkCommunity(owner.headers, event.id, null)
 
-    const photos = communityPhotosSchema.parse((await viewPhotosTab(member.headers, community.id)).json()).photos
+    const photos = communityPhotosSchema.parse((await viewPhotosTab(communityMember.headers, community.id)).json()).photos
 
     expect(photos).toEqual([])
   })
@@ -411,6 +451,16 @@ describe('GET /communities/:id/photos', () => {
     const photos = communityPhotosSchema.parse((await viewPhotosTab(stranger.headers, community.id)).json()).photos
 
     expect(photos.map(({ id, eventTitle }) => ({ id, eventTitle }))).toEqual([{ id: shown.id, eventTitle: 'Open track night' }])
+  })
+
+  it('stops showing the photos of a Private Linked Event to a User an Admin removed from the Community', async () => {
+    const { owner, communityMember, community, event } = await communityWithLinkedEvent({ name: 'Brooklyn Runners', visibility: 'Public' })
+    await uploadPhoto(owner.headers, event.id)
+    expect((await app.inject({ method: 'DELETE', url: `/communities/${community.id}/members/${communityMember.user.id}`, headers: owner.headers })).statusCode).toBe(200)
+
+    const photos = communityPhotosSchema.parse((await viewPhotosTab(communityMember.headers, community.id)).json()).photos
+
+    expect(photos).toEqual([])
   })
 
   it('answers 404 to a User who may not see the Private Community', async () => {

@@ -9,8 +9,8 @@ import { eventStyles } from '@/features/events/event-styles'
 import { API_URL } from '@/features/health/api-url'
 import { fetchLinkedEvents, fetchCommunityPhotos } from './community-api'
 
-/** The Events tab: the Community's upcoming and Past Linked Events the User may see, refetched on focus. */
-export function LinkedEventsTab({ communityId }: { communityId: string }) {
+/** The Community's upcoming and Past Linked Events the User may see, refetched on focus. */
+function useLinkedEvents(communityId: string) {
   const { authorizedFetch } = useSession()
   const [events, setEvents] = useState<LinkedEvents>()
   const [message, setMessage] = useState<string>()
@@ -25,6 +25,13 @@ export function LinkedEventsTab({ communityId }: { communityId: string }) {
     return () => { isFocused = false }
   }, [communityId, authorizedFetch]))
 
+  return { events, message }
+}
+
+/** The Events tab: the Community's upcoming and Past Linked Events the User may see. */
+export function LinkedEventsTab({ communityId }: { communityId: string }) {
+  const { events, message } = useLinkedEvents(communityId)
+
   if (message !== undefined) return <Text testID="linked-events-error" style={eventStyles.error}>{message}</Text>
   if (events === undefined) return null
   if (events.upcoming.length === 0 && events.past.length === 0) {
@@ -36,6 +43,20 @@ export function LinkedEventsTab({ communityId }: { communityId: string }) {
       {events.upcoming.map((event) => <LinkedEventCard key={event.id} event={event} />)}
       {events.past.length > 0 && <Text style={eventStyles.label}>Past</Text>}
       {events.past.map((event) => <LinkedEventCard key={event.id} event={event} />)}
+    </View>
+  )
+}
+
+/** The Home tab's upcoming Linked Events the User may see, soonest first; nothing when there are none. */
+export function UpcomingLinkedEvents({ communityId }: { communityId: string }) {
+  const { events, message } = useLinkedEvents(communityId)
+
+  if (message !== undefined) return <Text testID="upcoming-linked-events-error" style={eventStyles.error}>{message}</Text>
+  if (events === undefined || events.upcoming.length === 0) return null
+  return (
+    <View testID="upcoming-linked-events" style={{ gap: 12 }}>
+      <Text style={eventStyles.label}>Upcoming</Text>
+      {events.upcoming.map((event) => <LinkedEventCard key={event.id} event={event} />)}
     </View>
   )
 }
