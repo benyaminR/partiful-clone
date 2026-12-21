@@ -50,6 +50,14 @@ _Avoid_: Attendee, invitee
 A User's subscription to another User's upcoming Public Events, shown in the Following tab. There are no Organizations; every followable account is a User.
 _Avoid_: Subscribe, friend, Org, Organization
 
+**Follower**:
+A User who Follows another User; in code, the User they Follow is the followee. A User's profile counts their Followers and the Users they Follow (the Following count). Never a Community Member.
+_Avoid_: Subscriber, fan
+
+**Profile Link**:
+A User's custom-scheme deep link, `partiful-clone://u/{id}`, sent by Share profile. Any signed-in User who opens it sees that User's profile (after sign up or log in if needed), with a Follow button unless it is their own.
+_Avoid_: Share link, user link
+
 **Mutual**:
 Another User who was Going to at least one of the same Events as you.
 _Avoid_: Friend, connection
@@ -139,6 +147,10 @@ _Avoid_: Upcoming (as the tab's name), my plans
 **Invites**:
 The Home tab listing the upcoming Published Events where the viewer's Guest Status is Invited.
 _Avoid_: Inbox, requests
+
+**Following**:
+The Home tab listing the upcoming Published Public Events hosted by the Users the viewer Follows, soonest first. Never a Private Event, even one the viewer is a Guest of.
+_Avoid_: Subscriptions
 
 **Past**:
 The Home tab listing the Events that have ended (end time, or start + 6h if there is none) where the viewer was Going or is the Host, most recent first. Derived from the time, never stored as an Event Status.
@@ -280,7 +292,7 @@ _Avoid_: Group, club, hub
 
 **Community Member**:
 A User who belongs to a Community, with a role of Owner, Admin, or Member. The Owner is the User who created the Community: exactly one per Community, who can't be removed, leave, or lose the role. The Owner and Admins add and remove Community Members and make them Admins or Members; anyone but the Owner can leave.
-_Avoid_: Follower, subscriber
+_Avoid_: Follower (for a Community Member), subscriber
 
 **Community Link**:
 A Community's custom-scheme deep link, `partiful-clone://c/{id}`. Opening it shows the Community, after sign up or log in if needed, when the User may see it; it makes no Community Member.

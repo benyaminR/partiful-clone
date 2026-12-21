@@ -357,3 +357,13 @@ export const communityInvites = pgTable('community_invites', {
   communityId: uuid('community_id').primaryKey().references(() => communities.id, { onDelete: 'cascade' }),
   token: text('token').notNull().unique(),
 })
+
+/** A Follow: `follower_id` follows `followee_id`'s upcoming Public Events. One per pair; nobody follows themselves. */
+export const follows = pgTable('follows', {
+  followerId: uuid('follower_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  followeeId: uuid('followee_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.followerId, table.followeeId] }),
+  index('follows_followee_id_idx').on(table.followeeId),
+])

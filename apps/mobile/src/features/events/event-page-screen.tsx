@@ -186,7 +186,8 @@ function EventDetails({ event }: { event: EventPage }) {
         )}
         <EventHeader
           title={event.title} titleFont={event.titleFont} theme={event.theme} time={eventTimeLabel(event)}
-          locationText={event.locationText} hostLine={`Hosted by ${event.host.displayName}`} description={event.description}
+          locationText={event.locationText} hostLine={`Hosted by ${event.host.displayName}`}
+          onHostPress={() => router.push(`/u/${event.host.id}`)} description={event.description}
           customFields={event.customFields} sections={event.sections}
         />
         <HiddenAddressHint event={event} />

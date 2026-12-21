@@ -48,6 +48,12 @@ describe('rememberDeferredLink', () => {
     expect(takeDeferredLink()).toBe(`/card/${id}`)
   })
 
+  it('keeps the profile a Profile Link opens, to open after sign up or log in', () => {
+    rememberDeferredLink(`partiful-clone://u/${id}`)
+
+    expect(takeDeferredLink()).toBe(`/u/${id}`)
+  })
+
   it('keeps the Community a Community Link opens', () => {
     rememberDeferredLink(`partiful-clone://c/${id}`)
 
