@@ -61,6 +61,18 @@ _Avoid_: State
 An Event whose Event Status is Draft: saved by its Host but not yet Published, and visible only to its Host and Cohosts.
 _Avoid_: Unpublished, private (for a Draft)
 
+**Title Font**:
+The Google Font an Event's title is set in, one of a fixed set (Classic, Eclectic, Fancy, Digital, Literary, Retro, Handwritten, Bold). Classic by default.
+_Avoid_: Font style, typeface
+
+**Theme**:
+The background an Event's page is drawn on: one of a fixed set of originals, each a solid colour, a gradient or a texture. The editor can pick one at random.
+_Avoid_: Skin, template
+
+**Effect**:
+An animated overlay played over an Event's page (Confetti, Snow, Hearts, Sparkles, Bubbles, Stars), or None, the default.
+_Avoid_: Animation (as a name)
+
 **Hosting**:
 The Home tab listing the Events where the viewer is Host or Cohost, Drafts included.
 _Avoid_: My events, organizing

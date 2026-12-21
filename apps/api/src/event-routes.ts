@@ -79,7 +79,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
       return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
     }
 
-    const { title, startsAt, endsAt, timezone, locationText, description } = parsed.data
+    const { title, startsAt, endsAt, timezone, locationText, description, titleFont, theme, effect } = parsed.data
     await db.update(events).set({
       title,
       startsAt: new Date(startsAt),
@@ -87,6 +87,9 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
       timezone,
       locationText: locationText ?? null,
       description: description ?? null,
+      titleFont,
+      theme,
+      effect,
     }).where(eq(events.id, event.id))
     return findEvent(db, event.id, user)
   })
@@ -270,6 +273,9 @@ function toEvent({ event, hostEmail }: { event: typeof events.$inferSelect, host
     timezone: event.timezone,
     locationText: event.locationText,
     description: event.description,
+    titleFont: event.titleFont,
+    theme: event.theme,
+    effect: event.effect,
     host: { id: event.hostId, displayName: displayNameOf(hostEmail) },
     viewerRole: event.hostId === viewer.id ? 'Host' : null,
     cover: toCover(event),

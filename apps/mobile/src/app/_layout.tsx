@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SessionProvider, useSession } from '@/features/auth/session-provider'
+import { useTitleFonts } from '@/features/events/title-fonts'
 import { useOpenDeferredLink } from '@/features/links/use-open-deferred-link'
 
 export default function RootLayout() {
@@ -20,7 +21,8 @@ export default function RootLayout() {
 function RootNavigator() {
   const { stage } = useSession()
   useOpenDeferredLink(stage.status)
-  if (stage.status === 'restoring') return null
+  const areTitleFontsReady = useTitleFonts()
+  if (stage.status === 'restoring' || !areTitleFontsReady) return null
 
   const isSignedIn = stage.status === 'signed-in'
   const isSettingUpProfile = isSignedIn && stage.isSettingUpProfile

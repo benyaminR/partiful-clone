@@ -28,6 +28,54 @@ function isIanaTimezone(timezone: string): boolean {
 const optionalTextSchema = z.string().trim().optional()
   .transform((text) => (text === '' ? undefined : text))
 
+/** The Title Fonts an Event's title can be set in. Each is a Google Font the app loads. */
+export const TITLE_FONTS = ['Classic', 'Eclectic', 'Fancy', 'Digital', 'Literary', 'Retro', 'Handwritten', 'Bold'] as const
+
+export const titleFontSchema = z.enum(TITLE_FONTS, { error: 'Pick one of the Title Fonts' })
+
+export type TitleFont = z.infer<typeof titleFontSchema>
+
+/** A new Event's Title Font. */
+export const DEFAULT_TITLE_FONT: TitleFont = 'Classic'
+
+/** How a Theme fills the Event page's background. */
+export const THEME_KINDS = ['solid', 'gradient', 'texture'] as const
+
+export type ThemeKind = (typeof THEME_KINDS)[number]
+
+/** The original background Themes a Host can pick for an Event. */
+export const THEMES = [
+  { name: 'Midnight', kind: 'solid' },
+  { name: 'Blush', kind: 'solid' },
+  { name: 'Lemon', kind: 'solid' },
+  { name: 'Forest', kind: 'solid' },
+  { name: 'Sunset', kind: 'gradient' },
+  { name: 'Ocean', kind: 'gradient' },
+  { name: 'Aurora', kind: 'gradient' },
+  { name: 'Peach', kind: 'gradient' },
+  { name: 'Dots', kind: 'texture' },
+  { name: 'Stripes', kind: 'texture' },
+  { name: 'Grid', kind: 'texture' },
+  { name: 'Waves', kind: 'texture' },
+] as const satisfies readonly { name: string, kind: ThemeKind }[]
+
+export type Theme = (typeof THEMES)[number]['name']
+
+export const themeSchema = z.enum(THEMES.map((theme) => theme.name) as [Theme, ...Theme[]], { error: 'Pick one of the Themes' })
+
+/** A new Event's Theme. */
+export const DEFAULT_THEME: Theme = 'Midnight'
+
+/** The animated overlays an Event page can play, or None. */
+export const EFFECTS = ['None', 'Confetti', 'Snow', 'Hearts', 'Sparkles', 'Bubbles', 'Stars'] as const
+
+export const effectSchema = z.enum(EFFECTS, { error: 'Pick one of the Effects' })
+
+export type Effect = z.infer<typeof effectSchema>
+
+/** A new Event's Effect. */
+export const DEFAULT_EFFECT: Effect = 'None'
+
 /** `POST /events`: a new Event, created as a Draft. */
 export const createEventRequestSchema = z.object({
   title: z.string().trim().min(1, { error: 'Give your Event a title' }).max(200, { error: 'The title is too long' }),
@@ -36,6 +84,9 @@ export const createEventRequestSchema = z.object({
   timezone: timezoneSchema,
   locationText: optionalTextSchema,
   description: optionalTextSchema,
+  titleFont: titleFontSchema.default(DEFAULT_TITLE_FONT),
+  theme: themeSchema.default(DEFAULT_THEME),
+  effect: effectSchema.default(DEFAULT_EFFECT),
 }).refine((event) => event.endsAt === undefined || event.endsAt > event.startsAt, {
   error: 'The end must be after the start',
   path: ['endsAt'],
@@ -43,7 +94,7 @@ export const createEventRequestSchema = z.object({
 
 export type CreateEventRequest = z.input<typeof createEventRequestSchema>
 
-/** `PUT /events/:id`: a Host's edit of the Event's details. A field left out is cleared. */
+/** `PUT /events/:id`: a Host's edit of the Event's details. A field left out is cleared, or reset to a new Event's. */
 export const updateEventRequestSchema = createEventRequestSchema
 
 export type UpdateEventRequest = z.input<typeof updateEventRequestSchema>
@@ -52,6 +103,9 @@ export type UpdateEventRequest = z.input<typeof updateEventRequestSchema>
 export const EVENT_HOST_ROLES = ['Host', 'Cohost'] as const
 
 export type EventHostRole = (typeof EVENT_HOST_ROLES)[number]
+
+/** The name an Event shows for its Host. Users have no names until profile setup; until then the Host shows as their email's name. */
+export const hostDisplayName = (hostEmail: string) => hostEmail.slice(0, hostEmail.indexOf('@'))
 
 /** The Host as an Event shows them. */
 export const eventHostSchema = z.object({
@@ -69,6 +123,9 @@ export const eventSchema = z.object({
   timezone: z.string(),
   locationText: z.string().nullable(),
   description: z.string().nullable(),
+  titleFont: titleFontSchema,
+  theme: themeSchema,
+  effect: effectSchema,
   host: eventHostSchema,
   /** The signed-in viewer's host role on the Event; `null` for Guests and every other viewer. */
   viewerRole: z.enum(EVENT_HOST_ROLES).nullable(),

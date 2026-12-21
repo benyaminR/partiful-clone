@@ -7,17 +7,21 @@ import { savePickedCover, type PickedCover } from '@/features/covers/picked-cove
 import { CoverImage } from '@/features/covers/cover-image'
 import { CoverPicker } from '@/features/covers/cover-picker'
 import { API_URL } from '@/features/health/api-url'
+import { EffectOverlay } from './effect-overlay'
 import { publishEvent, rsvp } from './event-api'
+import { EventHeader } from './event-header'
 import { formatEventTime } from './format-event-time'
 import { eventStyles } from './event-styles'
 import { formatGuestCounts, initialsOf } from './guest-list-preview'
 import { HostActionBar } from './host-action-bar'
+import { ThemeBackground } from './theme-background'
 import { useEvent } from './use-event'
 
 /**
  * The Event page: title, date/time with timezone, location, description, Host, guest list preview
- * and the Event's link. Its Host and Cohosts get the Host Action Bar; the Host can publish a Draft
- * here; anyone can RSVP to a Published Event.
+ * and the Event's link, drawn in the Event's Title Font and Theme under its Effect, the same for
+ * every viewer. Its Host and Cohosts get the Host Action Bar; the Host can publish a Draft here;
+ * anyone can RSVP to a Published Event.
  */
 export function EventPageScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -61,8 +65,8 @@ export function EventPageScreen() {
   }
 
   return (
-    <View style={eventStyles.screen}>
-      <ScrollView contentContainerStyle={[eventStyles.scroll, event.viewerRole !== null && eventStyles.scrollAboveActionBar]}>
+    <ThemeBackground testID="event-page" theme={event.theme} style={eventStyles.screen}>
+      <ScrollView contentContainerStyle={[eventStyles.themedScroll, event.viewerRole !== null && eventStyles.scrollAboveActionBar]}>
         <Stack.Screen options={{ title: event.title }} />
         <EventPageCover cover={event.cover} isHost={event.viewerRole === 'Host'} onPick={changeCover} />
         <EventDetails event={event} />
@@ -81,8 +85,9 @@ export function EventPageScreen() {
           </View>
         )}
       </ScrollView>
+      <EffectOverlay effect={event.effect} />
       <HostActionBar event={event} />
-    </View>
+    </ThemeBackground>
   )
 }
 
@@ -93,11 +98,10 @@ function EventDetails({ event }: { event: EventPage }) {
         {event.status !== 'Published' && (
           <View testID="event-status" style={eventStyles.badge}><Text style={eventStyles.badgeText}>{event.status}</Text></View>
         )}
-        <Text testID="event-page-title" style={eventStyles.title}>{event.title}</Text>
-        <Text testID="event-page-time" style={eventStyles.detail}>{formatEventTime(event)}</Text>
-        {event.locationText !== null && <Text testID="event-page-location" style={eventStyles.detail}>{event.locationText}</Text>}
-        <Text testID="event-page-host" style={eventStyles.hint}>Hosted by {event.host.displayName}</Text>
-        {event.description !== null && <Text testID="event-page-description" style={eventStyles.description}>{event.description}</Text>}
+        <EventHeader
+          title={event.title} titleFont={event.titleFont} theme={event.theme} time={formatEventTime(event)}
+          locationText={event.locationText} hostLine={`Hosted by ${event.host.displayName}`} description={event.description}
+        />
     </>
   )
 }

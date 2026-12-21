@@ -4,6 +4,8 @@ import { StyleSheet } from 'react-native'
 export const eventStyles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#fff' },
   scroll: { flexGrow: 1, padding: 24, gap: 12, backgroundColor: '#fff' },
+  /** A scroll over a Theme, which paints the background instead. */
+  themedScroll: { flexGrow: 1, padding: 24, gap: 12 },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12, backgroundColor: '#fff' },
   label: { fontSize: 13, fontWeight: '600', color: '#555', textTransform: 'uppercase' },
   input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
@@ -55,4 +57,8 @@ export const eventStyles = StyleSheet.create({
   avatarOverlap: { marginLeft: -10 },
   avatarText: { fontSize: 13, fontWeight: '700', color: '#111' },
   linkBox: { gap: 4 },
+  preview: { borderRadius: 20, padding: 20, gap: 8, minHeight: 180, justifyContent: 'flex-end' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  swatch: { width: 48, height: 48, borderRadius: 12, borderWidth: 2, borderColor: 'transparent' },
+  swatchSelected: { borderColor: '#111' },
 })

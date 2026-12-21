@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createEventRequestSchema, eventLink, eventSchema, updateEventRequestSchema } from './events.ts'
+import { EFFECTS, THEMES, TITLE_FONTS, createEventRequestSchema, eventLink, eventSchema, updateEventRequestSchema } from './events.ts'
 
 describe('createEventRequestSchema', () => {
   const valid = {
@@ -9,7 +9,9 @@ describe('createEventRequestSchema', () => {
   }
 
   it('accepts a title, a start date/time and a timezone, with no end, location or description', () => {
-    expect(createEventRequestSchema.parse(valid)).toEqual({ ...valid, startsAt: '2027-01-16T00:00:00.000Z' })
+    expect(createEventRequestSchema.parse(valid)).toEqual({
+      ...valid, startsAt: '2027-01-16T00:00:00.000Z', titleFont: 'Classic', theme: 'Midnight', effect: 'None',
+    })
   })
 
   it('stores the start and end as UTC', () => {
@@ -54,6 +56,9 @@ describe('eventSchema', () => {
       timezone: 'America/New_York',
       locationText: null,
       description: null,
+      titleFont: 'Classic',
+      theme: 'Midnight',
+      effect: 'None',
       host: { id: '7f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'ada' },
       viewerRole: 'Host',
       cover: null,
@@ -86,7 +91,9 @@ describe('updateEventRequestSchema', () => {
   }
 
   it('accepts the edited details, normalised like a new Event', () => {
-    expect(updateEventRequestSchema.parse({ ...valid, locationText: ' ' })).toEqual({ ...valid, startsAt: '2027-01-16T01:00:00.000Z' })
+    expect(updateEventRequestSchema.parse({ ...valid, locationText: ' ' })).toEqual({
+      ...valid, startsAt: '2027-01-16T01:00:00.000Z', titleFont: 'Classic', theme: 'Midnight', effect: 'None',
+    })
   })
 
   it('rejects an edit that removes the title', () => {
@@ -97,5 +104,49 @@ describe('updateEventRequestSchema', () => {
 describe('eventLink', () => {
   it('builds the custom-scheme deep link of an Event', () => {
     expect(eventLink('6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10')).toBe('partiful-clone://e/6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10')
+  })
+})
+
+describe('Event styling: Title Font, Theme and Effect', () => {
+  const valid = {
+    title: 'Ada\'s birthday',
+    startsAt: '2027-01-15T19:00:00-05:00',
+    timezone: 'America/New_York',
+  }
+
+  it('offers eight Title Fonts, Classic, Eclectic, Fancy, Digital and Literary among them', () => {
+    expect(TITLE_FONTS).toHaveLength(8)
+    expect(TITLE_FONTS).toEqual(expect.arrayContaining(['Classic', 'Eclectic', 'Fancy', 'Digital', 'Literary']))
+  })
+
+  it('offers twelve Themes, each a solid, a gradient or a texture', () => {
+    expect(THEMES).toHaveLength(12)
+    expect(new Set(THEMES.map((theme) => theme.kind))).toEqual(new Set(['solid', 'gradient', 'texture']))
+    expect(new Set(THEMES.map((theme) => theme.name)).size).toBe(12)
+  })
+
+  it('offers None and six animated Effects: confetti, snow, hearts, sparkles, bubbles and stars', () => {
+    expect(EFFECTS).toEqual(['None', 'Confetti', 'Snow', 'Hearts', 'Sparkles', 'Bubbles', 'Stars'])
+  })
+
+  it('gives a new Event the Classic Title Font, the Midnight Theme and no Effect when the Host picks none', () => {
+    expect(createEventRequestSchema.parse(valid)).toMatchObject({ titleFont: 'Classic', theme: 'Midnight', effect: 'None' })
+  })
+
+  it('accepts the Title Font, Theme and Effect the Host picks', () => {
+    const styled = { ...valid, titleFont: 'Digital', theme: THEMES[5]!.name, effect: 'Snow' }
+    expect(createEventRequestSchema.parse(styled)).toMatchObject({ titleFont: 'Digital', theme: THEMES[5]!.name, effect: 'Snow' })
+  })
+
+  it('rejects a Title Font, Theme or Effect that is not offered', () => {
+    expect(createEventRequestSchema.safeParse({ ...valid, titleFont: 'Comic Sans' }).error?.issues[0]?.message).toBe('Pick one of the Title Fonts')
+    expect(createEventRequestSchema.safeParse({ ...valid, theme: 'Plaid' }).error?.issues[0]?.message).toBe('Pick one of the Themes')
+    expect(createEventRequestSchema.safeParse({ ...valid, effect: 'Fireworks' }).error?.issues[0]?.message).toBe('Pick one of the Effects')
+  })
+
+  it('answers an Event with its Title Font, Theme and Effect', () => {
+    expect(eventSchema.shape.titleFont.safeParse('Fancy').success).toBe(true)
+    expect(eventSchema.shape.theme.safeParse(THEMES[11]!.name).success).toBe(true)
+    expect(eventSchema.shape.effect.safeParse('Hearts').success).toBe(true)
   })
 })

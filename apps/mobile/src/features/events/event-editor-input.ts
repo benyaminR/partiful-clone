@@ -1,4 +1,4 @@
-import { createEventRequestSchema, type CreateEventRequest, type Event } from '@partiful-clone/shared'
+import { createEventRequestSchema, type CreateEventRequest, type Effect, type Event, type Theme, type TitleFont } from '@partiful-clone/shared'
 import type { InputReading } from '@/features/auth/auth-input'
 import { zonedTimeToUtc } from './zoned-time'
 
@@ -14,16 +14,41 @@ export interface EventEditorInput {
   timezone: string
   locationText: string
   description: string
+  titleFont: TitleFont
+  theme: Theme
+  effect: Effect
 }
 
 /** The editor's fields checked against the API's contract: the request to send, or the first problem to show. */
 export function readEventEditorInput(input: EventEditorInput): InputReading<CreateEventRequest> {
+  const time = readEventEditorTime(input)
+  if (!time.isValid) return time
+
+  const parsed = createEventRequestSchema.safeParse({
+    title: input.title,
+    startsAt: time.request.startsAt,
+    endsAt: time.request.endsAt ?? undefined,
+    timezone: input.timezone,
+    locationText: input.locationText,
+    description: input.description,
+    titleFont: input.titleFont,
+    theme: input.theme,
+    effect: input.effect,
+  })
+  if (!parsed.success) return { isValid: false, message: parsed.error.issues[0]?.message ?? 'Check your Event' }
+  return { isValid: true, request: withoutUndefined(parsed.data) }
+}
+
+/** The editor's date and time fields as UTC instants, the way an Event holds them, or the first problem to show. */
+export function readEventEditorTime(
+  input: Pick<EventEditorInput, 'startDate' | 'startTime' | 'endDate' | 'endTime' | 'timezone'>,
+): InputReading<Pick<Event, 'startsAt' | 'endsAt' | 'timezone'>> {
   const startDate = readDate(input.startDate)
   if (startDate === undefined) return { isValid: false, message: 'Enter the start date as YYYY-MM-DD' }
   const startTime = readTime(input.startTime)
   if (startTime === undefined) return { isValid: false, message: 'Enter the start time as HH:MM (24-hour)' }
 
-  let endsAt: string | undefined
+  let endsAt: string | null = null
   if (input.endTime.trim() !== '') {
     const endDate = input.endDate.trim() === '' ? startDate : readDate(input.endDate)
     if (endDate === undefined) return { isValid: false, message: 'Enter the end date as YYYY-MM-DD' }
@@ -32,20 +57,14 @@ export function readEventEditorInput(input: EventEditorInput): InputReading<Crea
     endsAt = zonedTimeToUtc({ ...endDate, ...endTime }, input.timezone).toISOString()
   }
 
-  const parsed = createEventRequestSchema.safeParse({
-    title: input.title,
-    startsAt: zonedTimeToUtc({ ...startDate, ...startTime }, input.timezone).toISOString(),
-    endsAt,
-    timezone: input.timezone,
-    locationText: input.locationText,
-    description: input.description,
-  })
-  if (!parsed.success) return { isValid: false, message: parsed.error.issues[0]?.message ?? 'Check your Event' }
-  return { isValid: true, request: withoutUndefined(parsed.data) }
+  const startsAt = zonedTimeToUtc({ ...startDate, ...startTime }, input.timezone).toISOString()
+  return { isValid: true, request: { startsAt, endsAt, timezone: input.timezone } }
 }
 
 /** The editor's fields filled with an Event's details, so its Host can edit them. */
-export function toEventEditorInput(event: Pick<Event, 'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'description'>): EventEditorInput {
+export function toEventEditorInput(
+  event: Pick<Event, 'title' | 'startsAt' | 'endsAt' | 'timezone' | 'locationText' | 'description' | 'titleFont' | 'theme' | 'effect'>,
+): EventEditorInput {
   const start = toWallClock(event.startsAt, event.timezone)
   const end = event.endsAt === null ? undefined : toWallClock(event.endsAt, event.timezone)
   return {
@@ -57,6 +76,9 @@ export function toEventEditorInput(event: Pick<Event, 'title' | 'startsAt' | 'en
     timezone: event.timezone,
     locationText: event.locationText ?? '',
     description: event.description ?? '',
+    titleFont: event.titleFont,
+    theme: event.theme,
+    effect: event.effect,
   }
 }
 
