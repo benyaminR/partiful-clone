@@ -11,10 +11,16 @@ export async function readChipIn(db: Database, eventId: string): Promise<ChipIn 
   return row ?? null
 }
 
-/** Saves the Event's Chip In, replacing any it had; `null` turns it off. */
+/**
+ * Saves the Event's Chip In, replacing any it had and keeping its Guests' Paid Flags.
+ * `null` turns it off and clears those Paid Flags, since a Paid Flag only exists on a Chip In.
+ */
 export async function saveChipIn(db: Database, eventId: string, chipIn: ChipIn | null): Promise<void> {
   if (chipIn === null) {
-    await db.delete(chipIns).where(eq(chipIns.eventId, eventId))
+    await db.transaction(async (tx) => {
+      await tx.delete(chipIns).where(eq(chipIns.eventId, eventId))
+      await tx.update(guests).set({ paidAt: null }).where(eq(guests.eventId, eventId))
+    })
     return
   }
   await db.insert(chipIns).values({ eventId, ...chipIn })

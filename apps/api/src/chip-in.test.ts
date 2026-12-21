@@ -109,6 +109,34 @@ describe('PUT /events/:id/chip-in', () => {
     expect((await viewEventPage(host.headers, event.id)).chipIn).toBeNull()
   })
 
+  it('clears every Paid Flag when the Chip In is turned off', async () => {
+    const host = await signUpUser()
+    const guest = await signUpUser()
+    const event = await createPublishedEvent(host.headers)
+    await setChipIn(host.headers, event.id, venmoChipIn)
+    await rsvp(guest.headers, event.id, 'Going')
+    await setPaidFlag(guest.headers, event.id, true)
+
+    await setChipIn(host.headers, event.id, null)
+    await setChipIn(host.headers, event.id, venmoChipIn)
+
+    expect((await viewEventPage(guest.headers, event.id)).viewerHasPaid).toBe(false)
+    expect(paidGuestsSchema.parse((await listPaidGuests(host.headers, event.id)).json()).guests).toEqual([])
+  })
+
+  it('keeps the Paid Flags when the Chip In changes', async () => {
+    const host = await signUpUser()
+    const guest = await signUpUser()
+    const event = await createPublishedEvent(host.headers)
+    await setChipIn(host.headers, event.id, venmoChipIn)
+    await rsvp(guest.headers, event.id, 'Going')
+    await setPaidFlag(guest.headers, event.id, true)
+
+    await setChipIn(host.headers, event.id, { ...venmoChipIn, amount: '30' })
+
+    expect((await viewEventPage(guest.headers, event.id)).viewerHasPaid).toBe(true)
+  })
+
   it('lets a Cohost set the Chip In', async () => {
     const host = await signUpUser()
     const event = await createPublishedEvent(host.headers)
@@ -259,7 +287,7 @@ describe('GET /events/:id/chip-in/paid-guests', () => {
     expect(paidGuestsSchema.parse((await listPaidGuests(host.headers, event.id)).json()).guests).toEqual([])
   })
 
-  it('lets a Cohost see who paid', async () => {
+  it('lets a Cohost see whose Paid Flag is set', async () => {
     const host = await signUpUser()
     const event = await createPublishedEvent(host.headers)
     const cohost = await addCohost(host.headers, event.id)
