@@ -12,6 +12,7 @@
     "seed": "pnpm --filter ./apps/api run seed",
     "api": "pnpm --filter ./apps/api run dev",
     "mobile": "pnpm --filter ./apps/mobile run start",
+    "smoke": "apps/mobile/.maestro/run.sh",
     "dev": "pnpm run services && pnpm run db:migrate && pnpm run api",
     "lint": "pnpm -r run lint",
     "typecheck": "pnpm -r run typecheck",

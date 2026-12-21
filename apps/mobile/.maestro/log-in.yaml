@@ -1,0 +1,15 @@
+# Logs in a seeded User. Takes ${EMAIL}; every seeded User's password is partiful-test.
+appId: dev.partifulclone.app
+---
+- tapOn:
+    id: go-to-log-in
+- tapOn:
+    id: log-in-email
+- inputText: ${EMAIL}
+- tapOn:
+    id: log-in-password
+- inputText: partiful-test
+- hideKeyboard
+- tapOn:
+    id: log-in-submit
+- assertVisible: Home

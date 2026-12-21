@@ -1,0 +1,10 @@
+# Ends the current session from Profile → Settings → Log out.
+appId: dev.partifulclone.app
+---
+- tapOn: Profile
+- tapOn:
+    id: settings
+- tapOn:
+    id: log-out
+- assertVisible:
+    id: get-started

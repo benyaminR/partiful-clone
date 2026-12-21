@@ -1,0 +1,36 @@
+# Create a Community → chat in a Room. Needs the seeded local stack (`pnpm seed`): logs in as ada.
+appId: dev.partifulclone.app
+---
+- runScript: scripts/unique-user.js
+- launchApp:
+    clearState: true
+- runFlow:
+    file: log-in.yaml
+    env:
+      EMAIL: ada@partiful-clone.test
+- tapOn: Profile
+- tapOn:
+    id: profile-create-community
+- tapOn:
+    id: create-community-name
+- inputText: Maestro Club ${output.startDate}
+- hideKeyboard
+- tapOn:
+    id: create-community-submit
+- assertVisible:
+    id: community-name
+- tapOn:
+    id: community-room-create
+- tapOn:
+    id: community-room-name
+- inputText: planning
+- tapOn:
+    id: community-room-save
+- tapOn:
+    id: community-room-planning
+- tapOn:
+    id: room-message-input
+- inputText: Hello from Maestro
+- tapOn:
+    id: room-message-send
+- assertVisible: Hello from Maestro
