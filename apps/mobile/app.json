@@ -48,7 +48,15 @@
           "calendarPermission": "Add Events to your calendar."
         }
       ],
-      "expo-font"
+      "expo-font",
+      "expo-sharing",
+      [
+        "expo-media-library",
+        {
+          "photosPermission": false,
+          "savePhotosPermission": "Save Flyers to your photos."
+        }
+      ]
     ],
     "scheme": "partiful-clone"
   }
