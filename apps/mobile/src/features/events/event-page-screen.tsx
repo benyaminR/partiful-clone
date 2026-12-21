@@ -8,6 +8,7 @@ import { savePickedCover, type PickedCover } from '@/features/covers/picked-cove
 import { CoverImage } from '@/features/covers/cover-image'
 import { CoverPicker } from '@/features/covers/cover-picker'
 import { API_URL } from '@/features/health/api-url'
+import { OptOutOfHost } from '@/features/settings/opt-out-of-host'
 import { ChipInCard } from './chip-in-card'
 import { DatePollCard } from './date-poll-card'
 import { eventTimeLabel } from './date-poll-input'
@@ -197,7 +198,7 @@ function EventDetails({ event }: { event: EventPage }) {
 
 /**
  * The RSVP bar, hidden from a Declined Guest and when the Event accepts no RSVPs, the RSVP Deadline note, and the note
- * for a Pending or Declined Guest. A ticketed Event's RSVP bar has Get tickets in place of Going.
+ * for a Pending or Declined Guest, and Opt-Out of the Host's invites for an Invited Guest. A ticketed Event's RSVP bar has Get tickets in place of Going.
  */
 function EventPageRsvp({ event, isRsvping, onChoose, onBought }: {
   event: EventPage
@@ -215,6 +216,7 @@ function EventPageRsvp({ event, isRsvping, onChoose, onBought }: {
       )}
       <RsvpDeadlineNote event={event} />
       {statusNote !== undefined && <Text testID="event-page-rsvp-status" style={eventStyles.hint}>{statusNote}</Text>}
+      {event.viewerGuestStatus === 'Invited' && <OptOutOfHost host={event.host} />}
     </>
   )
 }

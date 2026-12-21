@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, ne, notExists } from 'drizzle-orm'
 import type { ContactMatch, Event } from '@partiful-clone/shared'
+import { doesNotBlock } from './blocks.ts'
 import type { Database } from './database.ts'
 import { displayNameOf } from './guests.ts'
 import { contactMatches, eventCohosts, guests, users } from './schema.ts'
@@ -25,7 +26,7 @@ export async function readContactMatches(db: Database, userId: string): Promise<
   return (await contactMatchesQuery(db, userId)).map(toContactMatch)
 }
 
-/** The User's Contact Matches who are not yet the Event's Host, a Cohost or a Guest, by display name. */
+/** The User's Contact Matches who are not yet the Event's Host, a Cohost or a Guest, and do not Block the User, by display name. */
 export async function readInvitableContactMatches(db: Database, event: Pick<Event, 'id' | 'host'>, userId: string): Promise<ContactMatch[]> {
   const rows = await contactMatchesQuery(db, userId, and(
     ne(users.id, event.host.id),
@@ -33,6 +34,7 @@ export async function readInvitableContactMatches(db: Database, event: Pick<Even
       .where(and(eq(eventCohosts.eventId, event.id), eq(eventCohosts.userId, users.id)))),
     notExists(db.select({ id: guests.id }).from(guests)
       .where(and(eq(guests.eventId, event.id), eq(guests.userId, users.id)))),
+    doesNotBlock(db, userId),
   ))
   return rows.map(toContactMatch)
 }

@@ -111,7 +111,7 @@ describe('GET /users/:id', () => {
     expect(answer.statusCode).toBe(200)
     expect(answer.json()).toEqual({
       id: ada.id, firstName: 'Ada', lastName: 'Lovelace', avatarUrl: null, birthday: { month: 3, day: 14 }, joinedAt: expect.any(String),
-      link: `partiful-clone://u/${ada.id}`, followerCount: 0, followingCount: 0, viewerFollows: false,
+      link: `partiful-clone://u/${ada.id}`, followerCount: 0, followingCount: 0, viewerFollows: false, viewerBlocks: false,
     })
     expect(answer.body).not.toContain('1990')
     expect(answer.body).not.toContain('2125550100')

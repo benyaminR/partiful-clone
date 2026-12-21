@@ -13,6 +13,7 @@ const profile = {
   followerCount: 3,
   followingCount: 1,
   viewerFollows: true,
+  viewerBlocks: false,
 }
 
 const event = {

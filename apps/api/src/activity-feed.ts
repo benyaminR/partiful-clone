@@ -4,6 +4,7 @@ import {
   describeEventChanges, giphyGifUrl, type ActivityFeed, type Comment, type DatePollResultPost, type Event, type EventChange, type EventChangePost,
   type GuestStatus, type MentionableUsers, type PhotoPost,
 } from '@partiful-clone/shared'
+import { isBlocked } from './blocks.ts'
 import type { Database } from './database.ts'
 import { readManageHosts } from './cohosts.ts'
 import { displayNameOf, guestStatusesShownTo, readGuest, readGuestList } from './guests.ts'
@@ -14,8 +15,12 @@ import { commentPhotos, datePollOptions, events, feedPosts, guests, mentions, ph
 /** The Guest Statuses whose Guests may comment; every other Guest and viewer reads only (SPEC 2.3). */
 const COMMENTING_GUEST_STATUSES: readonly GuestStatus[] = ['Going', 'Maybe']
 
-/** Whether `userId` may comment on the Event's Activity Feed: its Hosts, Cohosts and Going or Maybe Guests may (SPEC 2.3). */
-export async function canComment(db: Database, event: Pick<Event, 'id' | 'viewerRole'>, userId: string): Promise<boolean> {
+/**
+ * Whether `userId` may comment on the Event's Activity Feed: its Hosts, Cohosts and Going or Maybe Guests may (SPEC 2.3),
+ * unless the Event's Host Blocks them, even as a Cohost (SPEC 2.5).
+ */
+export async function canComment(db: Database, event: Pick<Event, 'id' | 'viewerRole' | 'host'>, userId: string): Promise<boolean> {
+  if (await isBlocked(db, event.host.id, userId)) return false
   if (event.viewerRole !== null) return true
   const guest = await readGuest(db, event.id, userId)
   return guest !== null && COMMENTING_GUEST_STATUSES.includes(guest.status)

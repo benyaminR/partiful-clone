@@ -2,7 +2,6 @@ import { profileLink } from '@partiful-clone/shared'
 import { router } from 'expo-router'
 import { Alert, Pressable, ScrollView, Share, StyleSheet, Text } from 'react-native'
 import { authStyles } from '@/features/auth/auth-styles'
-import { useSession } from '@/features/auth/session-provider'
 import { YourCardsSection } from '@/features/cards/your-cards-section'
 import { MyCommunitiesSection } from '@/features/communities/my-communities-section'
 import { Avatar } from './avatar'
@@ -13,10 +12,9 @@ import { useOwnProfile } from './use-own-profile'
 
 /**
  * The Profile tab: the signed-in User's avatar, name, birthday month and day and join date, their Communities, with Edit profile,
- * Share profile, Calendar Sync, Mutuals, Your Cards and Log out.
+ * Share profile, Mutuals and Your Cards, and the Settings gear.
  */
 export function OwnProfileScreen() {
-  const { logOut } = useSession()
   const { profile, message } = useOwnProfile()
 
   async function share() {
@@ -30,6 +28,9 @@ export function OwnProfileScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
+      <Pressable testID="settings" accessibilityRole="button" accessibilityLabel="Settings" hitSlop={12} style={styles.settings} onPress={() => router.push('/settings')}>
+        <Text style={styles.settingsIcon}>⚙︎</Text>
+      </Pressable>
       {profile !== undefined && (
         <>
           <Avatar avatarUrl={profile.avatarUrl} firstName={profile.firstName} lastName={profile.lastName} />
@@ -47,14 +48,8 @@ export function OwnProfileScreen() {
       <Pressable testID="share-profile" accessibilityRole="button" style={[authStyles.secondaryButton, styles.button]} onPress={share}>
         <Text style={authStyles.secondaryButtonText}>Share profile</Text>
       </Pressable>
-      <Pressable testID="calendar-sync" accessibilityRole="button" style={[authStyles.secondaryButton, styles.button]} onPress={() => router.push('/settings/calendar-sync')}>
-        <Text style={authStyles.secondaryButtonText}>Calendar Sync</Text>
-      </Pressable>
       <MutualsSection />
       <YourCardsSection />
-      <Pressable testID="log-out" accessibilityRole="button" style={styles.logOut} onPress={logOut}>
-        <Text style={styles.logOutText}>Log out</Text>
-      </Pressable>
     </ScrollView>
   )
 }
@@ -64,6 +59,6 @@ const styles = StyleSheet.create({
   name: { fontSize: 24, fontWeight: '700' },
   detail: { fontSize: 15, color: '#555' },
   button: { alignSelf: 'stretch' },
-  logOut: { borderWidth: 1, borderColor: '#cf222e', borderRadius: 999, paddingHorizontal: 20, paddingVertical: 10 },
-  logOutText: { color: '#cf222e', fontSize: 16, fontWeight: '600' },
+  settings: { alignSelf: 'flex-end' },
+  settingsIcon: { fontSize: 26, color: '#555' },
 })

@@ -7,6 +7,7 @@ import { CoverImage } from '@/features/covers/cover-image'
 import { eventTimeLabel } from '@/features/events/date-poll-input'
 import { eventStyles } from '@/features/events/event-styles'
 import { API_URL } from '@/features/health/api-url'
+import { blockUser, unblockUser } from '@/features/settings/safety-api'
 import { Avatar } from './avatar'
 import { formatBirthday } from './birthday'
 import { formatJoinDate, profileShare } from './profile-share'
@@ -14,7 +15,7 @@ import { fetchUpcomingPublicEvents, fetchUserProfile, followUser, unfollowUser }
 
 /**
  * Another User's profile, opened from a Profile Link or an Event's Host: avatar, name, birthday month and day, join date,
- * Follower counts with Follow / Following, Share profile, and the upcoming Public Events they host. The signed-in User's
+ * Follower counts with Follow / Following, Share profile, the upcoming Public Events they host, and Block / Unblock. The signed-in User's
  * own Profile Link opens the Profile tab.
  */
 export function UserProfileScreen() {
@@ -50,12 +51,28 @@ export function UserProfileScreen() {
     )
   }
 
+  const name = `${profile.firstName ?? ''} ${profile.lastName ?? ''}`.trim()
+
   async function toggleFollow() {
     setIsUpdatingFollow(true)
     const result = await (profile!.viewerFollows ? unfollowUser : followUser)(API_URL, profile!.id, authorizedFetch)
     setIsUpdatingFollow(false)
     if (result.isOk) setProfile(result.profile)
     else Alert.alert('Couldn\'t update Follow', result.message)
+  }
+
+  async function changeBlock(blocks: boolean) {
+    const result = await (blocks ? blockUser : unblockUser)(API_URL, profile!.id, authorizedFetch)
+    if (result.isOk) setProfile({ ...profile!, viewerBlocks: blocks })
+    else Alert.alert(blocks ? 'Couldn\'t Block' : 'Couldn\'t unblock', result.message)
+  }
+
+  function confirmBlock() {
+    Alert.alert(
+      `Block ${name === '' ? 'this User' : name}?`,
+      'They won\'t be able to see your profile, comment on your Events or invite you.',
+      [{ text: 'Cancel', style: 'cancel' }, { text: 'Block', style: 'destructive', onPress: () => changeBlock(true) }],
+    )
   }
 
   async function share() {
@@ -66,7 +83,6 @@ export function UserProfileScreen() {
     }
   }
 
-  const name = `${profile.firstName ?? ''} ${profile.lastName ?? ''}`.trim()
   return (
     <ScrollView contentContainerStyle={styles.screen}>
       <Stack.Screen options={{ title: name }} />
@@ -82,6 +98,12 @@ export function UserProfileScreen() {
         </Pressable>
       </View>
       <UpcomingPublicEventList events={events} name={name} />
+      <Pressable
+        testID="user-profile-block" accessibilityRole="button" accessibilityState={{ selected: profile.viewerBlocks }}
+        onPress={profile.viewerBlocks ? () => changeBlock(false) : confirmBlock}
+      >
+        <Text style={styles.block}>{profile.viewerBlocks ? 'Unblock' : 'Block'}</Text>
+      </Pressable>
     </ScrollView>
   )
 }
@@ -144,4 +166,5 @@ const styles = StyleSheet.create({
   count: { fontWeight: '700', color: '#111' },
   counts: { flexDirection: 'row', gap: 20 },
   section: { alignSelf: 'stretch' },
+  block: { color: '#cf222e', fontSize: 15, fontWeight: '600', paddingVertical: 8 },
 })

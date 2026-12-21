@@ -390,3 +390,9 @@ export {
   type RoomPhoto,
   type RoomUpdate,
 } from './rooms.ts'
+export {
+  blockListSchema,
+  optOutListSchema,
+  type BlockList,
+  type OptOutList,
+} from './safety.ts'

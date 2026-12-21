@@ -77,7 +77,7 @@ describe('ownProfileSchema', () => {
 
 describe('userProfileSchema', () => {
   it('carries the birthday as month and day only, and no phone number or email', () => {
-    const follows = { link: `partiful-clone://u/${id}`, followerCount: 2, followingCount: 1, viewerFollows: true }
+    const follows = { link: `partiful-clone://u/${id}`, followerCount: 2, followingCount: 1, viewerFollows: true, viewerBlocks: false }
     const shown = userProfileSchema.parse({
       id, firstName: 'Ada', lastName: 'Lovelace', avatarUrl: null, birthday: { month: 3, day: 14 },
       joinedAt: '2026-12-21T09:00:00.000Z', phone: '+12125550100', email: 'ada@example.com', ...follows,
@@ -90,7 +90,7 @@ describe('userProfileSchema', () => {
   it('rejects a negative Follower count', () => {
     const profile = {
       id, firstName: 'Ada', lastName: 'Lovelace', avatarUrl: null, birthday: null, joinedAt: '2026-12-21T09:00:00.000Z',
-      link: `partiful-clone://u/${id}`, followerCount: -1, followingCount: 0, viewerFollows: false,
+      link: `partiful-clone://u/${id}`, followerCount: -1, followingCount: 0, viewerFollows: false, viewerBlocks: false,
     }
 
     expect(userProfileSchema.safeParse(profile).success).toBe(false)

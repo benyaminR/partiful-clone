@@ -35,6 +35,7 @@ import {
   type UpcomingPublicEvents,
 } from '@partiful-clone/shared'
 import { commentPhotoStorageKey, postEventChange, readCommentPhotoIds } from './activity-feed.ts'
+import { isBlocked } from './blocks.ts'
 import { readAutoReminders, saveAutoReminders } from './auto-reminders.ts'
 import { readChipIn, readPaidGuests, saveChipIn, setPaidFlag } from './chip-in.ts'
 import { cloneEvent } from './clone.ts'
@@ -858,7 +859,10 @@ function registerUpcomingPublicEventRoutes(app: FastifyInstance, db: Database, r
     if (viewer === undefined) return reply
 
     const [host] = UUID.test(request.params.id) ? await db.select({ id: users.id }).from(users).where(eq(users.id, request.params.id)) : []
-    if (host === undefined) return reply.code(404).send({ error: 'user_not_found', message: 'This User does not exist' } satisfies ApiError)
+    // A User who Blocks the viewer has no profile for them, so no upcoming Public Events either.
+    if (host === undefined || await isBlocked(db, host.id, viewer.id)) {
+      return reply.code(404).send({ error: 'user_not_found', message: 'This User does not exist' } satisfies ApiError)
+    }
     return {
       events: await selectHomeEvents(db, viewer, and(eq(events.hostId, host.id), eq(events.status, 'Published'), eq(events.visibility, 'Public'), isNotPast)),
     } satisfies UpcomingPublicEvents
