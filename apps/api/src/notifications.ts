@@ -3,8 +3,10 @@ import type { NotificationInbox, NotificationKind } from '@partiful-clone/shared
 import type { Database } from './database.ts'
 import { notifications } from './schema.ts'
 
+type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0]
+
 /** Writes one Notification per User into their inbox. Delivery is mocked: the inbox is all there is (ADR-0003). */
-export async function notify(db: Database, userIds: string[], notification: { kind: NotificationKind, eventId: string | null, text: string }): Promise<void> {
+export async function notify(db: Database | Transaction, userIds: string[], notification: { kind: NotificationKind, eventId: string | null, text: string }): Promise<void> {
   if (userIds.length === 0) return
   await db.insert(notifications).values(userIds.map((userId) => ({ userId, ...notification })))
 }

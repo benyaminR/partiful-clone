@@ -100,15 +100,20 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
     if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
 
-    const cancelled = await db.update(events).set({ status: 'Cancelled' })
-      .where(and(eq(events.id, event.id), eq(events.status, 'Published')))
-      .returning({ id: events.id })
-    if (cancelled.length === 0) {
+    // One transaction, so a Cancelled Event always comes with every Guest's Notification.
+    const wasCancelled = await db.transaction(async (tx) => {
+      const cancelled = await tx.update(events).set({ status: 'Cancelled' })
+        .where(and(eq(events.id, event.id), eq(events.status, 'Published')))
+        .returning({ id: events.id })
+      if (cancelled.length === 0) return false
+      const notified = await tx.select({ userId: guests.userId }).from(guests)
+        .where(and(eq(guests.eventId, event.id), ne(guests.userId, user.id)))
+      await notify(tx, notified.map(({ userId }) => userId), { kind: 'Event cancellation', eventId: event.id, text: `${event.title} was cancelled` })
+      return true
+    })
+    if (!wasCancelled) {
       return reply.code(409).send({ error: 'not_published', message: 'Only a Published Event can be cancelled' } satisfies ApiError)
     }
-    const notified = await db.select({ userId: guests.userId }).from(guests)
-      .where(and(eq(guests.eventId, event.id), ne(guests.userId, user.id)))
-    await notify(db, notified.map(({ userId }) => userId), { kind: 'Event cancellation', eventId: event.id, text: `${event.title} was cancelled` })
     return findEvent(db, event.id, user)
   })
 
