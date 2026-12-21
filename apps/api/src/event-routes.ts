@@ -92,6 +92,42 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     return findEvent(db, event.id, user)
   })
 
+  app.get<{ Params: { id: string } }>('/events/:id', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    return event === undefined ? reply.code(404).send(EVENT_NOT_FOUND) : toEventPage(db, event, user)
+  })
+
+  app.post<{ Params: { id: string } }>('/events/:id/rsvp', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    const parsed = rsvpRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+    if (!acceptsRsvps(event, new Date())) {
+      return reply.code(409).send({ error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' } satisfies ApiError)
+    }
+
+    await rsvp(db, { eventId: event.id, userId: user.id, guestStatus: parsed.data.guestStatus })
+    return toEventPage(db, event, user)
+  })
+
+  registerCancelAndDeleteRoutes(app, db, objectStorage, requireSignedInUser)
+  registerCoverRoutes(app, db, objectStorage, requireSignedInUser)
+  registerHomeRoutes(app, db, requireSignedInUser)
+}
+
+/** Answers 401 and gives `undefined` unless the request is from a signed-in User. */
+type RequireSignedInUser = (authorization: string | undefined, reply: FastifyReply) => Promise<SessionUser | undefined>
+
+/** Cancel an Event, notifying its Guests, or delete it. */
+function registerCancelAndDeleteRoutes(app: FastifyInstance, db: Database, objectStorage: ObjectStorage, requireSignedInUser: RequireSignedInUser): void {
   app.post<{ Params: { id: string } }>('/events/:id/cancel', async (request, reply) => {
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
@@ -133,7 +169,10 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     if (deleted?.coverUploadKey) await objectStorage.deleteObject(coverStorageKey(deleted.coverUploadKey))
     return reply.code(204).send()
   })
+}
 
+/** Set an Event's Cover to a Poster or an uploaded image, and serve uploaded Covers. */
+function registerCoverRoutes(app: FastifyInstance, db: Database, objectStorage: ObjectStorage, requireSignedInUser: RequireSignedInUser): void {
   /** The Event `id` if `user` hosts it, or `undefined` after answering 404. */
   async function requireHostedEvent(id: string, user: SessionUser, reply: FastifyReply): Promise<Event | undefined> {
     const event = await findVisibleEvent(db, id, user)
@@ -187,33 +226,10 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     if (image === undefined) return reply.code(404).send({ error: 'cover_not_found', message: 'This Cover does not exist' } satisfies ApiError)
     return reply.type(image.contentType).header('cache-control', 'public, max-age=31536000, immutable').send(Buffer.from(image.body))
   })
+}
 
-  app.get<{ Params: { id: string } }>('/events/:id', async (request, reply) => {
-    const user = await requireSignedInUser(request.headers.authorization, reply)
-    if (user === undefined) return reply
-
-    const event = await findVisibleEvent(db, request.params.id, user)
-    return event === undefined ? reply.code(404).send(EVENT_NOT_FOUND) : toEventPage(db, event, user)
-  })
-
-  app.post<{ Params: { id: string } }>('/events/:id/rsvp', async (request, reply) => {
-    const user = await requireSignedInUser(request.headers.authorization, reply)
-    if (user === undefined) return reply
-
-    const event = await findVisibleEvent(db, request.params.id, user)
-    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
-    const parsed = rsvpRequestSchema.safeParse(request.body)
-    if (!parsed.success) {
-      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
-    }
-    if (!acceptsRsvps(event, new Date())) {
-      return reply.code(409).send({ error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' } satisfies ApiError)
-    }
-
-    await rsvp(db, { eventId: event.id, userId: user.id, guestStatus: parsed.data.guestStatus })
-    return toEventPage(db, event, user)
-  })
-
+/** The Events of each Home tab. */
+function registerHomeRoutes(app: FastifyInstance, db: Database, requireSignedInUser: RequireSignedInUser): void {
   app.get('/home/hosting', async (request, reply) => {
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
