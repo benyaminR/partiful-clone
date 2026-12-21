@@ -1,6 +1,6 @@
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
 import { API_URL } from '@/features/health/api-url'
 import { createEvent, publishEvent } from './event-api'
@@ -32,12 +32,13 @@ export function EventEditorScreen() {
 
     setIsSubmitting(true)
     const created = await createEvent(API_URL, reading.request, authorizedFetch)
-    if (shouldPublish && created.isOk) await publishEvent(API_URL, created.event.id, authorizedFetch)
+    const published = shouldPublish && created.isOk ? await publishEvent(API_URL, created.event.id, authorizedFetch) : undefined
     setIsSubmitting(false)
     if (!created.isOk) return setMessage(created.message)
 
     // The Draft exists now, even if publishing it failed: open its Event page, where its Host can
-    // Publish again, instead of keeping the form, whose next submit would create a second Event.
+    // Publish again, instead of keeping the editor, whose next submit would create a second Event.
+    if (published?.isOk === false) Alert.alert('Saved as a Draft', published.message)
     setMessage(undefined)
     setInput(blankInput())
     router.push(`/e/${created.event.id}`)

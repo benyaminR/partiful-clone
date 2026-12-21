@@ -49,31 +49,35 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [stage])
 
-  // Reads the session when called, not during render, so it stays one function (and one shared
-  // renewal) for the whole Session.
-  const authorizedFetch = useMemo(() => createAuthorizedFetch({
-    readSession() {
-      const current = stageRef.current
-      if (current.status !== 'signed-in') throw new Error('authorizedFetch needs a signed-in User')
-      return current.session
-    },
-    async renewSession() {
-      const current = stageRef.current
-      if (current.status !== 'signed-in') return undefined
-      const result = await refreshSession(API_URL, current.session.refreshToken)
-      if (result.isSignedIn) {
-        await secureSessionStorage.saveSession(result.session)
-        stageRef.current = { status: 'signed-in', session: result.session }
-        setStage(stageRef.current)
-        return result.session
-      }
-      if (result.hasSessionEnded) {
-        await secureSessionStorage.clearSession()
-        setStage({ status: 'signed-out' })
-      }
-      return undefined
-    },
-  }), [])
+  // One stable function with one shared renewal for the whole Session. It is built on its first
+  // call rather than during render, because building it hands over functions that read `stageRef`.
+  const sharedFetchRef = useRef<typeof fetch | undefined>(undefined)
+  const authorizedFetch = useCallback<typeof fetch>((input, init) => {
+    sharedFetchRef.current ??= createAuthorizedFetch({
+      readSession() {
+        const current = stageRef.current
+        if (current.status !== 'signed-in') throw new Error('authorizedFetch needs a signed-in User')
+        return current.session
+      },
+      async renewSession() {
+        const current = stageRef.current
+        if (current.status !== 'signed-in') return undefined
+        const result = await refreshSession(API_URL, current.session.refreshToken)
+        if (result.isSignedIn) {
+          await secureSessionStorage.saveSession(result.session)
+          stageRef.current = { status: 'signed-in', session: result.session }
+          setStage(stageRef.current)
+          return result.session
+        }
+        if (result.hasSessionEnded) {
+          await secureSessionStorage.clearSession()
+          setStage({ status: 'signed-out' })
+        }
+        return undefined
+      },
+    })
+    return sharedFetchRef.current(input, init)
+  }, [])
 
   const value = useMemo(() => ({ stage, startSession, logOut, authorizedFetch }), [stage, startSession, logOut, authorizedFetch])
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>

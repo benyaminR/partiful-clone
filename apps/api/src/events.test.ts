@@ -187,7 +187,7 @@ describe('GET /events/:id', () => {
 })
 
 describe('GET /home/hosting', () => {
-  it('lists the Drafts and Published Events the signed-in User hosts, soonest first', async () => {
+  it('shows the Drafts and Published Events the signed-in User hosts, soonest first', async () => {
     const host = await signUpUser()
     const other = await signUpUser()
     const later = eventSchema.parse((await createEvent(host.headers, { ...birthday, title: 'Later', startsAt: '2027-03-01T19:00:00Z', endsAt: undefined })).json())

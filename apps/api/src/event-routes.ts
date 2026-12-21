@@ -7,7 +7,7 @@ import { readSignedInUser } from './sessions.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** Create, publish and view Events, and list the Events a User hosts. */
+/** Create, publish and view Events, and show the Events a User hosts. */
 export function registerEventRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string): void {
   /** The signed-in User, or `undefined` after answering 401. */
   async function requireSignedInUser(authorization: string | undefined, reply: FastifyReply): Promise<SessionUser | undefined> {

@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native'
 
-/** The look shared by the Event editor, the Event page and the Hosting list. */
+/** The look shared by the Event editor, the Event page and the Hosting tab. */
 export const eventStyles = StyleSheet.create({
   scroll: { flexGrow: 1, padding: 24, gap: 12, backgroundColor: '#fff' },
   centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12, backgroundColor: '#fff' },
