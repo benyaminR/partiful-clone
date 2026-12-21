@@ -29,5 +29,8 @@ export function deviceCalendarEvent(event: Pick<EventPage, 'title' | 'startsAt' 
   }
 }
 
+/** Whether the Event has a Calendar File to share: the API serves none for a Draft, as it shows no Draft to non-Hosts. */
+export const hasCalendarFile = (event: Pick<EventPage, 'status'>): boolean => event.status !== 'Draft'
+
 /** The URL of the Event's Calendar File, the `.ics` link Google Calendar, iCal and Outlook add. */
 export const calendarFileUrl = (apiUrl: string, eventId: string): string => `${apiUrl}${calendarFilePath(eventId)}`

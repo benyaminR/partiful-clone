@@ -1,4 +1,4 @@
-import { calendarFileUrl, deviceCalendarEvent } from './add-to-calendar'
+import { calendarFileUrl, deviceCalendarEvent, hasCalendarFile } from './add-to-calendar'
 
 const event = {
   id: '8f14e45f-ceea-467f-a0e6-6f9b3c1a2d4e',
@@ -38,5 +38,13 @@ describe('deviceCalendarEvent', () => {
 describe('calendarFileUrl', () => {
   it('is the Event\'s Calendar File on the API', () => {
     expect(calendarFileUrl('http://localhost:4000', event.id)).toBe('http://localhost:4000/e/8f14e45f-ceea-467f-a0e6-6f9b3c1a2d4e/calendar.ics')
+  })
+})
+
+describe('hasCalendarFile', () => {
+  it('is true for a Published or Cancelled Event and false for a Draft, whose Calendar File the API does not serve', () => {
+    expect(hasCalendarFile({ status: 'Published' })).toBe(true)
+    expect(hasCalendarFile({ status: 'Cancelled' })).toBe(true)
+    expect(hasCalendarFile({ status: 'Draft' })).toBe(false)
   })
 })

@@ -200,6 +200,21 @@ describe('the scheduler', () => {
     expect((await autoRemindersOf(host.headers, event.id)).startReminder.sentAt).not.toBeNull()
   })
 
+  it('sends no Auto-Reminder to a Guest who muted the Event', async () => {
+    const host = await signUpUser()
+    const [muted, going] = await Promise.all([signUpUser(), signUpUser()])
+    const event = await createPublishedEvent(host.headers, fromNow(5 * HOUR + MINUTE))
+    await rsvp(muted.headers, event.id, 'Going')
+    await rsvp(going.headers, event.id, 'Going')
+    await app.inject({ method: 'PUT', url: `/events/${event.id}/mute`, headers: muted.headers, payload: { isMuted: true } })
+    await setAutoReminders(host.headers, event.id, startReminderOnly(5))
+
+    await runSchedulerTwoMinutesLater(async () => expect((await autoRemindersOf(host.headers, event.id)).startReminder.sentAt).not.toBeNull())
+
+    expect(await autoRemindersReceived(going.headers)).toEqual([{ eventId: event.id, text: START_REMINDER_TEXT }])
+    expect(await autoRemindersReceived(muted.headers)).toEqual([])
+  })
+
   it('sends each Auto-Reminder once, however often and on however many APIs the scheduler runs', async () => {
     const host = await signUpUser()
     const guest = await signUpUser()

@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Alert, Modal, Pressable, Share, Text, View } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
 import { API_URL } from '@/features/health/api-url'
-import { calendarFileUrl, deviceCalendarEvent } from './add-to-calendar'
+import { calendarFileUrl, deviceCalendarEvent, hasCalendarFile } from './add-to-calendar'
 import { cancelEvent, cloneEvent, deleteEvent, setMute } from './event-api'
 import { shareEvent } from './event-share-buttons'
 import { eventStyles } from './event-styles'
@@ -84,7 +84,10 @@ export function MoreMenu({ event, isOpen, onClose, onCancel, onChange }: {
 
   function chooseCalendar() {
     onClose()
-    Alert.alert('Add to calendar', 'Add the Event to this device\'s calendar, or share its .ics link for Google Calendar, iCal or Outlook.', [
+    const message = hasCalendarFile(event)
+      ? 'Add the Event to this device\'s calendar, or share its .ics link for Google Calendar, iCal or Outlook.'
+      : 'Add the Event to this device\'s calendar. Its .ics link works once the Event is Published.'
+    Alert.alert('Add to calendar', message, [
       { text: 'Not now', style: 'cancel' },
       {
         text: 'Device calendar',
@@ -96,13 +99,15 @@ export function MoreMenu({ event, isOpen, onClose, onCancel, onChange }: {
           }
         },
       },
-      {
-        text: 'Share .ics link',
-        onPress: () => {
-          const url = calendarFileUrl(API_URL, event.id)
-          void Share.share({ url, message: url, title: event.title })
-        },
-      },
+      ...(hasCalendarFile(event)
+        ? [{
+            text: 'Share .ics link',
+            onPress: () => {
+              const url = calendarFileUrl(API_URL, event.id)
+              void Share.share({ url, message: url, title: event.title })
+            },
+          }]
+        : []),
     ])
   }
 
