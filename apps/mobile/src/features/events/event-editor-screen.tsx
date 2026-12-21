@@ -17,6 +17,13 @@ const blankInput = (): EventEditorInput => ({
   title: '', startDate: '', startTime: '', endDate: '', endTime: '', timezone: deviceTimezone(), locationText: '', description: '',
 })
 
+/** Gives a just-created Event the Cover its Host picked, then Publishes it if they asked to. */
+async function coverAndPublish(eventId: string, cover: PickedCover | undefined, shouldPublish: boolean, fetcher: typeof fetch) {
+  const covered = cover !== undefined ? await savePickedCover(API_URL, eventId, cover, fetcher) : undefined
+  const published = shouldPublish ? await publishEvent(API_URL, eventId, fetcher) : undefined
+  return { covered, published }
+}
+
 /** The single scrolling Event editor: a Host fills in the Event, then saves it as a Draft or Publishes it. */
 export function EventEditorScreen() {
   const { authorizedFetch } = useSession()
@@ -37,10 +44,12 @@ export function EventEditorScreen() {
 
     setIsSubmitting(true)
     const created = await createEvent(API_URL, reading.request, authorizedFetch)
-    const covered = cover !== undefined && created.isOk ? await savePickedCover(API_URL, created.event.id, cover, authorizedFetch) : undefined
-    const published = shouldPublish && created.isOk ? await publishEvent(API_URL, created.event.id, authorizedFetch) : undefined
+    if (!created.isOk) {
+      setIsSubmitting(false)
+      return setMessage(created.message)
+    }
+    const { covered, published } = await coverAndPublish(created.event.id, cover, shouldPublish, authorizedFetch)
     setIsSubmitting(false)
-    if (!created.isOk) return setMessage(created.message)
 
     // The Draft exists now, even if publishing it failed: open its Event page, where its Host can
     // Publish again, instead of keeping the editor, whose next submit would create a second Event.

@@ -1,4 +1,4 @@
-import type { Event } from '@partiful-clone/shared'
+import type { Cover, Event } from '@partiful-clone/shared'
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
@@ -18,7 +18,6 @@ export function EventPageScreen() {
   const [event, setEvent] = useState<Event>()
   const [message, setMessage] = useState<string>()
   const [isPublishing, setIsPublishing] = useState(false)
-  const [isPickingCover, setIsPickingCover] = useState(false)
 
   useEffect(() => {
     let isMounted = true
@@ -56,15 +55,7 @@ export function EventPageScreen() {
   return (
     <ScrollView contentContainerStyle={eventStyles.scroll}>
       <Stack.Screen options={{ title: event.title }} />
-      <CoverImage testID="event-page-cover" cover={event.cover} />
-      {isHost && (
-        <>
-          <Pressable testID="event-page-change-cover" accessibilityRole="button" style={eventStyles.secondaryButton} onPress={() => setIsPickingCover(true)}>
-            <Text style={eventStyles.secondaryButtonText}>{event.cover === null ? 'Add a cover' : 'Change cover'}</Text>
-          </Pressable>
-          <CoverPicker isVisible={isPickingCover} onClose={() => setIsPickingCover(false)} onPick={changeCover} />
-        </>
-      )}
+      <EventPageCover cover={event.cover} isHost={isHost} onPick={changeCover} />
       {event.status !== 'Published' && (
         <View testID="event-status" style={eventStyles.badge}><Text style={eventStyles.badgeText}>{event.status}</Text></View>
       )}
@@ -78,6 +69,24 @@ export function EventPageScreen() {
         <PublishButton isPublishing={isPublishing} onPress={publish} />
       )}
     </ScrollView>
+  )
+}
+
+/** The Event's Cover and, for its Host, the button that opens the Cover picker. */
+function EventPageCover({ cover, isHost, onPick }: { cover: Cover | null, isHost: boolean, onPick: (cover: PickedCover) => void }) {
+  const [isPickingCover, setIsPickingCover] = useState(false)
+  return (
+    <>
+      <CoverImage testID="event-page-cover" cover={cover} />
+      {isHost && (
+        <>
+          <Pressable testID="event-page-change-cover" accessibilityRole="button" style={eventStyles.secondaryButton} onPress={() => setIsPickingCover(true)}>
+            <Text style={eventStyles.secondaryButtonText}>{cover === null ? 'Add a cover' : 'Change cover'}</Text>
+          </Pressable>
+          <CoverPicker isVisible={isPickingCover} onClose={() => setIsPickingCover(false)} onPick={onPick} />
+        </>
+      )}
+    </>
   )
 }
 
