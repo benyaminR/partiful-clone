@@ -1,0 +1,221 @@
+# partiful-clone's spec pipeline: builds every Unit of a spec issue, then reviews the whole
+# branch and opens one pull request against main.
+#
+# Per Unit: implement → gate → review → gate → simplify → merge under a lock → full gate.
+# After every Unit merged green: spec review, naming audit and architecture review, one after
+# the other, then the PR.
+#
+#   project-flow start partiful-clone --spec 47 [--no-pr] [--no-baseline] [--dry-run]
+#
+# Prompt paths are relative to this file. Shell commands run in a worktree of the repo, so the
+# script paths are relative to the repo root.
+#
+# The gates rely on the workspace contract in .project-flow/README.md (Unit #1 builds it): a pnpm
+# workspace with apps/api, apps/mobile and packages/shared, each with `lint`, `typecheck` and
+# `test` scripts, a root eslint.config.js, and a root docker-compose.yml for Postgres and MinIO.
+
+inputs:
+  spec:     { type: number,  description: "Spec issue number" }
+  pr:       { type: boolean, default: true, description: "Push the run branch and open or update the PR" }
+  baseline: { type: boolean, default: true, description: "Run the full gate before any Unit starts (skipped while the repo has no package.json)" }
+
+base: main
+run_branch: "project-flow/spec-{{inputs.spec}}"
+
+defaults:
+  timeout: 45m
+
+# Values that exist only to be pasted with YAML anchors. Top-level `x-` keys are ignored.
+# A change to shared code, the lockfile or root config re-checks every package that consumes it.
+x-paths:
+  api: &api_paths
+    - apps/api/**
+    - packages/shared/**
+    - docker-compose.yml
+    - package.json
+    - pnpm-lock.yaml
+    - pnpm-workspace.yaml
+    - tsconfig*.json
+    - eslint.config.*
+  mobile: &mobile_paths
+    - apps/mobile/**
+    - packages/shared/**
+    - package.json
+    - pnpm-lock.yaml
+    - pnpm-workspace.yaml
+    - tsconfig*.json
+    - eslint.config.*
+  shared: &shared_paths
+    - packages/shared/**
+    - package.json
+    - pnpm-lock.yaml
+    - pnpm-workspace.yaml
+    - tsconfig*.json
+    - eslint.config.*
+
+# ---------------------------------------------------------------------------------------------
+# Gates. There is no CI yet: these are the checks CI should run when it is added. Change both
+# together. The API's tests use the shared compose Postgres, each test run in its own database,
+# so `services` starts (or keeps) one stack for every worktree under a fixed project name.
+
+x-checks:
+  services: &services
+    { id: services, run: "[ ! -f docker-compose.yml ] || docker compose -p partiful-clone up -d --wait" }
+  api: &api
+    id: api
+    paths: *api_paths
+    checks:
+      - *services
+      - id: api_checks
+        parallel:
+          - { id: api_lint,      run: "pnpm --filter ./apps/api run lint" }
+          - { id: api_typecheck, run: "pnpm --filter ./apps/api run typecheck" }
+          - { id: api_test,      run: "pnpm --filter ./apps/api run test", timeout: 15m }
+  mobile: &mobile
+    id: mobile
+    paths: *mobile_paths
+    parallel:
+      - { id: mobile_lint,      run: "pnpm --filter ./apps/mobile run lint" }
+      - { id: mobile_typecheck, run: "pnpm --filter ./apps/mobile run typecheck" }
+      - { id: mobile_test,      run: "pnpm --filter ./apps/mobile run test" }
+  shared: &shared
+    id: shared
+    paths: *shared_paths
+    parallel:
+      - { id: shared_lint,      run: "pnpm --filter ./packages/shared run lint" }
+      - { id: shared_typecheck, run: "pnpm --filter ./packages/shared run typecheck" }
+      - { id: shared_test,      run: "pnpm --filter ./packages/shared run test" }
+
+gates:
+  # Only the packages whose files the Unit changed.
+  unit:
+    changed_only: true
+    retry_on: "ECONNREFUSED 127\\.0\\.0\\.1:5432|too many clients already"
+    checks:
+      - id: all
+        parallel: [*shared, *api, *mobile]
+
+  # Every package, whatever changed.
+  full:
+    retry_on: "ECONNREFUSED 127\\.0\\.0\\.1:5432|too many clients already"
+    checks:
+      - id: all
+        parallel: [*shared, *api, *mobile]
+
+# ---------------------------------------------------------------------------------------------
+# Handlers run only when a failure names them, in the caller's context (same item, same
+# checkout), so {{last_failure}} and {{merge.pre_sha}} resolve.
+
+handlers:
+  - id: conflict
+    agent: prompts/conflict.md               # {{last_failure}} names the conflicting files
+  - id: reset
+    shell: "git reset -q --hard {{merge.pre_sha}} && git clean -fdq"
+
+# ---------------------------------------------------------------------------------------------
+# Top-level nodes run in list order, in the run worktree.
+
+nodes:
+  - id: tools                                # the gates need Docker (Postgres, MinIO), pnpm and gh
+    shell: "docker info >/dev/null && command -v pnpm && command -v gh"
+
+  - id: discover                             # Units: open ready-for-agent issues whose parent is the spec
+    shell: "node .project-flow/scripts/discover.mjs {{inputs.spec}}"
+    dry_run: run                             # prints [{"id", "title", "body", "depends_on"}, ...]
+
+  # Until Unit #1 builds the workspace there is nothing to install and nothing to gate.
+  - id: install
+    shell: "[ ! -f package.json ] || pnpm install --frozen-lockfile || pnpm install"
+
+  - id: has_baseline                         # prints true when --baseline and the workspace exists
+    shell: '[ "{{inputs.baseline}}" = true ] && [ -f package.json ] && echo true || echo false'
+
+  - id: baseline
+    gate: full
+    when: "{{has_baseline.output}}"
+
+  - id: units
+    for_each: "{{discover.output}}"
+    concurrency: 3
+    item_branch: "project-flow/spec-{{inputs.spec}}-unit-{{item.id}}"
+    catch_up: true
+    catch_up_on_failure: [conflict]
+    nodes:
+      - id: unit_install
+        shell: "[ ! -f package.json ] || pnpm install --frozen-lockfile || pnpm install"
+
+      - id: implement
+        agent: prompts/implement.md
+        max_runs: 3
+        timeout: 90m
+      - id: unit_gate
+        gate: unit
+        retry_from: implement
+
+      # unit_gate was green, so a red review_gate is the review's doing: the review fixes it.
+      - id: review
+        agent: prompts/review.md
+        max_runs: 2
+      - id: review_gate
+        gate: unit
+        retry_from: review
+
+      # Simplify never fails a Unit: if its gate is red, the Unit merges the reviewed code.
+      - id: complexity                       # prints true when the changed files have complexity findings
+        shell: "node .project-flow/scripts/complexity.mjs {{run.branch}}"
+      - id: pre_simplify
+        shell: "git rev-parse HEAD"
+      - id: simplify
+        agent: prompts/simplify.md
+        when: "{{complexity.output}}"
+      - id: simplify_gate
+        gate: unit
+        when: "{{complexity.output}}"
+        continue_on_error: true
+      - id: keep_reviewed
+        shell: '[ "{{simplify_gate.status}}" != failed ] || { git reset -q --hard {{pre_simplify.output}} && git clean -fdq; }'
+
+      - id: integrate
+        lock: merge
+        nodes:
+          # A conflict the handler can't resolve fails the Unit. A red gate after a clean merge
+          # means the Unit breaks the run branch: undo the merge, catch up, and implement fixes it.
+          - id: merge
+            merge: {}
+            on_failure: [conflict]
+          - id: reinstall
+            shell: "pnpm install --frozen-lockfile || pnpm install"
+            on_failure: [reset]
+            retry_from: implement
+          - id: full_gate
+            gate: full
+            on_failure: [reset]
+            retry_from: implement
+      - id: close_issue
+        shell: 'gh issue close {{item.id}} --comment "Merged into {{run.branch}} as {{merge.merged_sha}} by project-flow."'
+        continue_on_error: true
+
+  # Reports change no code. They run one after the other once every Unit has merged green.
+  - id: spec_review
+    agent: prompts/spec-review.md
+    continue_on_error: true
+
+  - id: naming_audit
+    agent: prompts/naming-audit.md
+    continue_on_error: true
+
+  - id: architecture_review
+    agent: prompts/architecture-review.md
+    continue_on_error: true
+
+  - id: pr                                   # push, open or update the PR; never auto-merge
+    when: "{{inputs.pr}}"
+    shell: "node .project-flow/scripts/open-pr.mjs {{inputs.spec}} {{run.branch}} {{run.base}}"
+    env:
+      UNITS: "{{discover.output}}"
+      SPEC_REVIEW: "{{spec_review.output}}"                   # empty unless the review is done
+      SPEC_REVIEW_STATUS: "{{spec_review.status}}"            # done | failed | skipped
+      NAMING_AUDIT: "{{naming_audit.output}}"
+      NAMING_AUDIT_STATUS: "{{naming_audit.status}}"
+      ARCHITECTURE_REVIEW: "{{architecture_review.output}}"
+      ARCHITECTURE_REVIEW_STATUS: "{{architecture_review.status}}"
