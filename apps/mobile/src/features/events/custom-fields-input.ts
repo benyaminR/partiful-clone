@@ -14,8 +14,8 @@ export interface EventSectionInput {
 }
 
 /** The Custom Fields with the Quick Chip's preset Custom Field added last. */
-export const addQuickChip = (customFields: CustomFieldInput[], chip: QuickChip): CustomFieldInput[] =>
-  [...customFields, { label: chip.label, icon: chip.icon, url: '' }]
+export const addQuickChip = (customFields: CustomFieldInput[], quickChip: QuickChip): CustomFieldInput[] =>
+  [...customFields, { label: quickChip.label, icon: quickChip.icon, url: '' }]
 
 /** The list with the item at `index` moved `offset` places (-1 up, 1 down); unchanged if it would leave the list. */
 export function moveItem<Item>(items: Item[], index: number, offset: -1 | 1): Item[] {

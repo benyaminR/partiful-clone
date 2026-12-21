@@ -20,7 +20,7 @@ const filled: EventEditorInput = {
 
 describe('addQuickChip', () => {
   it('adds the Quick Chip\'s preset Custom Field, with its text and icon and no URL, after the others', () => {
-    const dressCode = QUICK_CHIPS.find((chip) => chip.label === 'Dress code')!
+    const dressCode = QUICK_CHIPS.find((quickChip) => quickChip.label === 'Dress code')!
     const customFields = addQuickChip([{ label: 'Our playlist', icon: 'music', url: 'https://example.com/mix' }], dressCode)
     expect(customFields).toEqual([
       { label: 'Our playlist', icon: 'music', url: 'https://example.com/mix' },

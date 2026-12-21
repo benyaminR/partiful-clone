@@ -10,12 +10,12 @@ const valid = {
 
 describe('QUICK_CHIPS', () => {
   it('offers + Link, + Playlist, + Registry, + Dress code and + Food situation', () => {
-    expect(QUICK_CHIPS.map((chip) => chip.label)).toEqual(['Link', 'Playlist', 'Registry', 'Dress code', 'Food situation'])
+    expect(QUICK_CHIPS.map((quickChip) => quickChip.label)).toEqual(['Link', 'Playlist', 'Registry', 'Dress code', 'Food situation'])
   })
 
   it('makes each Quick Chip a preset Custom Field the editor can send', () => {
-    for (const chip of QUICK_CHIPS) {
-      expect(customFieldSchema.parse(chip)).toEqual({ label: chip.label, icon: chip.icon })
+    for (const quickChip of QUICK_CHIPS) {
+      expect(customFieldSchema.parse(quickChip)).toEqual({ label: quickChip.label, icon: quickChip.icon })
     }
   })
 })

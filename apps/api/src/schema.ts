@@ -76,7 +76,7 @@ export const eventCustomFields = pgTable('event_custom_fields', {
   url: text('url'),
 }, (table) => [primaryKey({ columns: [table.eventId, table.position] })])
 
-/** An Event Section: a titled block of extra text, shown at `position` among the Event's Event Sections. */
+/** An Event Section: a titled piece of extra text, shown at `position` among the Event's Event Sections. */
 export const eventSections = pgTable('event_sections', {
   eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
   position: integer('position').notNull(),

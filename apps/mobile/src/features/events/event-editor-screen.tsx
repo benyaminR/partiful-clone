@@ -1,5 +1,5 @@
 import {
-  DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EFFECTS, THEMES, TITLE_FONTS, formatEventTime, hostDisplayName, type CreateEventRequest,
+  DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EFFECTS, THEMES, TITLE_FONTS, customFieldSchema, formatEventTime, hostDisplayName, type CreateEventRequest,
 } from '@partiful-clone/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState, type ReactNode } from 'react'
@@ -172,7 +172,7 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
           description={input.description.trim() === '' ? null : input.description}
           customFields={input.customFields
             .filter(({ label }) => label.trim() !== '')
-            .map(({ label, icon, url }) => ({ label, icon, url: url.trim() === '' ? null : url }))}
+            .map(({ label, icon, url }) => ({ label, icon, url: customFieldSchema.shape.url.safeParse(url).data ?? null }))}
           sections={input.sections.filter(({ title }) => title.trim() !== '')}
         />
         <EffectOverlay effect={input.effect} />

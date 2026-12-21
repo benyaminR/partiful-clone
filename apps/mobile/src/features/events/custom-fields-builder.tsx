@@ -17,12 +17,12 @@ export function CustomFieldsBuilder({ customFields, onChange }: {
   return (
     <>
       <View style={eventStyles.chips}>
-        {QUICK_CHIPS.map((chip) => (
+        {QUICK_CHIPS.map((quickChip) => (
           <Pressable
-            key={chip.label} testID={`event-quick-chip-${chip.icon}`} accessibilityRole="button" style={eventStyles.tab}
-            onPress={() => onChange(addQuickChip(customFields, chip))}
+            key={quickChip.label} testID={`event-quick-chip-${quickChip.icon}`} accessibilityRole="button" style={eventStyles.tab}
+            onPress={() => onChange(addQuickChip(customFields, quickChip))}
           >
-            <Text style={eventStyles.tabText}>+ {chip.label}</Text>
+            <Text style={eventStyles.tabText}>+ {quickChip.label}</Text>
           </Pressable>
         ))}
         <Pressable

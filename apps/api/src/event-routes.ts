@@ -44,14 +44,17 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     }
 
     const { startsAt, endsAt, customFields, sections, ...details } = parsed.data
-    const [created] = await db.insert(events).values({
-      ...details,
-      hostId: user.id,
-      startsAt: new Date(startsAt),
-      endsAt: endsAt === undefined ? undefined : new Date(endsAt),
-    }).returning({ id: events.id })
-    await replaceCustomFieldsAndSections(db, created!.id, { customFields, sections })
-    return reply.code(201).send(await findEvent(db, created!.id, user))
+    const createdId = await db.transaction(async (tx) => {
+      const [created] = await tx.insert(events).values({
+        ...details,
+        hostId: user.id,
+        startsAt: new Date(startsAt),
+        endsAt: endsAt === undefined ? undefined : new Date(endsAt),
+      }).returning({ id: events.id })
+      await replaceCustomFieldsAndSections(tx, created!.id, { customFields, sections })
+      return created!.id
+    })
+    return reply.code(201).send(await findEvent(db, createdId, user))
   })
 
   app.post<{ Params: { id: string } }>('/events/:id/publish', async (request, reply) => {
@@ -82,18 +85,20 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     }
 
     const { title, startsAt, endsAt, timezone, locationText, description, titleFont, theme, effect, customFields, sections } = parsed.data
-    await db.update(events).set({
-      title,
-      startsAt: new Date(startsAt),
-      endsAt: endsAt === undefined ? null : new Date(endsAt),
-      timezone,
-      locationText: locationText ?? null,
-      description: description ?? null,
-      titleFont,
-      theme,
-      effect,
-    }).where(eq(events.id, event.id))
-    await replaceCustomFieldsAndSections(db, event.id, { customFields, sections })
+    await db.transaction(async (tx) => {
+      await tx.update(events).set({
+        title,
+        startsAt: new Date(startsAt),
+        endsAt: endsAt === undefined ? null : new Date(endsAt),
+        timezone,
+        locationText: locationText ?? null,
+        description: description ?? null,
+        titleFont,
+        theme,
+        effect,
+      }).where(eq(events.id, event.id))
+      await replaceCustomFieldsAndSections(tx, event.id, { customFields, sections })
+    })
     return findEvent(db, event.id, user)
   })
 
