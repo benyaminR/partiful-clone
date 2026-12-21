@@ -1,5 +1,5 @@
-import type { ActivityFeed, Comment } from '@partiful-clone/shared'
-import { addPostedComment, liveActivityFeedUrl } from './activity-feed-state'
+import type { ActivityFeed, Comment, EventChangePost } from '@partiful-clone/shared'
+import { addPostedComment, chronologicalFeed, liveActivityFeedUrl } from './activity-feed-state'
 
 const comment: Comment = {
   id: '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
@@ -30,6 +30,26 @@ describe('addPostedComment', () => {
 
   it('keeps whether the viewer may comment', () => {
     expect(addPostedComment({ ...feed, viewerCanComment: false }, later).viewerCanComment).toBe(false)
+  })
+})
+
+describe('chronologicalFeed', () => {
+  const eventChangePost: EventChangePost = {
+    id: 'bf1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
+    kind: 'Event change',
+    author: comment.author,
+    postedAt: '2027-01-16T00:30:00.000Z',
+    changes: ['Location'],
+  }
+
+  it('puts Comments and Event Change Posts in one list, oldest first', () => {
+    const both = { ...feed, comments: [{ ...comment, replies: [reply] }, { ...later, replies: [] }], eventChangePosts: [eventChangePost] }
+
+    expect(chronologicalFeed(both)).toEqual([
+      { kind: 'Comment', comment: { ...comment, replies: [reply] } },
+      { kind: 'Event change', post: eventChangePost },
+      { kind: 'Comment', comment: { ...later, replies: [] } },
+    ])
   })
 })
 

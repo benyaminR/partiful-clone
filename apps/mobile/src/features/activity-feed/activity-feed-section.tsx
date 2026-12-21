@@ -2,10 +2,11 @@ import { describeEventChanges, type Comment, type CommentWithReplies, type Event
 import { useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { eventStyles } from '@/features/events/event-styles'
+import { chronologicalFeed } from './activity-feed-state'
 import { useActivityFeed } from './use-activity-feed'
 
 /**
- * The Event's Activity Feed: its Event Change Posts, then its Comments in chronological order, each with its replies,
+ * The Event's Activity Feed: its Comments, each with its replies, and its Event Change Posts in chronological order,
  * live while the page is open.
  * Hosts, Cohosts and Going or Maybe Guests get the composer and can reply to a Comment; everyone else reads only.
  */
@@ -20,13 +21,14 @@ export function ActivityFeedSection({ eventId }: { eventId: string }) {
   return (
     <View testID="activity-feed" style={eventStyles.card}>
       <Text style={eventStyles.cardTitle}>Activity Feed</Text>
-      {feed.eventChangePosts.map((post) => <EventChangePostView key={post.id} post={post} />)}
       {feed.comments.length === 0 && <Text style={eventStyles.hint}>No Comments yet.</Text>}
-      {feed.comments.map((comment) => (
-        <CommentWithRepliesView
-          key={comment.id} comment={comment} canReply={feed.viewerCanComment} onReply={() => setReplyingTo(comment)}
-        />
-      ))}
+      {chronologicalFeed(feed).map((entry) => entry.kind === 'Event change'
+        ? <EventChangePostView key={entry.post.id} post={entry.post} />
+        : (
+            <CommentWithRepliesView
+              key={entry.comment.id} comment={entry.comment} canReply={feed.viewerCanComment} onReply={() => setReplyingTo(entry.comment)}
+            />
+          ))}
       {feed.viewerCanComment
         ? (
             <CommentComposer

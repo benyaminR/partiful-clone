@@ -1,4 +1,17 @@
-import type { ActivityFeed, Comment } from '@partiful-clone/shared'
+import type { ActivityFeed, Comment, CommentWithReplies, EventChangePost } from '@partiful-clone/shared'
+
+/** One entry of the Activity Feed as the Event page shows it: a Comment with its replies, or an Event Change Post. */
+export type FeedEntry = { kind: 'Comment', comment: CommentWithReplies } | { kind: 'Event change', post: EventChangePost }
+
+/** The feed's Comments and Event Change Posts in one chronological list, oldest first (SPEC 3.4). */
+export function chronologicalFeed(feed: ActivityFeed): FeedEntry[] {
+  const entries = [
+    ...feed.comments.map((comment) => ({ at: Date.parse(comment.createdAt), entry: { kind: 'Comment', comment } as const })),
+    ...feed.eventChangePosts.map((post) => ({ at: Date.parse(post.postedAt), entry: { kind: 'Event change', post } as const })),
+  ]
+  // A stable sort keeps each list's own order for posts made at the same instant.
+  return entries.sort((a, b) => a.at - b.at).map(({ entry }) => entry)
+}
 
 /**
  * The Activity Feed with a newly posted Comment in it: a Comment after the earlier ones, a reply under the Comment it

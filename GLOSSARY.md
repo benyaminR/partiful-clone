@@ -267,7 +267,7 @@ A message a Host sends to all or a subset of an Event's Guests.
 _Avoid_: Broadcast, announcement
 
 **Activity Feed**:
-The chronological stream of updates, Comments and Photo Posts on an Event.
+The chronological stream of Comments, Photo Posts and Event Change Posts on an Event.
 _Avoid_: Wall, timeline
 
 **Comment**:
