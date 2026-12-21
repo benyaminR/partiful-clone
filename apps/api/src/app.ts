@@ -72,7 +72,7 @@ export function buildApp(
   registerLocationRoutes(app, accessTokenSecret, locationSearch)
   registerNotificationRoutes(app, db, accessTokenSecret)
   registerMutualRoutes(app, db, accessTokenSecret)
-  registerInviteRoutes(app, db, accessTokenSecret)
+  registerInviteRoutes(app, db, accessTokenSecret, clock)
   registerGifRoutes(app, accessTokenSecret, gifSearch)
 
   // Live routes need the WebSocket plugin loaded first, so they are registered after it.

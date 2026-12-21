@@ -1,14 +1,14 @@
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { inviteMutualsRequestSchema, type ApiError, type Event, type Mutuals, type SessionUser } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
-import { EVENT_NOT_FOUND, findVisibleEvent } from './event-routes.ts'
+import { EVENT_NOT_FOUND, findVisibleEvent, isPast } from './event-routes.ts'
 import { readGuest } from './guests.ts'
 import { canInviteMutuals, inviteMutuals, readInvitableMutuals } from './mutuals.ts'
 import { readRsvpSettings } from './rsvp-options.ts'
 import { readSignedInUser } from './sessions.ts'
 
-/** The invite picker of an Event, and inviting Mutuals from it. */
-export function registerInviteRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string): void {
+/** The Invite Picker of an Event, and inviting Mutuals from it. */
+export function registerInviteRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string, clock: () => Date): void {
   /** The Event `id` if the signed-in User may invite their Mutuals to it, or `undefined` after answering. */
   async function requireInviter(authorization: string | undefined, id: string, reply: FastifyReply): Promise<{ user: SessionUser, event: Event } | undefined> {
     const user = await readSignedInUser(authorization, accessTokenSecret)
@@ -47,7 +47,10 @@ export function registerInviteRoutes(app: FastifyInstance, db: Database, accessT
       return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
     }
     if (event.status !== 'Published') {
-      return reply.code(409).send({ error: 'not_published', message: 'Only a Published Event takes invites' } satisfies ApiError)
+      return reply.code(409).send({ error: 'not_published', message: 'You can only invite Mutuals to a Published Event' } satisfies ApiError)
+    }
+    if (isPast(event, clock())) {
+      return reply.code(409).send({ error: 'event_past', message: 'You can\'t invite Mutuals to a Past Event' } satisfies ApiError)
     }
 
     const outcome = await inviteMutuals(db, { event, inviter: user, userIds: parsed.data.userIds })

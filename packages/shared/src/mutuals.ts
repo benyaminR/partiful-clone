@@ -9,7 +9,7 @@ export const mutualSchema = z.object({
 export type Mutual = z.infer<typeof mutualSchema>
 
 /**
- * `GET /me/mutuals`: the signed-in User's Mutuals. `GET /events/:id/mutuals`: the invite picker, the signed-in
+ * `GET /me/mutuals`: the signed-in User's Mutuals. `GET /events/:id/mutuals`: the Invite Picker, the signed-in
  * User's Mutuals who are not yet the Event's Host, a Cohost or a Guest. By display name.
  */
 export const mutualsSchema = z.object({

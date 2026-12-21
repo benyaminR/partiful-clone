@@ -23,14 +23,16 @@ async function signUpUser(prefix = 'user') {
   return { user: session.user, displayName: email.slice(0, email.indexOf('@')), headers: { authorization: `Bearer ${session.accessToken}` } }
 }
 
+const hoursFromNow = (hours: number) => new Date(Date.now() + hours * 60 * 60 * 1000).toISOString()
+
 const rooftop = { title: 'Rooftop drinks', startsAt: '2027-01-15T19:00:00-05:00', timezone: 'America/New_York' }
 
-async function createEvent(headers: AuthorizationHeaders) {
-  return eventSchema.parse((await app.inject({ method: 'POST', url: '/events', headers, payload: rooftop })).json())
+async function createEvent(headers: AuthorizationHeaders, overrides: Partial<Record<'startsAt' | 'endsAt', string>> = {}) {
+  return eventSchema.parse((await app.inject({ method: 'POST', url: '/events', headers, payload: { ...rooftop, ...overrides } })).json())
 }
 
-async function createPublishedEvent(headers: AuthorizationHeaders) {
-  const event = await createEvent(headers)
+async function createPublishedEvent(headers: AuthorizationHeaders, overrides: Partial<Record<'startsAt' | 'endsAt', string>> = {}) {
+  const event = await createEvent(headers, overrides)
   await app.inject({ method: 'POST', url: `/events/${event.id}/publish`, headers })
   return event
 }
@@ -82,13 +84,14 @@ describe('GET /me/mutuals', () => {
   it('lists a Mutual once however many Events they shared', async () => {
     const host = await signUpUser()
     const viewer = await signUpUser()
-    const friend = await signUpUser()
+    const mutual = await signUpUser()
     for (const event of [await createPublishedEvent(host.headers), await createPublishedEvent(host.headers)]) {
       await rsvp(viewer.headers, event.id, 'Going')
-      await rsvp(friend.headers, event.id, 'Going')
+      await rsvp(mutual.headers, event.id, 'Going')
     }
 
-    expect(await myMutuals(viewer.headers)).toEqual([{ id: friend.user.id, displayName: friend.displayName }])
+    expect(await myMutuals(viewer.headers)).toEqual([{ id: mutual.user.id, displayName: mutual.displayName }])
+    expect(await myMutuals(mutual.headers)).toEqual([{ id: viewer.user.id, displayName: viewer.displayName }])
   })
 
   it('counts a Host who RSVPed Going to their own Event', async () => {
@@ -99,6 +102,28 @@ describe('GET /me/mutuals', () => {
     await rsvp(viewer.headers, event.id, 'Going')
 
     expect(await myMutuals(viewer.headers)).toEqual([{ id: host.user.id, displayName: host.displayName }])
+  })
+
+  it('leaves out a User who changed from Going to Can\'t Go', async () => {
+    const host = await signUpUser()
+    const viewer = await signUpUser()
+    const changed = await signUpUser()
+    const event = await createPublishedEvent(host.headers)
+    await rsvp(viewer.headers, event.id, 'Going')
+    await rsvp(changed.headers, event.id, 'Going')
+    await rsvp(changed.headers, event.id, 'Can\'t Go')
+
+    expect(await myMutuals(viewer.headers)).toEqual([])
+  })
+
+  it('leaves out a Host who did not RSVP Going to their own Event', async () => {
+    const host = await signUpUser()
+    const viewer = await signUpUser()
+    const event = await createPublishedEvent(host.headers)
+    await rsvp(viewer.headers, event.id, 'Going')
+
+    expect(await myMutuals(viewer.headers)).toEqual([])
+    expect(await myMutuals(host.headers)).toEqual([])
   })
 
   it('needs a signed-in User', async () => {
@@ -308,6 +333,40 @@ describe('POST /events/:id/invites', () => {
     expect((await viewEventPage(host.headers, event.id)).canViewerInviteMutuals).toBe(true)
   })
 
+  it('leaves the Event\'s Host and Cohosts as they are, without notifying them', async () => {
+    const host = await signUpUser()
+    const cohost = await signUpUser()
+    const guest = await signUpUser()
+    await makeMutuals(guest, host)
+    await makeMutuals(guest, cohost)
+    const event = await createPublishedEvent(host.headers)
+    await rsvp(cohost.headers, event.id, 'Going')
+    await app.inject({ method: 'POST', url: `/events/${event.id}/cohosts`, headers: host.headers, payload: { userId: cohost.user.id } })
+    await allowGuestsToInviteMutuals(host.headers, event.id)
+    await rsvp(guest.headers, event.id, 'Going')
+
+    expect((await inviteMutuals(guest.headers, event.id, [host.user.id, cohost.user.id])).statusCode).toBe(200)
+
+    expect((await viewEventPage(host.headers, event.id)).viewerGuestStatus).toBeNull()
+    expect((await viewEventPage(cohost.headers, event.id)).viewerGuestStatus).toBe('Going')
+    for (const { headers } of [host, cohost]) {
+      expect((await notificationsOf(headers)).filter(({ kind }) => kind === 'Guest invite')).toEqual([])
+    }
+  })
+
+  it('refuses inviting to a Past Event', async () => {
+    const host = await signUpUser()
+    const mutual = await signUpUser()
+    await makeMutuals(host, mutual)
+    const past = await createPublishedEvent(host.headers, { startsAt: hoursFromNow(-3), endsAt: hoursFromNow(-1) })
+
+    const answer = await inviteMutuals(host.headers, past.id, [mutual.user.id])
+
+    expect(answer.statusCode).toBe(409)
+    expect(answer.json()).toEqual({ error: 'event_past', message: 'You can\'t invite Mutuals to a Past Event' })
+    expect((await viewEventPage(mutual.headers, past.id)).viewerGuestStatus).toBeNull()
+  })
+
   it('refuses inviting to a Draft', async () => {
     const host = await signUpUser()
     const mutual = await signUpUser()
@@ -317,10 +376,10 @@ describe('POST /events/:id/invites', () => {
     const answer = await inviteMutuals(host.headers, draft.id, [mutual.user.id])
 
     expect(answer.statusCode).toBe(409)
-    expect(answer.json()).toEqual({ error: 'not_published', message: 'Only a Published Event takes invites' })
+    expect(answer.json()).toEqual({ error: 'not_published', message: 'You can only invite Mutuals to a Published Event' })
   })
 
-  it('rejects an empty invite, a signed-out request and an id that is not an Event', async () => {
+  it('rejects an empty list of Users, a signed-out request and an id that is not an Event', async () => {
     const host = await signUpUser()
     const event = await createPublishedEvent(host.headers)
 

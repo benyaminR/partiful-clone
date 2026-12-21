@@ -173,7 +173,7 @@ export const setCohostLink = (apiUrl: string, eventId: string, isEnabled: boolea
     method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ isEnabled } satisfies CohostLinkRequest),
   })
 
-/** The invite picker: the viewer's Mutuals who are not yet Guests of the Event. */
+/** The Invite Picker: the viewer's Mutuals who are not yet Guests of the Event. */
 export const fetchInvitePicker = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ mutuals: Mutual[] }>> =>
   requestMutuals(fetcher, `${apiUrl}/events/${eventId}/mutuals`, { method: 'GET' })
 

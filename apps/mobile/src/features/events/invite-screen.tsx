@@ -10,8 +10,8 @@ import { eventStyles } from './event-styles'
 import { useEvent } from './use-event'
 
 /**
- * The invite picker: the viewer's Mutuals who are not yet Guests of the Event, each invited with one tap (they become
- * Invited and get a Notification), and the share sheet for everyone else.
+ * The Invite Picker: the viewer's Mutuals who are not yet the Event's Host, a Cohost or a Guest, each invited with one
+ * tap (they become Invited and get a Notification), and the share sheet for everyone else.
  */
 export function InviteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -54,12 +54,12 @@ export function InviteScreen() {
     <ScrollView contentContainerStyle={eventStyles.scroll}>
       {event !== undefined && (
         <Pressable testID="invite-share" accessibilityRole="button" style={eventStyles.secondaryButton} onPress={() => shareEvent(event)}>
-          <Text style={eventStyles.secondaryButtonText}>Share invite link</Text>
+          <Text style={eventStyles.secondaryButtonText}>Share</Text>
         </Pressable>
       )}
 
       <Text style={eventStyles.label}>Mutuals</Text>
-      {mutuals.length === 0 && <Text testID="invite-no-mutuals" style={eventStyles.hint}>No Mutuals left to invite. Mutuals are people who were Going to the same Events as you.</Text>}
+      {mutuals.length === 0 && <Text testID="invite-no-mutuals" style={eventStyles.hint}>No Mutuals left to invite. Mutuals are Users who were Going to the same Events as you.</Text>}
       {mutuals.map((mutual) => (
         <View key={mutual.id} style={[eventStyles.cardRow, eventStyles.menuRow]}>
           <Text testID={`invite-mutual-${mutual.id}`} style={[eventStyles.menuRowText, eventStyles.rowItem]}>{mutual.displayName}</Text>

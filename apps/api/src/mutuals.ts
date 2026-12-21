@@ -12,7 +12,7 @@ export async function readMutuals(db: Database, userId: string): Promise<Mutual[
   return rows.map(toMutual)
 }
 
-/** The invite picker: the User's Mutuals who are not yet the Event's Host, a Cohost or a Guest, by display name. */
+/** The Invite Picker: the User's Mutuals who are not yet the Event's Host, a Cohost or a Guest, by display name. */
 export async function readInvitableMutuals(db: Database, event: Pick<Event, 'id' | 'host'>, userId: string): Promise<Mutual[]> {
   const rows = await mutualsQuery(db, userId, and(
     ne(users.id, event.host.id),
@@ -35,17 +35,21 @@ export const canInviteMutuals = (
 export type InviteMutualsOutcome = 'Invited' | 'Not a Mutual'
 
 /**
- * Makes the inviter's Mutuals Invited Guests of the Event and notifies them. Mutuals who already are Guests keep their
- * Guest Status and get no Notification; if any User is not the inviter's Mutual, nobody is invited.
+ * Makes the inviter's Mutuals Invited Guests of the Event and notifies them. Mutuals who already are the Event's Host,
+ * a Cohost or a Guest are left as they are and get no Notification; if any User is not the inviter's Mutual, nobody is
+ * invited.
  */
 export async function inviteMutuals(
-  db: Database, { event, inviter, userIds }: { event: Pick<Event, 'id' | 'title'>, inviter: SessionUser, userIds: string[] },
+  db: Database, { event, inviter, userIds }: { event: Pick<Event, 'id' | 'title' | 'host'>, inviter: SessionUser, userIds: string[] },
 ): Promise<InviteMutualsOutcome> {
   const mutualIds = new Set((await readMutuals(db, inviter.id)).map(({ id }) => id))
   if (!userIds.every((userId) => mutualIds.has(userId))) return 'Not a Mutual'
+  const invitableIds = new Set((await readInvitableMutuals(db, event, inviter.id)).map(({ id }) => id))
+  const inviteeIds = [...new Set(userIds)].filter((userId) => invitableIds.has(userId))
+  if (inviteeIds.length === 0) return 'Invited'
 
   await db.transaction(async (tx) => {
-    const invited = await tx.insert(guests).values([...new Set(userIds)].map((userId) => ({ eventId: event.id, userId, status: 'Invited' as const })))
+    const invited = await tx.insert(guests).values(inviteeIds.map((userId) => ({ eventId: event.id, userId, status: 'Invited' as const })))
       .onConflictDoNothing().returning({ userId: guests.userId })
     await notify(tx, invited.map(({ userId }) => userId), {
       kind: 'Guest invite',
