@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { guestSchema } from './rsvps.ts'
 
 /** The most characters a Comment may have. */
 export const MAX_COMMENT_LENGTH = 2000
@@ -34,13 +35,26 @@ export const commentWithRepliesSchema = commentSchema.extend({
 
 export type CommentWithReplies = z.infer<typeof commentWithRepliesSchema>
 
+/** A Photo Post: the Activity Feed post announcing a photo uploaded to the Event's Photo Album. */
+export const photoPostSchema = z.object({
+  id: z.uuid(),
+  kind: z.literal('Photo'),
+  author: guestSchema,
+  postedAt: z.iso.datetime({ offset: true }),
+  photo: z.object({ id: z.uuid(), url: z.string() }),
+})
+
+export type PhotoPost = z.infer<typeof photoPostSchema>
+
 /**
- * `GET /events/:id/activity-feed`: the Event's Comments in chronological order, each with its replies, and whether the
- * viewer may comment (SPEC 2.3: Hosts, Cohosts and Going or Maybe Guests; everyone else reads only).
+ * `GET /events/:id/activity-feed`: the Event's Comments in chronological order, each with its replies, whether the
+ * viewer may comment (SPEC 2.3: Hosts, Cohosts and Going or Maybe Guests; everyone else reads only), and its Photo Posts,
+ * oldest first.
  */
 export const activityFeedSchema = z.object({
   comments: z.array(commentWithRepliesSchema),
   viewerCanComment: z.boolean(),
+  photoPosts: z.array(photoPostSchema),
 })
 
 export type ActivityFeed = z.infer<typeof activityFeedSchema>

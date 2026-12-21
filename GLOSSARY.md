@@ -267,12 +267,23 @@ A message a Host sends to all or a subset of an Event's Guests.
 _Avoid_: Broadcast, announcement
 
 **Activity Feed**:
-The chronological stream of updates, Comments and photo posts on an Event.
+The chronological stream of updates, Comments and Photo Posts on an Event.
 _Avoid_: Wall, timeline
 
 **Comment**:
 A text post on an Event's Activity Feed by its Host, a Cohost or a Going or Maybe Guest, or a reply to one. Replies are one level deep: a reply can't be replied to, and the Comment's author gets a Notification. Everyone else who can see the Event reads Comments only. New Comments appear live while the Event page is open.
 _Avoid_: Message, wall post
+
+**Photo Album**:
+An Event's shared photos. Its Host, Cohosts and Going Guests upload photos from the library or camera; anyone who can see the Event views them in a grid and a full-screen viewer. A Host or Cohost deletes any photo, its uploader their own. Each photo uploaded posts a Photo Post to the Activity Feed.
+_Avoid_: Gallery, photo wall
+
+**Photo Post**:
+The Activity Feed post a photo uploaded to the Photo Album makes; its author is the photo's uploader. It goes when the photo is deleted.
+
+**Album Link**:
+An Event's Photo Album's custom-scheme link, `partiful-clone://album/{id}`, sent by Share album link. Any signed-in User who opens it views the Photo Album (after sign up or log in if needed); it creates no Guest.
+_Avoid_: Gallery link, share link
 
 **Notification**:
 An entry in a User's in-app inbox (the Notification inbox), unread until the User opens it or marks all read; Home's unread badge counts the unread ones. Delivery is mocked; there is no push or email.

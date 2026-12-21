@@ -222,15 +222,24 @@ export {
   type AutoRemindersRequest,
 } from './auto-reminders.ts'
 export {
+  albumLink,
+  photoAlbumSchema,
+  photoSchema,
+  type Photo,
+  type PhotoAlbum,
+} from './photo-album.ts'
+export {
   MAX_COMMENT_LENGTH,
   activityFeedSchema,
   activityFeedUpdateSchema,
   commentRequestSchema,
   commentSchema,
   commentWithRepliesSchema,
+  photoPostSchema,
   type ActivityFeed,
   type ActivityFeedUpdate,
   type Comment,
   type CommentRequest,
   type CommentWithReplies,
+  type PhotoPost,
 } from './activity-feed.ts'

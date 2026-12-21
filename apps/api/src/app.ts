@@ -8,6 +8,7 @@ import { registerAuthRoutes } from './auth-routes.ts'
 import { createNominatimLocationSearch, type LocationSearch } from './location-search.ts'
 import { registerLocationRoutes } from './location-routes.ts'
 import { createObjectStorage, type ObjectStorage } from './object-storage.ts'
+import { registerPhotoAlbumRoutes } from './photo-album-routes.ts'
 import { registerProfileRoutes } from './profile-routes.ts'
 import { closeRsvpsPastDeadline } from './rsvp-options.ts'
 import { createScheduler } from './scheduler.ts'
@@ -51,12 +52,13 @@ export function buildApp(
     database: (await isDatabaseReachable(sql)) ? 'ok' : 'unreachable',
   }))
 
-  // Images (profile photos, Covers) arrive as their raw bytes, typed by their Content-Type.
+  // Images (profile photos, Covers, Photo Album photos) arrive as their raw bytes, typed by their Content-Type.
   app.addContentTypeParser(IMAGE_CONTENT_TYPES, { parseAs: 'buffer', bodyLimit: MAX_IMAGE_BYTES }, (_request, body, done) => done(null, body))
 
   registerAuthRoutes(app, db, accessTokenSecret)
   registerEventRoutes(app, db, accessTokenSecret, objectStorage, clock)
   registerEventPreviewRoutes(app, db)
+  registerPhotoAlbumRoutes(app, db, accessTokenSecret, objectStorage)
   registerProfileRoutes(app, db, accessTokenSecret, objectStorage)
   registerLocationRoutes(app, accessTokenSecret, locationSearch)
   registerNotificationRoutes(app, db, accessTokenSecret)

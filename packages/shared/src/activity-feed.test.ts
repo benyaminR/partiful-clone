@@ -45,9 +45,28 @@ describe('commentRequestSchema', () => {
 
 describe('activityFeedSchema', () => {
   it('accepts Comments with their replies, and whether the viewer may comment', () => {
-    const feed = { comments: [{ ...comment, replies: [reply] }], viewerCanComment: false }
+    const feed = { comments: [{ ...comment, replies: [reply] }], viewerCanComment: false, photoPosts: [] }
 
     expect(activityFeedSchema.parse(feed)).toEqual(feed)
+  })
+
+  const photoPost = {
+    id: '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b',
+    kind: 'Photo',
+    author: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d', displayName: 'ada' },
+    postedAt: '2027-01-15T22:00:00.000Z',
+    photo: { id: '0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9', url: '/photos/0b1c2d3e-4f50-4617-8293-a4b5c6d7e8f9' },
+  }
+
+  it('accepts a Photo Post', () => {
+    const feed = { comments: [], viewerCanComment: true, photoPosts: [photoPost] }
+
+    expect(activityFeedSchema.parse(feed)).toEqual(feed)
+  })
+
+  it('rejects a Photo Post without its photo', () => {
+    const { photo: _photo, ...post } = photoPost
+    expect(activityFeedSchema.safeParse({ comments: [], viewerCanComment: true, photoPosts: [post] }).success).toBe(false)
   })
 })
 

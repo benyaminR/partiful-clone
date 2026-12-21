@@ -134,6 +134,13 @@
       "when": 1797847809819,
       "tag": "0018_activity_feed",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797848016034,
+      "tag": "0019_photo_album",
+      "breakpoints": true
     }
   ]
 }

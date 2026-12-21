@@ -1,13 +1,13 @@
 import type { FastifyInstance } from 'fastify'
 import { commentRequestSchema, type ActivityFeed, type ActivityFeedUpdate, type ApiError, type Comment, type Event } from '@partiful-clone/shared'
-import { canComment, findComment, postComment, readComments } from './activity-feed.ts'
+import { canComment, findComment, postComment, readComments, readPhotoPosts } from './activity-feed.ts'
 import type { Database } from './database.ts'
 import { EVENT_NOT_FOUND, findVisibleEvent } from './event-routes.ts'
 import { registerLiveRoute, type LiveUpdates } from './live-updates.ts'
 import { notify } from './notifications.ts'
 import { readSignedInUser } from './sessions.ts'
 
-/** An Event's Activity Feed: read it, post Comments and replies to it, and get them live while the Event page is open. */
+/** An Event's Activity Feed: read its Comments and Photo Posts, post Comments and replies to it, and get them live while the Event page is open. */
 export function registerActivityFeedRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string, liveUpdates: LiveUpdates): void {
   // Whoever can see the Event may listen, as they may read its Activity Feed.
   registerLiveRoute<{ id: string }>(app, {
@@ -26,7 +26,11 @@ export function registerActivityFeedRoutes(app: FastifyInstance, db: Database, a
 
     const event = await findVisibleEvent(db, request.params.id, user)
     if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
-    return { comments: await readComments(db, event.id), viewerCanComment: await canComment(db, event, user.id) } satisfies ActivityFeed
+    return {
+      comments: await readComments(db, event.id),
+      viewerCanComment: await canComment(db, event, user.id),
+      photoPosts: await readPhotoPosts(db, event.id),
+    } satisfies ActivityFeed
   })
 
   app.post<{ Params: { id: string } }>('/events/:id/comments', async (request, reply) => {

@@ -2,7 +2,7 @@
 // run `pnpm db:generate` after a change to write the migration into ./drizzle.
 import {
   DEFAULT_EFFECT, DEFAULT_RSVP_BUTTON_STYLE, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, NOTIFICATION_KINDS,
-  type Answer, type ChipInCurrency, type ChipInHandle, type ChipInRequirement, type CustomFieldIcon, type Effect, type GuestListDisplay, type QuestionKind, type Visibility,
+  type Answer, type ChipInCurrency, type ChipInHandle, type ChipInRequirement, type CustomFieldIcon, type Effect, type GuestListDisplay, type PhotoPost, type QuestionKind, type Visibility,
   type RsvpButtonStyle, type TicketCurrency, type Theme, type TitleFont,
 } from '@partiful-clone/shared'
 import { type AnyPgColumn, boolean, date, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
@@ -208,16 +208,26 @@ export const autoReminders = pgTable('auto_reminders', {
   startReminderSentAt: timestamp('start_reminder_sent_at', { withTimezone: true }),
 })
 
+/** A photo in an Event's Photo Album, uploaded by a Host, a Cohost or a Going Guest. The image is in object storage under `storageKey`. */
+export const photos = pgTable('photos', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  uploaderId: uuid('uploader_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  storageKey: text('storage_key').notNull().unique(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index('photos_event_id_idx').on(table.eventId)])
+
 /**
- * A post on an Event's Activity Feed. Comments are the only kind so far; a reply's `parent_id` is the Comment it
- * replies to, and replies are one level deep.
+ * A post on an Event's Activity Feed: a Comment or a Photo Post. A Comment has its `text`, and a reply's `parent_id` is
+ * the Comment it replies to (replies are one level deep); a Photo Post has its `photo_id` and goes with its photo.
  */
 export const feedPosts = pgTable('feed_posts', {
   id: uuid('id').primaryKey().defaultRandom(),
   eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
-  kind: text('kind').$type<'Comment'>().notNull().default('Comment'),
+  kind: text('kind').$type<'Comment' | PhotoPost['kind']>().notNull().default('Comment'),
   authorId: uuid('author_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   parentId: uuid('parent_id').references((): AnyPgColumn => feedPosts.id, { onDelete: 'cascade' }),
-  text: text('text').notNull(),
+  text: text('text'),
+  photoId: uuid('photo_id').references(() => photos.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('feed_posts_event_id_created_at_idx').on(table.eventId, table.createdAt)])

@@ -1,23 +1,20 @@
-// A link opened while signed out leads to Get Started first (ADR-0002). The Event or Cohost Link it
-// opens is kept here and opened once the User has signed up or logged in.
+// A link opened while signed out leads to Get Started first (ADR-0002). The Event Link, Cohost Link or Album Link
+// is kept here and opened once the User has signed up or logged in.
+
+/** The app path `/{segment}/{id}` a link opens, from a custom-scheme link, an Expo Go link or an app path. */
+function appPathOfLink(link: string, segment: 'e' | 'cohost' | 'album'): string | undefined {
+  const match = new RegExp(`^(?:[a-z][a-z0-9+.-]*://)?(?:[^/]*/--/)?/?${segment}/([^/?#]+)`, 'i').exec(link)
+  return match === null ? undefined : `/${segment}/${match[1]}`
+}
 
 /** The app path of the Event a link opens, from a custom-scheme link, an Expo Go link or an app path. */
-export function eventPathOfLink(link: string): string | undefined {
-  const match = /^(?:[a-z][a-z0-9+.-]*:\/\/)?(?:[^/]*\/--\/)?\/?e\/([^/?#]+)/i.exec(link)
-  return match === null ? undefined : `/e/${match[1]}`
-}
-
-/** The app path of the Cohost Link a link opens, from a custom-scheme link, an Expo Go link or an app path. */
-function cohostLinkPathOfLink(link: string): string | undefined {
-  const match = /^(?:[a-z][a-z0-9+.-]*:\/\/)?(?:[^/]*\/--\/)?\/?cohost\/([^/?#]+)/i.exec(link)
-  return match === null ? undefined : `/cohost/${match[1]}`
-}
+export const eventPathOfLink = (link: string): string | undefined => appPathOfLink(link, 'e')
 
 let deferredPath: string | undefined
 
-/** Keeps the Event or Cohost Link `link` opens, or forgets the kept one if it opens neither. */
+/** Keeps the app path an Event Link, Cohost Link or Album Link opens, or forgets the kept one if `link` is none of them. */
 export function rememberDeferredLink(link: string): void {
-  deferredPath = eventPathOfLink(link) ?? cohostLinkPathOfLink(link)
+  deferredPath = eventPathOfLink(link) ?? appPathOfLink(link, 'cohost') ?? appPathOfLink(link, 'album')
 }
 
 /** The kept path, which is then forgotten. */
