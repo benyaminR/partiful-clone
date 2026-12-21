@@ -1,8 +1,11 @@
 import type { CreateEventRequest } from '@partiful-clone/shared'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
+import { savePickedCover, type PickedCover } from '@/features/covers/picked-cover'
+import { CoverImage } from '@/features/covers/cover-image'
+import { CoverPicker } from '@/features/covers/cover-picker'
 import { API_URL } from '@/features/health/api-url'
 import { createEvent, publishEvent, updateEvent } from './event-api'
 import { readEventEditorInput, toEventEditorInput, type EventEditorInput } from './event-editor-input'
@@ -24,20 +27,31 @@ interface EditorAction {
   submit(request: CreateEventRequest): Promise<string | undefined>
 }
 
+/** Gives a just-created Event the Cover its Host picked, then Publishes it if they asked to. */
+async function coverAndPublish(eventId: string, cover: PickedCover | undefined, shouldPublish: boolean, fetcher: typeof fetch) {
+  const covered = cover !== undefined ? await savePickedCover(API_URL, eventId, cover, fetcher) : undefined
+  const published = shouldPublish ? await publishEvent(API_URL, eventId, fetcher) : undefined
+  return { covered, published }
+}
+
 /** The single scrolling Event editor: a Host fills in the Event, then saves it as a Draft or Publishes it. */
 export function EventEditorScreen() {
   const { authorizedFetch } = useSession()
   const [formKey, setFormKey] = useState(0)
+  const [cover, setCover] = useState<PickedCover>()
+  const [isPickingCover, setIsPickingCover] = useState(false)
 
   async function submit(request: CreateEventRequest, { shouldPublish }: { shouldPublish: boolean }) {
     const created = await createEvent(API_URL, request, authorizedFetch)
     if (!created.isOk) return created.message
-    const published = shouldPublish ? await publishEvent(API_URL, created.event.id, authorizedFetch) : undefined
+    const { covered, published } = await coverAndPublish(created.event.id, cover, shouldPublish, authorizedFetch)
 
     // The Draft exists now, even if publishing it failed: open its Event page, where its Host can
     // Publish again, instead of keeping the editor, whose next submit would create a second Event.
+    if (covered?.isOk === false) Alert.alert('Your cover wasn\'t saved', covered.message)
     if (published?.isOk === false) Alert.alert('Saved as a Draft', published.message)
     setFormKey((key) => key + 1)
+    setCover(undefined)
     router.push(`/e/${created.event.id}`)
     return undefined
   }
@@ -46,6 +60,16 @@ export function EventEditorScreen() {
     <EventEditorForm
       key={formKey}
       initialInput={blankInput()}
+      header={(
+        <>
+          <Pressable testID="event-cover" accessibilityRole="button" accessibilityLabel="Pick a cover" onPress={() => setIsPickingCover(true)}>
+            {cover === undefined
+              ? <View style={eventStyles.coverPlaceholder}><Text style={eventStyles.secondaryButtonText}>Add a cover</Text></View>
+              : <CoverImage testID="event-cover-image" cover={cover} />}
+          </Pressable>
+          <CoverPicker isVisible={isPickingCover} onClose={() => setIsPickingCover(false)} onPick={setCover} />
+        </>
+      )}
       actions={[
         { label: 'Publish', testID: 'event-publish', isPrimary: true, submit: (request) => submit(request, { shouldPublish: true }) },
         { label: 'Save Draft', testID: 'event-save-draft', isPrimary: false, submit: (request) => submit(request, { shouldPublish: false }) },
@@ -92,7 +116,8 @@ export function EventEditScreen() {
   )
 }
 
-function EventEditorForm({ initialInput, actions }: { initialInput: EventEditorInput, actions: EditorAction[] }) {
+/** The editor's fields and buttons, under an optional `header` such as the new Event's cover picker. */
+function EventEditorForm({ initialInput, header, actions }: { initialInput: EventEditorInput, header?: ReactNode, actions: EditorAction[] }) {
   const [input, setInput] = useState(initialInput)
   const [message, setMessage] = useState<string>()
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -114,6 +139,8 @@ function EventEditorForm({ initialInput, actions }: { initialInput: EventEditorI
 
   return (
     <ScrollView contentContainerStyle={eventStyles.scroll} keyboardShouldPersistTaps="handled">
+      {header}
+
       <TextInput testID="event-title" style={[eventStyles.input, eventStyles.titleInput]} placeholder="Untitled Event" {...field('title')} />
 
       <Text style={eventStyles.label}>Starts</Text>

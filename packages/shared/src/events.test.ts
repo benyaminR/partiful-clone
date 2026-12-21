@@ -56,6 +56,7 @@ describe('eventSchema', () => {
       description: null,
       host: { id: '7f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'ada' },
       viewerRole: 'Host',
+      cover: null,
     }
     expect(eventSchema.parse(event)).toEqual(event)
   })
@@ -65,6 +66,10 @@ describe('eventSchema', () => {
     expect(eventSchema.shape.viewerRole.safeParse('Cohost').success).toBe(true)
     expect(eventSchema.shape.viewerRole.safeParse(null).success).toBe(true)
     expect(eventSchema.shape.viewerRole.safeParse('Guest').success).toBe(false)
+  })
+
+  it('accepts an Event with a Poster as its Cover', () => {
+    expect(eventSchema.shape.cover.parse({ kind: 'Poster', posterId: 'holiday-snowfall' })).toEqual({ kind: 'Poster', posterId: 'holiday-snowfall' })
   })
 
   it('rejects an unknown Event Status', () => {

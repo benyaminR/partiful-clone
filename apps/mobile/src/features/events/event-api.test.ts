@@ -1,4 +1,4 @@
-import { createEvent, fetchEvent, fetchHomeEvents, publishEvent, rsvp, updateEvent } from './event-api'
+import { createEvent, fetchEvent, fetchHomeEvents, pickPoster, publishEvent, rsvp, updateEvent, uploadCover } from './event-api'
 
 const event = {
   id: '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
@@ -11,6 +11,7 @@ const event = {
   description: null,
   host: { id: '7f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'ada' },
   viewerRole: 'Host',
+  cover: null,
 }
 
 const eventPage = {
@@ -132,5 +133,55 @@ describe('rsvp', () => {
     const api = respondWith(409, { error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' })
 
     await expect(rsvp('http://api', event.id, 'Maybe', api.fetcher)).resolves.toEqual({ isOk: false, message: 'This Event isn\'t accepting RSVPs' })
+  })
+})
+
+describe('pickPoster', () => {
+  it('puts the Poster as the Event\'s Cover and gives the Event with it', async () => {
+    const withPoster = { ...event, cover: { kind: 'Poster', posterId: 'holiday-snowfall' } }
+    const api = respondWith(200, withPoster)
+
+    await expect(pickPoster('http://api', event.id, 'holiday-snowfall', api.fetcher)).resolves.toEqual({ isOk: true, event: withPoster })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/cover`, method: 'PUT', body: { posterId: 'holiday-snowfall' } }])
+  })
+})
+
+describe('uploadCover', () => {
+  const withUpload = { ...event, cover: { kind: 'Upload', url: '/covers/0b1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10' } }
+  const image = new Blob(['image-bytes'])
+  const readFile = (async () => new Response(image)) as unknown as typeof fetch
+
+  /** A fetch that answers `status` with `body` and records each upload's URL, method and Content-Type. */
+  function answerUpload(status = 200, body: unknown = withUpload) {
+    const uploads: { url: string, method?: string, contentType: string | null }[] = []
+    const fetcher = (async (url: string, init: RequestInit = {}) => {
+      uploads.push({ url, method: init.method, contentType: new Headers(init.headers).get('content-type') })
+      return new Response(JSON.stringify(body), { status })
+    }) as typeof fetch
+    return { fetcher, uploads }
+  }
+
+  it('sends the picked image\'s bytes typed by its media type', async () => {
+    const api = answerUpload()
+
+    const result = await uploadCover('http://api', event.id, { uri: 'file:///cover.png', mimeType: 'image/png' }, api.fetcher, readFile)
+
+    expect(result).toEqual({ isOk: true, event: withUpload })
+    expect(api.uploads).toEqual([{ url: `http://api/events/${event.id}/cover/upload`, method: 'PUT', contentType: 'image/png' }])
+  })
+
+  it('types an image without a media type as JPEG', async () => {
+    const api = answerUpload()
+
+    await uploadCover('http://api', event.id, { uri: 'file:///cover' }, api.fetcher, readFile)
+
+    expect(api.uploads[0]?.contentType).toBe('image/jpeg')
+  })
+
+  it('gives the API\'s message for an image it does not take', async () => {
+    const api = answerUpload(415, { error: 'unsupported_image', message: 'Choose a JPEG, PNG, HEIC or WebP image' })
+
+    await expect(uploadCover('http://api', event.id, { uri: 'file:///cover.gif', mimeType: 'image/gif' }, api.fetcher, readFile))
+      .resolves.toEqual({ isOk: false, message: 'Choose a JPEG, PNG, HEIC or WebP image' })
   })
 })

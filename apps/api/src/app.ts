@@ -7,6 +7,7 @@ import { registerProfileRoutes } from './profile-routes.ts'
 import { readConfig } from './config.ts'
 import { registerEventRoutes } from './event-routes.ts'
 import { isDatabaseReachable, type Sql } from './database.ts'
+import { IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES } from './images.ts'
 import * as schema from './schema.ts'
 
 export interface AppDependencies {
@@ -32,8 +33,11 @@ export function buildApp(
     database: (await isDatabaseReachable(sql)) ? 'ok' : 'unreachable',
   }))
 
+  // Images (profile photos, Covers) arrive as their raw bytes, typed by their Content-Type.
+  app.addContentTypeParser(IMAGE_CONTENT_TYPES, { parseAs: 'buffer', bodyLimit: MAX_IMAGE_BYTES }, (_request, body, done) => done(null, body))
+
   registerAuthRoutes(app, db, accessTokenSecret)
-  registerEventRoutes(app, db, accessTokenSecret)
+  registerEventRoutes(app, db, accessTokenSecret, objectStorage)
   registerProfileRoutes(app, db, accessTokenSecret, objectStorage)
 
   return app

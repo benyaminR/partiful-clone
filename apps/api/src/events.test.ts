@@ -64,6 +64,7 @@ describe('POST /events', () => {
       description: 'Bring snacks',
       host: { id: host.user.id, displayName: emailName },
       viewerRole: 'Host',
+      cover: null,
     })
   })
 

@@ -45,6 +45,14 @@ _Avoid_: Friend, connection
 A gathering with a title, date, location and Guests, created by a Host.
 _Avoid_: Party, invite, listing
 
+**Cover**:
+The image at the top of an Event, shown on its Event page and Home cards: a Poster from the library or an image the Host uploaded.
+_Avoid_: Banner, header image, hero
+
+**Poster**:
+An original image in the bundled library a Host picks a Cover from, filed under one or more categories (Trending, Birthday, Thanksgiving, Holiday, …). Never Partiful's own artwork.
+_Avoid_: Template, background
+
 **Event Status**:
 Where an Event is in its lifecycle: Draft, Published, or Cancelled. An Event is Past once its end time (or start + 6h) has passed.
 _Avoid_: State

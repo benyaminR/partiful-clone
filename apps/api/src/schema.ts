@@ -40,6 +40,10 @@ export const events = pgTable('events', {
   timezone: text('timezone').notNull(),
   locationText: text('location_text'),
   description: text('description'),
+  /** The Poster from the bundled library that is the Event's Cover, if the Host picked one. */
+  coverPosterId: text('cover_poster_id'),
+  /** Key of the image the Host uploaded as the Event's Cover, in object storage. */
+  coverUploadKey: text('cover_upload_key'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('events_host_id_idx').on(table.hostId)])
 

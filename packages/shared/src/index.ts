@@ -16,6 +16,17 @@ export {
   type SignUpRequest,
 } from './auth.ts'
 export {
+  POSTERS,
+  POSTER_CATEGORIES,
+  pickPosterRequestSchema,
+  coverSchema,
+  type PickPosterRequest,
+  type Cover,
+  type Poster,
+  type PosterCategory,
+  type PosterId,
+} from './covers.ts'
+export {
   EVENT_HOST_ROLES,
   EVENT_STATUSES,
   LINK_SCHEME,

@@ -1,8 +1,11 @@
-import { RSVP_GUEST_STATUSES, type EventPage, type GuestListPreview, type RsvpRequest } from '@partiful-clone/shared'
+import { RSVP_GUEST_STATUSES, type Cover, type EventPage, type GuestListPreview, type RsvpRequest } from '@partiful-clone/shared'
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
+import { savePickedCover, type PickedCover } from '@/features/covers/picked-cover'
+import { CoverImage } from '@/features/covers/cover-image'
+import { CoverPicker } from '@/features/covers/cover-picker'
 import { API_URL } from '@/features/health/api-url'
 import { publishEvent, rsvp } from './event-api'
 import { formatEventTime } from './format-event-time'
@@ -43,6 +46,12 @@ export function EventPageScreen() {
     }
   }
 
+  async function changeCover(cover: PickedCover) {
+    const result = await savePickedCover(API_URL, id, cover, authorizedFetch)
+    if (result.isOk) setEvent((page) => page === undefined ? undefined : { ...page, ...result.event })
+    else setMessage(result.message)
+  }
+
   if (event === undefined) {
     return (
       <View style={eventStyles.centered}>
@@ -55,6 +64,7 @@ export function EventPageScreen() {
     <View style={eventStyles.screen}>
       <ScrollView contentContainerStyle={[eventStyles.scroll, event.viewerRole !== null && eventStyles.scrollAboveActionBar]}>
         <Stack.Screen options={{ title: event.title }} />
+        <EventPageCover cover={event.cover} isHost={event.viewerRole === 'Host'} onPick={changeCover} />
         <EventDetails event={event} />
         <GuestListPreviewCard preview={event.guestListPreview} />
         {event.acceptsRsvps && (
@@ -132,6 +142,24 @@ function GuestListPreviewCard({ preview }: { preview: GuestListPreview }) {
       )}
       <Text testID="guest-list-counts" style={eventStyles.detail}>{formatGuestCounts(preview.counts)}</Text>
     </View>
+  )
+}
+
+/** The Event's Cover and, for its Host, the button that opens the Cover picker. */
+function EventPageCover({ cover, isHost, onPick }: { cover: Cover | null, isHost: boolean, onPick: (cover: PickedCover) => void }) {
+  const [isPickingCover, setIsPickingCover] = useState(false)
+  return (
+    <>
+      <CoverImage testID="event-page-cover" cover={cover} />
+      {isHost && (
+        <>
+          <Pressable testID="event-page-change-cover" accessibilityRole="button" style={eventStyles.secondaryButton} onPress={() => setIsPickingCover(true)}>
+            <Text style={eventStyles.secondaryButtonText}>{cover === null ? 'Add a cover' : 'Change cover'}</Text>
+          </Pressable>
+          <CoverPicker isVisible={isPickingCover} onClose={() => setIsPickingCover(false)} onPick={onPick} />
+        </>
+      )}
+    </>
   )
 }
 
