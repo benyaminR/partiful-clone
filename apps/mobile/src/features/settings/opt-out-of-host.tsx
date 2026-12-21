@@ -6,7 +6,7 @@ import { eventStyles } from '@/features/events/event-styles'
 import { API_URL } from '@/features/health/api-url'
 import { optOutOfHost } from './safety-api'
 
-/** On an invite: Opt-Out of the Event's Host's invites, then a note saying no more will come. */
+/** On the Event page of an Event the viewer is Invited to: Opt-Out of the Event's Host's invites, then a note saying no more will come. */
 export function OptOutOfHost({ host }: { host: Event['host'] }) {
   const { authorizedFetch } = useSession()
   const [hasOptedOut, setHasOptedOut] = useState(false)

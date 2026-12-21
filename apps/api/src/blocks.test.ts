@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, inject, it } from 'vitest'
 import {
-  activityFeedSchema, blockListSchema, eventSchema, homeEventsResponseSchema, invitePickerSchema, notificationInboxSchema, sessionSchema,
+  activityFeedSchema, blastSchema, blockListSchema, eventSchema, homeEventsResponseSchema, invitePickerSchema, notificationInboxSchema, sessionSchema,
 } from '@partiful-clone/shared'
 import { buildApp } from './app.ts'
 import { createDatabase } from './database.ts'
@@ -192,6 +192,38 @@ describe('Block and comments', () => {
 
     expect((await comment(ada.headers, event.id)).statusCode).toBe(201)
     expect((await comment(linus.headers, event.id)).statusCode).toBe(201)
+  })
+
+  it('keeps a blocked Cohost from commenting on the blocker\'s Event', async () => {
+    const ada = await signUpUser()
+    const grace = await signUpUser()
+    const event = await createPublishedEvent(ada.headers)
+    await rsvp(grace.headers, event.id, 'Going')
+    const promoted = await app.inject({ method: 'POST', url: `/events/${event.id}/cohosts`, headers: ada.headers, payload: { userId: grace.user.id } })
+    expect(promoted.statusCode).toBe(200)
+    await block(ada.headers, grace.user.id)
+
+    const answer = await comment(grace.headers, event.id)
+
+    expect(answer.statusCode).toBe(403)
+    expect(answer.json()).toMatchObject({ error: 'cannot_comment' })
+  })
+
+  it('keeps a blocked Guest from replying to a Blast on the blocker\'s Event', async () => {
+    const ada = await signUpUser()
+    const grace = await signUpUser()
+    const event = await createPublishedEvent(ada.headers)
+    await rsvp(grace.headers, event.id, 'Going')
+    const sent = await app.inject({ method: 'POST', url: `/events/${event.id}/blasts`, headers: ada.headers, payload: { text: 'Doors at 7', recipients: ['Going'] } })
+    const blast = blastSchema.parse(sent.json())
+    await block(ada.headers, grace.user.id)
+
+    const answer = await app.inject({ method: 'POST', url: `/events/${event.id}/blasts/${blast.id}/replies`, headers: grace.headers, payload: { text: 'Yes!' } })
+
+    expect(answer.statusCode).toBe(403)
+    expect(answer.json()).toMatchObject({ error: 'cannot_reply' })
+    const feed = activityFeedSchema.parse((await app.inject({ method: 'GET', url: `/events/${event.id}/activity-feed`, headers: ada.headers })).json())
+    expect(feed.blasts[0]?.replies).toEqual([])
   })
 })
 

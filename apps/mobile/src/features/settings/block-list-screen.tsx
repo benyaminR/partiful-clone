@@ -30,7 +30,7 @@ export function BlockListScreen() {
 
   return (
     <ScrollView contentContainerStyle={settingsStyles.screen}>
-      <Text style={settingsStyles.hint}>People you Block can't see your profile, comment on your Events or invite you.</Text>
+      <Text style={settingsStyles.hint}>Users you Block can't see your profile, comment on your Events or invite you.</Text>
       {blockedUsers === undefined && message === undefined && <ActivityIndicator />}
       {message !== undefined && <Text testID="block-list-error" style={settingsStyles.error}>{message}</Text>}
       {blockedUsers?.length === 0 && <Text testID="block-list-empty" style={settingsStyles.hint}>You haven't blocked anyone.</Text>}

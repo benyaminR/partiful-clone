@@ -5,7 +5,7 @@ import { settingsStyles } from './settings-styles'
 export function HelpScreen() {
   return (
     <ScrollView contentContainerStyle={settingsStyles.screen}>
-      <Text style={settingsStyles.hint}>Questions about an Event? Ask its Host in the Activity Feed, or use Help/Support in its More menu.</Text>
+      <Text style={settingsStyles.hint}>Questions about an Event? Ask its Host in the Activity Feed. Hosts and Cohosts find Help/Support in its Event Settings menu.</Text>
     </ScrollView>
   )
 }

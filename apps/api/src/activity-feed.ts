@@ -17,11 +17,11 @@ const COMMENTING_GUEST_STATUSES: readonly GuestStatus[] = ['Going', 'Maybe']
 
 /**
  * Whether `userId` may comment on the Event's Activity Feed: its Hosts, Cohosts and Going or Maybe Guests may (SPEC 2.3),
- * unless the Event's Host Blocks them (SPEC 2.5).
+ * unless the Event's Host Blocks them, even as a Cohost (SPEC 2.5).
  */
 export async function canComment(db: Database, event: Pick<Event, 'id' | 'viewerRole' | 'host'>, userId: string): Promise<boolean> {
-  if (event.viewerRole !== null) return true
   if (await isBlocked(db, event.host.id, userId)) return false
+  if (event.viewerRole !== null) return true
   const guest = await readGuest(db, event.id, userId)
   return guest !== null && COMMENTING_GUEST_STATUSES.includes(guest.status)
 }

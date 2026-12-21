@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { blastReplyRequestSchema, blastRequestSchema, type ApiError, type BlastImage } from '@partiful-clone/shared'
 import { blastImageKey, blastImageStorageKey, findVisibleBlast, replyToBlast, sendBlast } from './blasts.ts'
+import { isBlocked } from './blocks.ts'
 import type { Database } from './database.ts'
 import { EVENT_NOT_FOUND, findVisibleEvent } from './event-routes.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
@@ -56,6 +57,8 @@ export function registerBlastRoutes(app: FastifyInstance, db: Database, accessTo
     const blastId = z.uuid().safeParse(request.params.blastId)
     const blast = blastId.success ? await findVisibleBlast(db, event, blastId.data, user.id) : undefined
     if (blast === undefined) return reply.code(404).send(BLAST_NOT_FOUND)
+    // A User the Event's Host Blocks can't comment on the Host's Event, and a reply to a Blast lands on its Activity Feed (SPEC 2.5).
+    if (await isBlocked(db, event.host.id, user.id)) return reply.code(403).send(CANNOT_REPLY)
 
     const parsed = blastReplyRequestSchema.safeParse(request.body)
     if (!parsed.success) return reply.code(400).send(invalidRequest(parsed.error))
@@ -79,4 +82,5 @@ const invalidRequest = (error: z.ZodError): ApiError => ({ error: 'invalid_reque
 const UNAUTHENTICATED: ApiError = { error: 'unauthenticated', message: 'Log in to continue' }
 const NOT_A_HOST: ApiError = { error: 'not_a_host', message: 'Only the Event\'s Host and Cohosts can send a Blast' }
 const BLAST_NOT_FOUND: ApiError = { error: 'blast_not_found', message: 'This Blast does not exist' }
+const CANNOT_REPLY: ApiError = { error: 'cannot_reply', message: 'You can\'t reply to this Blast' }
 const BLAST_IMAGE_NOT_FOUND: ApiError = { error: 'blast_image_not_found', message: 'This image does not exist' }
