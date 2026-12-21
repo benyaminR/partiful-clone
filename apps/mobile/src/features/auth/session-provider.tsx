@@ -1,18 +1,18 @@
-import type { SessionResponse } from '@partiful-clone/shared'
+import type { Session } from '@partiful-clone/shared'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { API_URL } from '@/features/health/api-url'
 import { secureSessionStorage } from './secure-session-storage'
 import { forgetSession, restoreSession } from './session-lifecycle'
 
-type SessionState =
+type SessionStage =
   | { status: 'restoring' }
   | { status: 'signed-out' }
-  | { status: 'signed-in', session: SessionResponse }
+  | { status: 'signed-in', session: Session }
 
 interface SessionContextValue {
-  state: SessionState
+  stage: SessionStage
   /** Keeps a session from sign up or log in, so it survives app restarts. */
-  startSession(session: SessionResponse): Promise<void>
+  startSession(session: Session): Promise<void>
   logOut(): Promise<void>
 }
 
@@ -20,27 +20,30 @@ const SessionContext = createContext<SessionContextValue | undefined>(undefined)
 
 /** Restores the stored session on start and holds the signed-in User for every screen. */
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<SessionState>({ status: 'restoring' })
+  const [stage, setStage] = useState<SessionStage>({ status: 'restoring' })
 
   useEffect(() => {
     let isMounted = true
     restoreSession(API_URL, secureSessionStorage).then((session) => {
-      if (isMounted) setState(session === undefined ? { status: 'signed-out' } : { status: 'signed-in', session })
+      if (isMounted) setStage(session === undefined ? { status: 'signed-out' } : { status: 'signed-in', session })
     })
     return () => { isMounted = false }
   }, [])
 
-  const startSession = useCallback(async (session: SessionResponse) => {
+  const startSession = useCallback(async (session: Session) => {
     await secureSessionStorage.saveSession(session)
-    setState({ status: 'signed-in', session })
+    setStage({ status: 'signed-in', session })
   }, [])
 
   const logOut = useCallback(async () => {
-    if (state.status === 'signed-in') await forgetSession(API_URL, secureSessionStorage, state.session)
-    setState({ status: 'signed-out' })
-  }, [state])
+    try {
+      if (stage.status === 'signed-in') await forgetSession(API_URL, secureSessionStorage, stage.session)
+    } finally {
+      setStage({ status: 'signed-out' })
+    }
+  }, [stage])
 
-  const value = useMemo(() => ({ state, startSession, logOut }), [state, startSession, logOut])
+  const value = useMemo(() => ({ stage, startSession, logOut }), [stage, startSession, logOut])
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>
 }
 

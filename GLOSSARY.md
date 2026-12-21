@@ -8,6 +8,9 @@ A social event-planning app: people create Events, invite Guests, collect RSVPs,
 A person with an account (email and password). Every participant in the app is a User.
 _Avoid_: Account, member (unqualified), person
 
+**Session**:
+A signed-in User's proof of identity on one device: a short-lived access token and the refresh token that renews it. Log out ends only that Session.
+
 **Host**:
 The User who created an Event. Exactly one per Event; cannot be removed.
 _Avoid_: Owner, creator, organizer

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { API_URL } from '@/features/health/api-url'
 import { logIn } from './auth-api'
-import { readLogInForm } from './auth-forms'
+import { readLogInInput } from './auth-input'
 import { authStyles } from './auth-styles'
 import { useSession } from './session-provider'
 
@@ -15,11 +15,11 @@ export function LogInScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   async function submit() {
-    const form = readLogInForm({ email, password })
-    if (!form.isValid) return setMessage(form.message)
+    const input = readLogInInput({ email, password })
+    if (!input.isValid) return setMessage(input.message)
 
     setIsSubmitting(true)
-    const result = await logIn(API_URL, form.request)
+    const result = await logIn(API_URL, input.request)
     setIsSubmitting(false)
     if (!result.isSignedIn) return setMessage(result.message)
     await startSession(result.session)

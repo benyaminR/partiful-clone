@@ -13,10 +13,10 @@ export default function RootLayout() {
 
 /** Signed-out Users only reach Get Started, Sign up and Log in; signed-in Users only the tabs. */
 function RootNavigator() {
-  const { state } = useSession()
-  if (state.status === 'restoring') return null
+  const { stage } = useSession()
+  if (stage.status === 'restoring') return null
 
-  const isSignedIn = state.status === 'signed-in'
+  const isSignedIn = stage.status === 'signed-in'
   return (
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={isSignedIn} redirectTo="get-started">

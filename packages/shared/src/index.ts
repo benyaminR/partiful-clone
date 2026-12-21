@@ -1,16 +1,17 @@
 export { healthResponseSchema, type HealthResponse } from './health.ts'
 export {
+  MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
-  errorResponseSchema,
+  apiErrorSchema,
   logInRequestSchema,
   refreshRequestSchema,
-  sessionResponseSchema,
+  sessionSchema,
   sessionUserSchema,
   signUpRequestSchema,
-  type ErrorResponse,
+  type ApiError,
   type LogInRequest,
   type RefreshRequest,
-  type SessionResponse,
+  type Session,
   type SessionUser,
   type SignUpRequest,
 } from './auth.ts'

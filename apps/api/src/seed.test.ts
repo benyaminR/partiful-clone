@@ -16,8 +16,8 @@ describe('seedDatabase', () => {
     await seedDatabase(db)
 
     for (const email of ['ada@partiful-clone.test', 'grace@partiful-clone.test']) {
-      const response = await app.inject({ method: 'POST', url: '/auth/log-in', payload: { email, password: 'partiful-test' } })
-      expect(response.statusCode).toBe(200)
+      const answer = await app.inject({ method: 'POST', url: '/auth/log-in', payload: { email, password: 'partiful-test' } })
+      expect(answer.statusCode).toBe(200)
     }
   })
 

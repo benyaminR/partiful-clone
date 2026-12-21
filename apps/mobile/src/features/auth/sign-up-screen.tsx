@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { API_URL } from '@/features/health/api-url'
 import { signUp } from './auth-api'
-import { readSignUpForm } from './auth-forms'
+import { readSignUpInput } from './auth-input'
 import { authStyles } from './auth-styles'
 import { useSession } from './session-provider'
 
@@ -16,11 +16,11 @@ export function SignUpScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   async function submit() {
-    const form = readSignUpForm({ email, password, acceptedTerms })
-    if (!form.isValid) return setMessage(form.message)
+    const input = readSignUpInput({ email, password, acceptedTerms })
+    if (!input.isValid) return setMessage(input.message)
 
     setIsSubmitting(true)
-    const result = await signUp(API_URL, form.request)
+    const result = await signUp(API_URL, input.request)
     setIsSubmitting(false)
     if (!result.isSignedIn) return setMessage(result.message)
     await startSession(result.session)

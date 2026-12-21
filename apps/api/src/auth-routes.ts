@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { eq } from 'drizzle-orm'
-import { logInRequestSchema, refreshRequestSchema, signUpRequestSchema, type ErrorResponse } from '@partiful-clone/shared'
+import { logInRequestSchema, refreshRequestSchema, signUpRequestSchema, type ApiError } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
 import { hashPassword, isPasswordCorrect } from './passwords.ts'
 import { users } from './schema.ts'
@@ -18,7 +18,7 @@ export function registerAuthRoutes(app: FastifyInstance, db: Database, accessTok
       .onConflictDoNothing({ target: users.email })
       .returning({ id: users.id, email: users.email })
     if (user === undefined) {
-      return reply.code(409).send({ error: 'email_taken', message: 'This email is already signed up. Log in instead.' } satisfies ErrorResponse)
+      return reply.code(409).send({ error: 'email_taken', message: 'This email is already signed up. Log in instead.' } satisfies ApiError)
     }
 
     return reply.code(201).send(await startSession(db, accessTokenSecret, user))
@@ -31,7 +31,7 @@ export function registerAuthRoutes(app: FastifyInstance, db: Database, accessTok
     const { email, password } = parsed.data
     const [user] = await db.select().from(users).where(eq(users.email, email))
     if (user === undefined || !(await isPasswordCorrect(password, user.passwordHash))) {
-      return reply.code(401).send({ error: 'invalid_credentials', message: 'Email or password is incorrect' } satisfies ErrorResponse)
+      return reply.code(401).send({ error: 'invalid_credentials', message: 'Email or password is incorrect' } satisfies ApiError)
     }
 
     return startSession(db, accessTokenSecret, { id: user.id, email: user.email })
@@ -43,7 +43,7 @@ export function registerAuthRoutes(app: FastifyInstance, db: Database, accessTok
 
     const session = await renewSession(db, accessTokenSecret, parsed.data.refreshToken)
     if (session === undefined) {
-      return reply.code(401).send({ error: 'invalid_refresh_token', message: 'Your session has ended. Log in again.' } satisfies ErrorResponse)
+      return reply.code(401).send({ error: 'invalid_refresh_token', message: 'Your session has ended. Log in again.' } satisfies ApiError)
     }
 
     return session
@@ -60,13 +60,13 @@ export function registerAuthRoutes(app: FastifyInstance, db: Database, accessTok
   app.get('/me', async (request, reply) => {
     const user = await readSignedInUser(request.headers.authorization, accessTokenSecret)
     if (user === undefined) {
-      return reply.code(401).send({ error: 'unauthenticated', message: 'Log in to continue' } satisfies ErrorResponse)
+      return reply.code(401).send({ error: 'unauthenticated', message: 'Log in to continue' } satisfies ApiError)
     }
 
     return user
   })
 }
 
-function invalidRequest(message = 'The request is invalid'): ErrorResponse {
+function invalidRequest(message = 'The request is invalid'): ApiError {
   return { error: 'invalid_request', message }
 }

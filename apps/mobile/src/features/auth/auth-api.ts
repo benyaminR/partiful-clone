@@ -1,14 +1,14 @@
 import {
-  errorResponseSchema,
-  sessionResponseSchema,
+  apiErrorSchema,
+  sessionSchema,
   type LogInRequest,
-  type SessionResponse,
+  type Session,
   type SignUpRequest,
 } from '@partiful-clone/shared'
 
 /** What the API made of a sign up, log in or refresh: a session, or a message to show. */
 export type AuthResult =
-  | { isSignedIn: true, session: SessionResponse }
+  | { isSignedIn: true, session: Session }
   | { isSignedIn: false, message: string, hasSessionEnded?: true }
 
 const UNREACHABLE = 'Can\'t reach the server. Try again.'
@@ -39,22 +39,22 @@ export async function logOut(apiUrl: string, refreshToken: string, fetcher: type
 
 /** An AuthResult that still carries the HTTP status of a refusal. */
 type SessionRequestResult =
-  | { isSignedIn: true, session: SessionResponse }
+  | { isSignedIn: true, session: Session }
   | { isSignedIn: false, message: string, status?: number }
 
 async function requestSession(fetcher: typeof fetch, url: string, body: object): Promise<SessionRequestResult> {
-  let response: Response
+  let answer: Response
   try {
-    response = await postJson(fetcher, url, body)
+    answer = await postJson(fetcher, url, body)
   } catch {
     return { isSignedIn: false, message: UNREACHABLE }
   }
-  const json: unknown = await response.json().catch(() => undefined)
-  if (!response.ok) {
-    const error = errorResponseSchema.safeParse(json)
-    return { isSignedIn: false, message: error.success ? error.data.message : UNEXPECTED, status: response.status }
+  const json: unknown = await answer.json().catch(() => undefined)
+  if (!answer.ok) {
+    const error = apiErrorSchema.safeParse(json)
+    return { isSignedIn: false, message: error.success ? error.data.message : UNEXPECTED, status: answer.status }
   }
-  const session = sessionResponseSchema.safeParse(json)
+  const session = sessionSchema.safeParse(json)
   return session.success ? { isSignedIn: true, session: session.data } : { isSignedIn: false, message: UNEXPECTED }
 }
 

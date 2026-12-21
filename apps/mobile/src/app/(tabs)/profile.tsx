@@ -3,10 +3,10 @@ import { useSession } from '@/features/auth/session-provider'
 import { PlaceholderScreen } from '@/features/placeholder-screen'
 
 export default function ProfileScreen() {
-  const { state, logOut } = useSession()
+  const { stage, logOut } = useSession()
   return (
     <PlaceholderScreen title="Profile">
-      {state.status === 'signed-in' && <Text>{state.session.user.email}</Text>}
+      {stage.status === 'signed-in' && <Text>{stage.session.user.email}</Text>}
       <Pressable testID="log-out" accessibilityRole="button" style={styles.logOut} onPress={logOut}>
         <Text style={styles.logOutText}>Log out</Text>
       </Pressable>

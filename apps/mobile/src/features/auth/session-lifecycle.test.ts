@@ -1,12 +1,12 @@
-import type { SessionResponse } from '@partiful-clone/shared'
+import type { Session } from '@partiful-clone/shared'
 import { forgetSession, restoreSession, type SessionStorage } from './session-lifecycle'
 
 const user = { id: '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', email: 'ada@example.com' }
-const storedSession: SessionResponse = { accessToken: 'old-access', refreshToken: 'old-refresh', user }
-const renewedSession: SessionResponse = { accessToken: 'new-access', refreshToken: 'new-refresh', user }
+const storedSession: Session = { accessToken: 'old-access', refreshToken: 'old-refresh', user }
+const renewedSession: Session = { accessToken: 'new-access', refreshToken: 'new-refresh', user }
 
 /** Storage held in memory, standing in for the device's secure store. */
-function memoryStorage(initial?: SessionResponse): SessionStorage & { stored: () => SessionResponse | undefined } {
+function memoryStorage(initial?: Session): SessionStorage & { stored: () => Session | undefined } {
   let session = initial
   return {
     stored: () => session,
@@ -41,11 +41,11 @@ describe('restoreSession', () => {
     expect(storage.stored()).toBeUndefined()
   })
 
-  it('keeps a stored session when the server is unreachable, to try again on the next start', async () => {
+  it('keeps the User signed in with the stored session when the server is unreachable, to renew it on the next start', async () => {
     const storage = memoryStorage(storedSession)
     const failing = (async () => { throw new TypeError('Network request failed') }) as typeof fetch
 
-    await expect(restoreSession('http://api', storage, failing)).resolves.toBeUndefined()
+    await expect(restoreSession('http://api', storage, failing)).resolves.toEqual(storedSession)
     expect(storage.stored()).toEqual(storedSession)
   })
 })

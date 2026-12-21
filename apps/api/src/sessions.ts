@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { and, eq, gt } from 'drizzle-orm'
 import { SignJWT, jwtVerify } from 'jose'
-import type { SessionResponse, SessionUser } from '@partiful-clone/shared'
+import type { Session, SessionUser } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
 import { refreshTokens, users } from './schema.ts'
 
@@ -12,7 +12,7 @@ const REFRESH_TOKEN_LIFETIME_MS = 90 * 24 * 60 * 60 * 1000
 export const hashRefreshToken = (refreshToken: string) => createHash('sha256').update(refreshToken).digest('hex')
 
 /** Starts a session for `user`: a signed access token and a new stored refresh token. */
-export async function startSession(db: Database, accessTokenSecret: string, user: SessionUser): Promise<SessionResponse> {
+export async function startSession(db: Database, accessTokenSecret: string, user: SessionUser): Promise<Session> {
   const refreshToken = randomBytes(32).toString('base64url')
   await db.insert(refreshTokens).values({
     userId: user.id,
@@ -37,7 +37,7 @@ export async function endSession(db: Database, refreshToken: string): Promise<vo
  * Swaps a live refresh token for a new session. Each refresh token works once; an unknown,
  * used or expired one gives `undefined`.
  */
-export async function renewSession(db: Database, accessTokenSecret: string, refreshToken: string): Promise<SessionResponse | undefined> {
+export async function renewSession(db: Database, accessTokenSecret: string, refreshToken: string): Promise<Session | undefined> {
   const [used] = await db.delete(refreshTokens)
     .where(and(eq(refreshTokens.tokenHash, hashRefreshToken(refreshToken)), gt(refreshTokens.expiresAt, new Date())))
     .returning({ userId: refreshTokens.userId })

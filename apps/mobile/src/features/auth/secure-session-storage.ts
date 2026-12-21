@@ -1,4 +1,4 @@
-import { sessionResponseSchema } from '@partiful-clone/shared'
+import { sessionSchema } from '@partiful-clone/shared'
 import * as SecureStore from 'expo-secure-store'
 import type { SessionStorage } from './session-lifecycle'
 
@@ -10,7 +10,7 @@ export const secureSessionStorage: SessionStorage = {
     const stored = await SecureStore.getItemAsync(SESSION_KEY)
     if (stored === null) return undefined
     try {
-      const parsed = sessionResponseSchema.safeParse(JSON.parse(stored))
+      const parsed = sessionSchema.safeParse(JSON.parse(stored))
       return parsed.success ? parsed.data : undefined
     } catch {
       return undefined
