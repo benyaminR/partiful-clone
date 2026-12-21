@@ -12,7 +12,7 @@ import { usePhotoAlbum } from './use-photo-album'
 
 const GRID_COLUMNS = 3
 
-/** An Event's Photo Album: the grid of its photos, a full-screen viewer, Add photo for Hosts and Going Guests, and Share album link. */
+/** An Event's Photo Album: the grid of its photos, a full-screen viewer, Upload photo for Hosts and Going Guests, and Share album link. */
 export function PhotoAlbumScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { authorizedFetch } = useSession()
@@ -69,7 +69,7 @@ export function PhotoAlbumScreen() {
   )
 }
 
-/** The photo count, Add photo for those who may upload, and Share album link. */
+/** The photo count, Upload photo for those who may upload, and Share album link. */
 function AlbumHeader({ album, isUploading, message, onAdd }: { album: PhotoAlbum, isUploading: boolean, message: string | undefined, onAdd: () => void }) {
   async function shareAlbum() {
     try {
@@ -84,7 +84,7 @@ function AlbumHeader({ album, isUploading, message, onAdd }: { album: PhotoAlbum
       <Text testID="photo-album-count" style={eventStyles.hint}>{photoCountLabel(album.photos.length)}</Text>
       {album.viewerMayUpload && (
         <Pressable testID="photo-album-add" accessibilityRole="button" disabled={isUploading} style={[eventStyles.primaryButton, isUploading && eventStyles.disabled]} onPress={onAdd}>
-          <Text style={eventStyles.primaryButtonText}>{isUploading ? 'Uploading…' : 'Add photo'}</Text>
+          <Text style={eventStyles.primaryButtonText}>{isUploading ? 'Uploading…' : 'Upload photo'}</Text>
         </Pressable>
       )}
       <Pressable testID="photo-album-share" accessibilityRole="button" style={eventStyles.secondaryButton} onPress={shareAlbum}>

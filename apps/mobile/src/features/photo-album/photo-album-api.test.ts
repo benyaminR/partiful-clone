@@ -70,10 +70,10 @@ describe('uploadPhoto', () => {
   })
 
   it('gives the API\'s message when the viewer may not upload', async () => {
-    const api = respondWith(403, { error: 'not_going', message: 'Only Hosts and Going Guests can add photos' })
+    const api = respondWith(403, { error: 'not_going', message: 'Only Hosts and Going Guests can upload photos' })
 
     await expect(uploadPhoto('http://api', eventId, { uri: 'file:///party.png', mimeType: 'image/png' }, api.fetcher, readFile))
-      .resolves.toEqual({ isOk: false, message: 'Only Hosts and Going Guests can add photos' })
+      .resolves.toEqual({ isOk: false, message: 'Only Hosts and Going Guests can upload photos' })
   })
 })
 

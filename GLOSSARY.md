@@ -267,15 +267,15 @@ A message a Host sends to all or a subset of an Event's Guests.
 _Avoid_: Broadcast, announcement
 
 **Activity Feed**:
-The chronological stream of updates, Comments and photo posts on an Event.
+The chronological stream of updates, Comments and Photo Posts on an Event.
 _Avoid_: Wall, timeline
 
 **Photo Album**:
-An Event's shared photos. Its Host, Cohosts and Going Guests add photos from the library or camera; anyone who can see the Event views them in a grid and a full-screen viewer. A Host or Cohost deletes any photo, its uploader their own. Each photo added posts a Photo Post to the Activity Feed.
+An Event's shared photos. Its Host, Cohosts and Going Guests upload photos from the library or camera; anyone who can see the Event views them in a grid and a full-screen viewer. A Host or Cohost deletes any photo, its uploader their own. Each photo uploaded posts a Photo Post to the Activity Feed.
 _Avoid_: Gallery, photo wall
 
 **Photo Post**:
-The Activity Feed post a photo added to the Photo Album makes, by its uploader. It goes when the photo is deleted.
+The Activity Feed post a photo uploaded to the Photo Album makes; its author is the photo's uploader. It goes when the photo is deleted.
 
 **Album Link**:
 An Event's Photo Album's custom-scheme link, `partiful-clone://album/{id}`, sent by Share album link. Any signed-in User who opens it views the Photo Album (after sign up or log in if needed); it creates no Guest.

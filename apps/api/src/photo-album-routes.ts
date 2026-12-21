@@ -104,7 +104,7 @@ async function mayUpload(db: Database, event: Event, viewer: SessionUser): Promi
 }
 
 const UNAUTHENTICATED: ApiError = { error: 'unauthenticated', message: 'Log in to continue' }
-const NOT_GOING: ApiError = { error: 'not_going', message: 'Only Hosts and Going Guests can add photos' }
+const NOT_GOING: ApiError = { error: 'not_going', message: 'Only Hosts and Going Guests can upload photos' }
 const NOT_YOUR_PHOTO: ApiError = { error: 'not_your_photo', message: 'Only Hosts and the uploader can delete this photo' }
 const PHOTO_NOT_FOUND: ApiError = { error: 'photo_not_found', message: 'This photo does not exist' }
 const EVENT_NOT_FOUND: ApiError = { error: 'event_not_found', message: 'This Event does not exist' }

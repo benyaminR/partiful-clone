@@ -71,7 +71,7 @@ describe('POST /events/:id/album/photos', () => {
     const answer = await uploadPhoto(maybe.headers, event.id)
 
     expect(answer.statusCode).toBe(403)
-    expect(answer.json()).toEqual({ error: 'not_going', message: 'Only Hosts and Going Guests can add photos' })
+    expect(answer.json()).toEqual({ error: 'not_going', message: 'Only Hosts and Going Guests can upload photos' })
     expect(photoAlbumSchema.parse((await viewAlbum(host.headers, event.id)).json()).photos).toEqual([])
   })
 
