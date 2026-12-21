@@ -1,4 +1,4 @@
-import type { CommunityEvents, CommunityPhoto, Event } from '@partiful-clone/shared'
+import type { LinkedEvents, CommunityPhoto, Event } from '@partiful-clone/shared'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native'
@@ -7,17 +7,17 @@ import { CoverImage } from '@/features/covers/cover-image'
 import { eventTimeLabel } from '@/features/events/date-poll-input'
 import { eventStyles } from '@/features/events/event-styles'
 import { API_URL } from '@/features/health/api-url'
-import { fetchCommunityEvents, fetchCommunityPhotos } from './community-api'
+import { fetchLinkedEvents, fetchCommunityPhotos } from './community-api'
 
 /** The Events tab: the Community's upcoming and Past Linked Events the User may see, refetched on focus. */
-export function CommunityEventsTab({ communityId }: { communityId: string }) {
+export function LinkedEventsTab({ communityId }: { communityId: string }) {
   const { authorizedFetch } = useSession()
-  const [events, setEvents] = useState<CommunityEvents>()
+  const [events, setEvents] = useState<LinkedEvents>()
   const [message, setMessage] = useState<string>()
 
   useFocusEffect(useCallback(() => {
     let isFocused = true
-    fetchCommunityEvents(API_URL, communityId, authorizedFetch).then((result) => {
+    fetchLinkedEvents(API_URL, communityId, authorizedFetch).then((result) => {
       if (!isFocused) return
       if (result.isOk) setEvents(result.events)
       else setMessage(result.message)
@@ -25,10 +25,10 @@ export function CommunityEventsTab({ communityId }: { communityId: string }) {
     return () => { isFocused = false }
   }, [communityId, authorizedFetch]))
 
-  if (message !== undefined) return <Text testID="community-events-error" style={eventStyles.error}>{message}</Text>
+  if (message !== undefined) return <Text testID="linked-events-error" style={eventStyles.error}>{message}</Text>
   if (events === undefined) return null
   if (events.upcoming.length === 0 && events.past.length === 0) {
-    return <Text testID="community-events-empty" style={eventStyles.hint}>No Linked Events yet.</Text>
+    return <Text testID="linked-events-empty" style={eventStyles.hint}>No Linked Events yet.</Text>
   }
   return (
     <View style={{ gap: 12 }}>
@@ -43,10 +43,10 @@ export function CommunityEventsTab({ communityId }: { communityId: string }) {
 function LinkedEventCard({ event }: { event: Event }) {
   return (
     <Pressable
-      testID={`community-event-${event.id}`} accessibilityRole="button" style={[eventStyles.card, eventStyles.cardRow]}
+      testID={`linked-event-${event.id}`} accessibilityRole="button" style={[eventStyles.card, eventStyles.cardRow]}
       onPress={() => router.push(`/e/${event.id}`)}
     >
-      <CoverImage testID={`community-event-cover-${event.id}`} cover={event.cover} style={eventStyles.cardCover} />
+      <CoverImage testID={`linked-event-cover-${event.id}`} cover={event.cover} style={eventStyles.cardCover} />
       <View style={eventStyles.cardDetails}>
         {event.status !== 'Published' && (
           <View style={eventStyles.badge}><Text style={eventStyles.badgeText}>{event.status}</Text></View>

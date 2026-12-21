@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addCommunityMemberRequestSchema, communityInviteLink, communityLink, communityMembersSchema, communityPageSchema,
   communityRoleRequestSchema, createCommunityRequestSchema, addableMutualsSchema, joinCommunityRequestSchema, myCommunitiesSchema,
-  communityEventsSchema, linkedCommunityRequestSchema,
+  linkedEventsSchema, linkedCommunityRequestSchema,
 } from './communities.ts'
 
 const communityId = '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10'
@@ -142,8 +142,8 @@ describe('linkedCommunityRequestSchema', () => {
   })
 })
 
-describe('communityEventsSchema', () => {
-  it('accepts a Community\'s upcoming and past Linked Events', () => {
-    expect(communityEventsSchema.parse({ upcoming: [], past: [] })).toEqual({ upcoming: [], past: [] })
+describe('linkedEventsSchema', () => {
+  it('accepts a Community\'s upcoming and Past Linked Events', () => {
+    expect(linkedEventsSchema.parse({ upcoming: [], past: [] })).toEqual({ upcoming: [], past: [] })
   })
 })

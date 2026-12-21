@@ -1,6 +1,6 @@
 import {
-  addableMutualsSchema, apiErrorSchema, communityEventsSchema, communityMembersSchema, communityPageSchema, communityPhotosSchema, myCommunitiesSchema,
-  type AddableMutuals, type CommunityEvents, type CommunityMember, type CommunityPhoto, type CommunityPage, type CommunityRoleRequest, type CreateCommunityRequest, type MyCommunities,
+  addableMutualsSchema, apiErrorSchema, linkedEventsSchema, communityMembersSchema, communityPageSchema, communityPhotosSchema, myCommunitiesSchema,
+  type AddableMutuals, type LinkedEvents, type CommunityMember, type CommunityPhoto, type CommunityPage, type CommunityRoleRequest, type CreateCommunityRequest, type MyCommunities,
 } from '@partiful-clone/shared'
 import type { PickedPhoto } from '@/features/profile/profile-api'
 
@@ -74,8 +74,8 @@ export const fetchMyCommunities = (apiUrl: string, fetcher: typeof fetch): Promi
   requestAnswer(fetcher, `${apiUrl}/me/communities`, { method: 'GET' }, myCommunitiesSchema, (communities) => ({ communities }))
 
 /** The Events tab: the Community's upcoming and Past Linked Events the signed-in User may see. */
-export const fetchCommunityEvents = (apiUrl: string, communityId: string, fetcher: typeof fetch): Promise<CommunityApiResult<{ events: CommunityEvents }>> =>
-  requestAnswer(fetcher, `${apiUrl}/communities/${communityId}/events`, { method: 'GET' }, communityEventsSchema, (events) => ({ events }))
+export const fetchLinkedEvents = (apiUrl: string, communityId: string, fetcher: typeof fetch): Promise<CommunityApiResult<{ events: LinkedEvents }>> =>
+  requestAnswer(fetcher, `${apiUrl}/communities/${communityId}/events`, { method: 'GET' }, linkedEventsSchema, (events) => ({ events }))
 
 /** The Photos tab: the photos of the Photo Albums of those Linked Events, newest first. */
 export const fetchCommunityPhotos = (apiUrl: string, communityId: string, fetcher: typeof fetch): Promise<CommunityApiResult<{ photos: CommunityPhoto[] }>> =>

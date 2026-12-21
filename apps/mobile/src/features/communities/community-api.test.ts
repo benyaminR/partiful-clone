@@ -1,5 +1,5 @@
 import {
-  addCommunityMember, createCommunity, fetchAddableMutuals, fetchCommunityEvents, fetchCommunityPhotos, fetchCommunityMembers, fetchCommunityPage, fetchMyCommunities,
+  addCommunityMember, createCommunity, fetchAddableMutuals, fetchLinkedEvents, fetchCommunityPhotos, fetchCommunityMembers, fetchCommunityPage, fetchMyCommunities,
   joinCommunity, removeCommunityMember, setCommunityRole, uploadCommunityAvatar,
 } from './community-api'
 
@@ -186,18 +186,18 @@ describe('fetchMyCommunities', () => {
   })
 })
 
-describe('fetchCommunityEvents', () => {
+describe('fetchLinkedEvents', () => {
   it('gives the Events tab: the upcoming and Past Linked Events the signed-in User may see', async () => {
     const api = respondWith(200, { upcoming: [], past: [] })
 
-    await expect(fetchCommunityEvents('http://api', communityId, api.fetcher)).resolves.toEqual({ isOk: true, events: { upcoming: [], past: [] } })
+    await expect(fetchLinkedEvents('http://api', communityId, api.fetcher)).resolves.toEqual({ isOk: true, events: { upcoming: [], past: [] } })
     expect(api.requests).toEqual([{ url: `http://api/communities/${communityId}/events`, method: 'GET', contentType: null }])
   })
 
   it('gives the API\'s message for a Community the User may not see', async () => {
     const api = respondWith(404, { error: 'community_not_found', message: 'This Community does not exist' })
 
-    await expect(fetchCommunityEvents('http://api', communityId, api.fetcher)).resolves.toEqual({ isOk: false, message: 'This Community does not exist' })
+    await expect(fetchLinkedEvents('http://api', communityId, api.fetcher)).resolves.toEqual({ isOk: false, message: 'This Community does not exist' })
   })
 })
 

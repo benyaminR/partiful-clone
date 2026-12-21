@@ -1,5 +1,6 @@
-import { and, desc, eq, ne } from 'drizzle-orm'
+import { desc, eq } from 'drizzle-orm'
 import type { CommunityPhotos } from '@partiful-clone/shared'
+import { visibleLinkedEvents } from './communities.ts'
 import type { Database } from './database.ts'
 import { displayNameOf } from './guests.ts'
 import { events, photos, users } from './schema.ts'
@@ -18,11 +19,7 @@ export async function readCommunityPhotos(db: Database, communityId: string, isC
   const rows = await db.select({ photo: photos, uploaderEmail: users.email, eventTitle: events.title }).from(photos)
     .innerJoin(events, eq(events.id, photos.eventId))
     .innerJoin(users, eq(users.id, photos.uploaderId))
-    .where(and(
-      eq(events.communityId, communityId),
-      ne(events.status, 'Draft'),
-      isCommunityMember ? undefined : eq(events.visibility, 'Public'),
-    ))
+    .where(visibleLinkedEvents(communityId, isCommunityMember))
     .orderBy(desc(photos.createdAt))
   return {
     photos: rows.map(({ photo, uploaderEmail, eventTitle }) => ({

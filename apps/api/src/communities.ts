@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { and, asc, count, eq, ne, notExists } from 'drizzle-orm'
+import { and, asc, count, eq, ne, notExists, type SQL } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import type { z } from 'zod'
 import { communityInviteLink, type AddableMutuals, communityLink, type CommunityMembers, type CommunityPage, type CommunityRole, type createCommunityRequestSchema, type LinkedCommunity, type MyCommunities, type SessionUser } from '@partiful-clone/shared'
@@ -169,13 +169,25 @@ export async function readMyCommunities(db: Database, userId: string): Promise<M
 
 const communityAvatarUrl = (community: CommunityRow) => community.avatarKey === null ? null : `/avatars/${community.avatarKey}`
 
-/** The Community the Event is a Linked Event of, if any. */
-export async function readLinkedCommunity(db: Database, eventId: string): Promise<LinkedCommunity | null> {
-  const [linked] = await db.select({ id: communities.id, name: communities.name }).from(events)
+/**
+ * The Community the Event is a Linked Event of, if any. A Private Community stays hidden from a User who is neither
+ * one of its Community Members nor a Host or Cohost of the Event.
+ */
+export async function readLinkedCommunity(db: Database, eventId: string, viewerId: string, isViewerHost: boolean): Promise<LinkedCommunity | null> {
+  const [linked] = await db.select({ id: communities.id, name: communities.name, visibility: communities.visibility }).from(events)
     .innerJoin(communities, eq(communities.id, events.communityId))
     .where(eq(events.id, eventId))
-  return linked ?? null
+  if (linked === undefined) return null
+  const isVisible = linked.visibility === 'Public' || isViewerHost || await readCommunityRole(db, linked.id, viewerId) !== undefined
+  return isVisible ? { id: linked.id, name: linked.name } : null
 }
+
+/** The Community's Linked Events shown in its Events and Photos tabs: never a Draft, and only the Public ones to a User who is not a Community Member. */
+export const visibleLinkedEvents = (communityId: string, isCommunityMember: boolean): SQL | undefined => and(
+  eq(events.communityId, communityId),
+  ne(events.status, 'Draft'),
+  isCommunityMember ? undefined : eq(events.visibility, 'Public'),
+)
 
 /** Links the Event to the Community, in place of any it was linked to; `null` unlinks it. Its Visibility stays as it is. */
 export async function linkEvent(db: Database, eventId: string, communityId: string | null): Promise<void> {

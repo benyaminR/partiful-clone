@@ -6,7 +6,7 @@ import { eventStyles } from '@/features/events/event-styles'
 import { API_URL } from '@/features/health/api-url'
 import { joinCommunity } from './community-api'
 import { CommunityAvatar } from './community-avatar'
-import { CommunityEventsTab, CommunityPhotosTab } from './community-tabs'
+import { LinkedEventsTab, CommunityPhotosTab } from './community-tabs'
 import { formatMemberCount } from './member-count'
 import { useCommunity } from './use-community'
 
@@ -95,7 +95,7 @@ export function CommunityScreen() {
           {community.welcomeDescription ?? `Welcome to ${community.name}!`}
         </Text>
       )}
-      {tab === 'Events' && <CommunityEventsTab communityId={community.id} />}
+      {tab === 'Events' && <LinkedEventsTab communityId={community.id} />}
       {tab === 'Photos' && <CommunityPhotosTab communityId={community.id} />}
     </ScrollView>
   )

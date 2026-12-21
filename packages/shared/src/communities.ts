@@ -131,9 +131,9 @@ export type LinkedCommunity = z.infer<typeof linkedCommunitySchema>
  * `GET /communities/:id/events`: the Events tab, the Community's Linked Events the viewer may see (never a Draft): upcoming
  * soonest first, Past most recent first. Community Members see every one; anyone else only the Public ones.
  */
-export const communityEventsSchema = z.object({
+export const linkedEventsSchema = z.object({
   upcoming: z.array(eventSchema),
   past: z.array(eventSchema),
 })
 
-export type CommunityEvents = z.infer<typeof communityEventsSchema>
+export type LinkedEvents = z.infer<typeof linkedEventsSchema>

@@ -27,7 +27,7 @@ import {
   updateEventRequestSchema,
   type Answer,
   type ApiError,
-  type CommunityEvents,
+  type LinkedEvents,
   type Cover,
   type Event,
   type EventPage,
@@ -39,7 +39,7 @@ import { commentPhotoStorageKey, postEventChange, readCommentPhotoIds } from './
 import { readAutoReminders, saveAutoReminders } from './auto-reminders.ts'
 import { readChipIn, readPaidGuests, saveChipIn, setPaidFlag } from './chip-in.ts'
 import { cloneEvent } from './clone.ts'
-import { findCommunity, linkEvent, managesCommunityMembers, readCommunityRole, readLinkedCommunity } from './communities.ts'
+import { findCommunity, linkEvent, managesCommunityMembers, readCommunityRole, readLinkedCommunity, visibleLinkedEvents } from './communities.ts'
 import { addCohost, findEventOfCohostLink, joinAsCohost, readManageHosts, removeCohost, setCohostLink } from './cohosts.ts'
 import { readCustomFieldsAndSections, replaceCustomFieldsAndSections } from './custom-fields.ts'
 import type { Database } from './database.ts'
@@ -919,12 +919,8 @@ async function updateEvent(db: Database, eventId: string, editorId: string, requ
  * The Community's Linked Events `viewer` may see in its Events tab, never a Draft: every one for a Community Member,
  * only the Public ones for anyone else. Upcoming soonest first, Past most recent first.
  */
-export async function readLinkedEvents(db: Database, communityId: string, viewer: SessionUser, isCommunityMember: boolean, now: Date): Promise<CommunityEvents> {
-  const linked = await selectHomeEvents(db, viewer, and(
-    eq(events.communityId, communityId),
-    ne(events.status, 'Draft'),
-    isCommunityMember ? undefined : eq(events.visibility, 'Public'),
-  ))
+export async function readLinkedEvents(db: Database, communityId: string, viewer: SessionUser, isCommunityMember: boolean, now: Date): Promise<LinkedEvents> {
+  const linked = await selectHomeEvents(db, viewer, visibleLinkedEvents(communityId, isCommunityMember))
   return {
     upcoming: linked.filter((event) => !isPast(event, now)),
     past: linked.filter((event) => isPast(event, now)).reverse(),
@@ -991,7 +987,7 @@ async function toEventPage(db: Database, event: Event, viewer: SessionUser, now:
     viewerHasMuted: await hasMuted(db, event.id, viewer.id),
     datePoll: await readDatePoll(db, event.id, viewer.id),
     canViewerInviteMutuals: canInviteMutuals(event, guest?.status ?? null, rsvpSettings.rsvpOptions.allowsGuestsToInviteMutuals),
-    linkedCommunity: await readLinkedCommunity(db, event.id),
+    linkedCommunity: await readLinkedCommunity(db, event.id, viewer.id, event.viewerRole !== null),
   }
 }
 
