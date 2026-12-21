@@ -214,3 +214,16 @@ export {
   type TicketTierRequest,
   type TicketTiersRequest,
 } from './tickets.ts'
+export {
+  albumLink,
+  photoAlbumSchema,
+  photoSchema,
+  type Photo,
+  type PhotoAlbum,
+} from './photo-album.ts'
+export {
+  activityFeedSchema,
+  feedPostSchema,
+  type ActivityFeed,
+  type FeedPost,
+} from './activity-feed.ts'

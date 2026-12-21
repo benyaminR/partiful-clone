@@ -2,7 +2,7 @@
 // run `pnpm db:generate` after a change to write the migration into ./drizzle.
 import {
   DEFAULT_EFFECT, DEFAULT_RSVP_BUTTON_STYLE, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, NOTIFICATION_KINDS,
-  type Answer, type ChipInCurrency, type ChipInHandle, type ChipInRequirement, type CustomFieldIcon, type Effect, type GuestListDisplay, type QuestionKind, type Visibility,
+  type Answer, type ChipInCurrency, type FeedPost, type ChipInHandle, type ChipInRequirement, type CustomFieldIcon, type Effect, type GuestListDisplay, type QuestionKind, type Visibility,
   type RsvpButtonStyle, type TicketCurrency, type Theme, type TitleFont,
 } from '@partiful-clone/shared'
 import { boolean, date, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
@@ -193,3 +193,22 @@ export const tickets = pgTable('tickets', {
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('tickets_ticket_tier_id_idx').on(table.ticketTierId), index('tickets_event_id_user_id_idx').on(table.eventId, table.userId)])
+
+/** A photo in an Event's Photo Album, uploaded by a Host, a Cohost or a Going Guest. The image is in object storage under `storageKey`. */
+export const photos = pgTable('photos', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  uploaderId: uuid('uploader_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  storageKey: text('storage_key').notNull().unique(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index('photos_event_id_idx').on(table.eventId)])
+
+/** A post of an Event's Activity Feed. A Photo Post goes with its photo. */
+export const feedPosts = pgTable('feed_posts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  authorId: uuid('author_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  kind: text('kind').$type<FeedPost['kind']>().notNull(),
+  photoId: uuid('photo_id').references(() => photos.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index('feed_posts_event_id_idx').on(table.eventId)])

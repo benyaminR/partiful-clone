@@ -270,6 +270,17 @@ _Avoid_: Broadcast, announcement
 The chronological stream of updates, Comments and photo posts on an Event.
 _Avoid_: Wall, timeline
 
+**Photo Album**:
+An Event's shared photos. Its Host, Cohosts and Going Guests add photos from the library or camera; anyone who can see the Event views them in a grid and a full-screen viewer. A Host or Cohost deletes any photo, its uploader their own. Each photo added posts a Photo Post to the Activity Feed.
+_Avoid_: Gallery, photo wall
+
+**Photo Post**:
+The Activity Feed post a photo added to the Photo Album makes, by its uploader. It goes when the photo is deleted.
+
+**Album Link**:
+An Event's Photo Album's custom-scheme link, `partiful-clone://album/{id}`, sent by Share album link. Any signed-in User who opens it views the Photo Album (after sign up or log in if needed); it creates no Guest.
+_Avoid_: Gallery link, share link
+
 **Notification**:
 An entry in a User's in-app inbox (the Notification inbox), unread until the User opens it or marks all read; Home's unread badge counts the unread ones. Delivery is mocked; there is no push or email.
 _Avoid_: Alert, push, message

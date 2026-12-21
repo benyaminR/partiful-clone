@@ -13,6 +13,7 @@ const SECTION_PATHS: Partial<Record<EventSettingsSection, (eventId: string) => s
   'Audience/Privacy': (eventId) => `/e/${eventId}/display-and-privacy`,
   'Display & Privacy': (eventId) => `/e/${eventId}/display-and-privacy`,
   Questionnaire: (eventId) => `/e/${eventId}/questionnaire`,
+  'Photo Album': (eventId) => `/album/${eventId}`,
   Tickets: (eventId) => `/e/${eventId}/tickets`,
   'Help/Support': (eventId) => `/e/${eventId}/help-support`,
 }

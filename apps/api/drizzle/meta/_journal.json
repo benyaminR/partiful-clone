@@ -120,6 +120,13 @@
       "when": 1797847302620,
       "tag": "0016_ticket_tiers_and_tickets",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797847445789,
+      "tag": "0017_photo_album",
+      "breakpoints": true
     }
   ]
 }

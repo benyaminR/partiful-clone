@@ -37,9 +37,10 @@ import {
 import { IMAGE_CONTENT_TYPES } from './images.ts'
 import { notify } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
+import { photoStorageKey } from './photo-album.ts'
 import { checkAnswers, readQuestionnaire, readQuestionnaireResponses, readViewerAnswers, saveQuestionnaire, toQuestionnaireCsv } from './questionnaire.ts'
 import { haveRsvpsClosed, type RsvpSettings, readRsvpSettings, saveRsvpOptions } from './rsvp-options.ts'
-import { eventCohosts, events, guests, users } from './schema.ts'
+import { eventCohosts, events, guests, photos, users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
 import { type CheckoutOutcome, checkOutTickets, countTicketsOf, readTicketTiers, type SaveTicketTiersOutcome, saveTicketTiers } from './tickets.ts'
 
@@ -177,9 +178,11 @@ function registerCancelAndDeleteRoutes(app: FastifyInstance, db: Database, objec
       return reply.code(403).send({ error: 'not_the_host', message: 'Only the Event\'s Host can delete it' } satisfies ApiError)
     }
 
-    // Guests and every other row that references the Event go with it (`on delete cascade`).
+    // Guests and every other row that references the Event go with it (`on delete cascade`); the images are deleted after.
+    const albumPhotos = await db.select({ storageKey: photos.storageKey }).from(photos).where(eq(photos.eventId, event.id))
     const [deleted] = await db.delete(events).where(eq(events.id, event.id)).returning({ coverUploadKey: events.coverUploadKey })
     if (deleted?.coverUploadKey) await objectStorage.deleteObject(coverStorageKey(deleted.coverUploadKey))
+    for (const { storageKey } of albumPhotos) await objectStorage.deleteObject(photoStorageKey(storageKey))
     return reply.code(204).send()
   })
 }
@@ -775,7 +778,7 @@ const TICKET_TIER_NOT_FOUND: ApiError = { error: 'ticket_tier_not_found', messag
 const NOT_A_HOST: ApiError = { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' }
 
 /** The Event with `id` if `viewer` may see it: Drafts are visible only to their Host and Cohosts. */
-async function findVisibleEvent(db: Database, id: string, viewer: SessionUser): Promise<Event | undefined> {
+export async function findVisibleEvent(db: Database, id: string, viewer: SessionUser): Promise<Event | undefined> {
   if (!UUID.test(id)) return undefined
   const event = await findEvent(db, id, viewer)
   if (event === undefined || (event.status === 'Draft' && event.viewerRole === null)) return undefined

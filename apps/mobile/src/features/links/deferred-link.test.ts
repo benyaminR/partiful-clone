@@ -36,6 +36,12 @@ describe('rememberDeferredLink', () => {
     expect(takeDeferredLink()).toBe('/cohost/abc123')
   })
 
+  it('keeps the Photo Album an Album Link opens, to open after sign up or log in', () => {
+    rememberDeferredLink(`partiful-clone://album/${id}`)
+
+    expect(takeDeferredLink()).toBe(`/album/${id}`)
+  })
+
   it('keeps nothing for a link that does not open an Event', () => {
     rememberDeferredLink(`partiful-clone://e/${id}`)
     rememberDeferredLink('partiful-clone://')

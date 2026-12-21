@@ -95,6 +95,9 @@ export function EventPageScreen() {
         <EventPageCover cover={event.cover} canChangeCover={event.viewerRole !== null} onPick={changeCover} />
         <EventDetails event={event} />
         <GuestListPreviewCard preview={event.guestListPreview} onOpen={() => router.push(`/e/${event.id}/guests`)} />
+        <Pressable testID="event-page-photo-album" accessibilityRole="button" style={eventStyles.card} onPress={() => router.push(`/album/${event.id}`)}>
+          <Text style={eventStyles.cardTitle}>Photo Album</Text>
+        </Pressable>
         <ChipInCard event={event} isSettingPaidFlag={isSettingPaidFlag} onSetPaidFlag={changePaidFlag} />
         <EventPageRsvp event={event} isRsvping={isRsvping} onChoose={chooseGuestStatus} onBought={(bought) => { setEvent(bought); setMessage(undefined) }} />
         {message !== undefined && <Text testID="event-page-message" style={eventStyles.error}>{message}</Text>}

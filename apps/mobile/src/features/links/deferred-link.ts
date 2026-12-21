@@ -1,5 +1,5 @@
-// A link opened while signed out leads to Get Started first (ADR-0002). The Event or Cohost Link it
-// opens is kept here and opened once the User has signed up or logged in.
+// A link opened while signed out leads to Get Started first (ADR-0002). The Event, Cohost Link or Photo Album
+// it opens is kept here and opened once the User has signed up or logged in.
 
 /** The app path of the Event a link opens, from a custom-scheme link, an Expo Go link or an app path. */
 export function eventPathOfLink(link: string): string | undefined {
@@ -13,11 +13,17 @@ function cohostLinkPathOfLink(link: string): string | undefined {
   return match === null ? undefined : `/cohost/${match[1]}`
 }
 
+/** The app path of the Photo Album an Album Link opens, from a custom-scheme link, an Expo Go link or an app path. */
+function albumPathOfLink(link: string): string | undefined {
+  const match = /^(?:[a-z][a-z0-9+.-]*:\/\/)?(?:[^/]*\/--\/)?\/?album\/([^/?#]+)/i.exec(link)
+  return match === null ? undefined : `/album/${match[1]}`
+}
+
 let deferredPath: string | undefined
 
-/** Keeps the Event or Cohost Link `link` opens, or forgets the kept one if it opens neither. */
+/** Keeps the Event, Cohost Link or Photo Album `link` opens, or forgets the kept one if it opens none. */
 export function rememberDeferredLink(link: string): void {
-  deferredPath = eventPathOfLink(link) ?? cohostLinkPathOfLink(link)
+  deferredPath = eventPathOfLink(link) ?? cohostLinkPathOfLink(link) ?? albumPathOfLink(link)
 }
 
 /** The kept path, which is then forgotten. */
