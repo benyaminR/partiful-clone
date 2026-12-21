@@ -3,7 +3,7 @@
 import {
   DEFAULT_EFFECT, DEFAULT_RSVP_BUTTON_STYLE, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, NOTIFICATION_KINDS,
   type Answer, type ChipInCurrency, type ChipInHandle, type ChipInRequirement, type CustomFieldIcon, type Effect, type GuestListDisplay, type QuestionKind, type Visibility,
-  type RsvpButtonStyle, type Theme, type TitleFont,
+  type RsvpButtonStyle, type TicketCurrency, type Theme, type TitleFont,
 } from '@partiful-clone/shared'
 import { boolean, date, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
@@ -172,3 +172,24 @@ export const questionnaireAnswers = pgTable('questionnaire_answers', {
   questionId: uuid('question_id').notNull().references(() => questionnaireQuestions.id, { onDelete: 'cascade' }),
   answer: jsonb('answer').$type<Answer['answer']>().notNull(),
 }, (table) => [primaryKey({ columns: [table.guestId, table.questionId] })])
+/** A Ticket Tier of an Event: a named price and quantity of Tickets, shown at `position` among the Event's Ticket Tiers. */
+export const ticketTiers = pgTable('ticket_tiers', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  position: integer('position').notNull(),
+  name: text('name').notNull(),
+  /** In cents of `currency`; 0 for a free Ticket Tier. */
+  priceCents: integer('price_cents').notNull(),
+  currency: text('currency').$type<TicketCurrency>().notNull(),
+  /** How many Tickets the Ticket Tier has in all, sold ones included. */
+  quantity: integer('quantity').notNull(),
+}, (table) => [index('ticket_tiers_event_id_idx').on(table.eventId)])
+
+/** A Ticket a User bought through the mock checkout (ADR-0003): one row per Ticket. A Ticket Tier with Tickets can't be removed. */
+export const tickets = pgTable('tickets', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  ticketTierId: uuid('ticket_tier_id').notNull().references(() => ticketTiers.id),
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index('tickets_ticket_tier_id_idx').on(table.ticketTierId), index('tickets_event_id_user_id_idx').on(table.eventId, table.userId)])

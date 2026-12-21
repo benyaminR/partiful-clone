@@ -2,9 +2,12 @@ import { RSVP_GUEST_STATUSES, formatEventTime, type RsvpButtonStyle, type RsvpOp
 
 type RsvpGuestStatus = RsvpRequest['guestStatus']
 
-/** The Guest Statuses the RSVP bar offers: Going, Maybe and Can't Go, or only Going and Can't Go while Maybe is disabled. */
-export const offeredRsvpGuestStatuses = ({ isMaybeEnabled }: Pick<RsvpOptions, 'isMaybeEnabled'>): RsvpGuestStatus[] =>
-  RSVP_GUEST_STATUSES.filter((guestStatus) => isMaybeEnabled || guestStatus !== 'Maybe')
+/**
+ * The Guest Statuses the RSVP bar offers: Going, Maybe and Can't Go, or only Going and Can't Go while Maybe is disabled.
+ * A ticketed Event offers no Going: buying a Ticket makes the Guest Going.
+ */
+export const offeredRsvpGuestStatuses = ({ isMaybeEnabled }: Pick<RsvpOptions, 'isMaybeEnabled'>, { isTicketed = false } = {}): RsvpGuestStatus[] =>
+  RSVP_GUEST_STATUSES.filter((guestStatus) => (isMaybeEnabled || guestStatus !== 'Maybe') && !(isTicketed && guestStatus === 'Going'))
 
 /** How an RSVP Button Style draws the buttons: the mark before each Guest Status, and the colour of the chosen one. */
 const BUTTON_STYLES: Record<RsvpButtonStyle, { marks: Record<RsvpGuestStatus, string>, chosenColor: string }> = {

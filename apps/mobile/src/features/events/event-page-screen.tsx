@@ -1,4 +1,4 @@
-import { formatEventTime, type Cover, type EventPage, type GuestListPreview, type RsvpRequest } from '@partiful-clone/shared'
+import { formatEventTime, type Cover, type EventPage, type GuestListPreview, type RsvpRequest, type TicketCheckoutRequest } from '@partiful-clone/shared'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
@@ -10,9 +10,11 @@ import { API_URL } from '@/features/health/api-url'
 import { ChipInCard } from './chip-in-card'
 import { hiddenAddressHint } from './display-and-privacy'
 import { EffectOverlay } from './effect-overlay'
-import { publishEvent, rsvp, setPaidFlag } from './event-api'
+import { checkOutTickets, publishEvent, rsvp, setPaidFlag } from './event-api'
 import { EventHeader } from './event-header'
 import { eventStyles } from './event-styles'
+import { getTicketsLabel, isTicketed } from './get-tickets'
+import { GetTicketsModal } from './get-tickets-modal'
 import { formatGuestCounts, initialsOf } from './guest-list-preview'
 import { EventShareButtons } from './event-share-buttons'
 import { HostActionBar } from './host-action-bar'
@@ -93,8 +95,8 @@ export function EventPageScreen() {
         <EventPageCover cover={event.cover} canChangeCover={event.viewerRole !== null} onPick={changeCover} />
         <EventDetails event={event} />
         <GuestListPreviewCard preview={event.guestListPreview} onOpen={() => router.push(`/e/${event.id}/guests`)} />
-        <EventPageRsvp event={event} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
         <ChipInCard event={event} isSettingPaidFlag={isSettingPaidFlag} onSetPaidFlag={changePaidFlag} />
+        <EventPageRsvp event={event} isRsvping={isRsvping} onChoose={chooseGuestStatus} onBought={(bought) => { setEvent(bought); setMessage(undefined) }} />
         {message !== undefined && <Text testID="event-page-message" style={eventStyles.error}>{message}</Text>}
         {event.viewerRole !== null && event.status === 'Draft' && (
           <PublishButton isPublishing={isPublishing} onPress={publish} />
@@ -142,16 +144,18 @@ function EventDetails({ event }: { event: EventPage }) {
 
 /**
  * The RSVP bar, hidden from a Declined Guest and when the Event accepts no RSVPs, the RSVP Deadline note, and the note
- * for a Pending or Declined Guest.
+ * for a Pending or Declined Guest. A ticketed Event's RSVP bar has Get tickets in place of Going.
  */
-function EventPageRsvp({ event, isRsvping, onChoose }: {
+function EventPageRsvp({ event, isRsvping, onChoose, onBought }: {
   event: EventPage
   isRsvping: boolean
   onChoose: (request: RsvpRequest) => void
+  onBought: (event: EventPage) => void
 }) {
   const statusNote = rsvpStatusNote(event.viewerGuestStatus)
   return (
     <>
+      {event.acceptsRsvps && event.viewerGuestStatus !== 'Declined' && isTicketed(event) && <GetTickets event={event} onBought={onBought} />}
       {event.acceptsRsvps && event.viewerGuestStatus !== 'Declined' && (
         // Keyed on the viewer's Plus Ones so the stepper starts over from what the API recorded after each RSVP.
         <RsvpBar key={event.viewerPlusOnes} event={event} isRsvping={isRsvping} onChoose={onChoose} />
@@ -204,7 +208,7 @@ function RsvpBar({ event, isRsvping, onChoose }: {
         />
       )}
       <View testID="rsvp-bar" style={eventStyles.row}>
-        {offeredRsvpGuestStatuses(event.rsvpOptions).map((guestStatus) => {
+        {offeredRsvpGuestStatuses(event.rsvpOptions, { isTicketed: isTicketed(event) }).map((guestStatus) => {
           const isChosen = viewerGuestStatus === guestStatus || (guestStatus === 'Going' && viewerGuestStatus === 'Waitlisted')
           const { label, chosenColor } = rsvpButtonLook(event.rsvpOptions.rsvpButtonStyle, guestStatus)
           return (
@@ -231,6 +235,39 @@ function RsvpBar({ event, isRsvping, onChoose }: {
         }}
       />
     </View>
+  )
+}
+
+/** A ticketed Event's Get tickets button, which opens the Get tickets modal and its mock checkout. */
+function GetTickets({ event, onBought }: { event: EventPage, onBought: (event: EventPage) => void }) {
+  const { authorizedFetch } = useSession()
+  const [isOpen, setIsOpen] = useState(false)
+  const [isBuying, setIsBuying] = useState(false)
+  const [message, setMessage] = useState<string>()
+
+  async function buy(request: TicketCheckoutRequest) {
+    setIsBuying(true)
+    const result = await checkOutTickets(API_URL, event.id, request, authorizedFetch)
+    setIsBuying(false)
+    if (!result.isOk) return setMessage(result.message)
+    setIsOpen(false)
+    onBought(result.event)
+  }
+
+  function open() {
+    setMessage(undefined)
+    setIsOpen(true)
+  }
+
+  return (
+    <>
+      <Pressable testID="get-tickets" accessibilityRole="button" style={eventStyles.primaryButton} onPress={open}>
+        <Text style={eventStyles.primaryButtonText}>{getTicketsLabel(event)}</Text>
+      </Pressable>
+      {isOpen && (
+        <GetTicketsModal event={event} isVisible={isOpen} isBuying={isBuying} message={message} onClose={() => setIsOpen(false)} onBuy={buy} />
+      )}
+    </>
   )
 }
 

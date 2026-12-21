@@ -81,7 +81,7 @@ async function recordGuest(tx: Transaction, guest: Parameters<typeof upsertGuest
 }
 
 /** Makes the User a Guest of the Event, or changes their Guest, and gives the Guest's id. */
-async function upsertGuest(tx: Transaction, guest: { eventId: string, userId: string, status: GuestStatus, rsvpGuestStatus: GuestStatus | null, plusOnes: number }): Promise<string> {
+export async function upsertGuest(tx: Transaction, guest: { eventId: string, userId: string, status: GuestStatus, rsvpGuestStatus: GuestStatus | null, plusOnes: number }): Promise<string> {
   const { status, rsvpGuestStatus, plusOnes } = guest
   const [upserted] = await tx.insert(guests).values(guest)
     .onConflictDoUpdate({

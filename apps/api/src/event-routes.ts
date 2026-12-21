@@ -14,6 +14,8 @@ import {
   questionnaireRequestSchema,
   rsvpOptionsRequestSchema,
   rsvpRequestSchema,
+  ticketCheckoutRequestSchema,
+  ticketTiersRequestSchema,
   updateEventRequestSchema,
   type Answer,
   type ApiError,
@@ -39,6 +41,7 @@ import { checkAnswers, readQuestionnaire, readQuestionnaireResponses, readViewer
 import { haveRsvpsClosed, type RsvpSettings, readRsvpSettings, saveRsvpOptions } from './rsvp-options.ts'
 import { eventCohosts, events, guests, users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
+import { type CheckoutOutcome, checkOutTickets, countTicketsOf, readTicketTiers, type SaveTicketTiersOutcome, saveTicketTiers } from './tickets.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -120,6 +123,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
   registerRsvpRoutes(app, db, clock, requireSignedInUser)
   registerChipInRoutes(app, db, clock, requireSignedInUser)
   registerQuestionnaireRoutes(app, db, clock, requireSignedInUser)
+  registerTicketRoutes(app, db, clock, requireSignedInUser)
 
   registerCancelAndDeleteRoutes(app, db, objectStorage, requireSignedInUser)
   registerGuestApprovalRoutes(app, db, requireSignedInUser)
@@ -459,6 +463,75 @@ function registerChipInRoutes(app: FastifyInstance, db: Database, clock: () => D
   })
 }
 
+/** Tickets: a Host's or Cohost's Ticket Tiers for the Event, and the mock checkout that issues Tickets and makes the buyer Going. */
+function registerTicketRoutes(app: FastifyInstance, db: Database, clock: () => Date, requireSignedInUser: RequireSignedInUser): void {
+  app.put<{ Params: { id: string } }>('/events/:id/ticket-tiers', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    const parsed = ticketTiersRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+
+    const refusal = refuseTicketTiers(await saveTicketTiers(db, event.id, parsed.data))
+    if (refusal !== undefined) return reply.code(refusal === TICKET_TIER_NOT_FOUND ? 404 : 409).send(refusal)
+    return toEventPage(db, event, user, clock())
+  })
+
+  app.post<{ Params: { id: string } }>('/events/:id/tickets', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    const parsed = ticketCheckoutRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+    const now = clock()
+    // A Ticket makes its buyer Going, so the Event must be taking RSVPs.
+    if (!acceptsRsvps(event, await readRsvpSettings(db, event.id), now)) return reply.code(409).send(RSVPS_CLOSED)
+
+    const refusal = refuseCheckout(await checkOutTickets(db, { eventId: event.id, userId: user.id, ...parsed.data }))
+    if (refusal !== undefined) return reply.code(refusal === TICKET_TIER_NOT_FOUND ? 404 : 409).send(refusal)
+    // Read the Event again: being Going decides whether its address is hidden.
+    return toEventPage(db, (await findEvent(db, event.id, user))!, user, now)
+  })
+}
+
+/** Why the Host's Ticket Tiers were not saved, or `undefined` when they were. */
+function refuseTicketTiers(outcome: SaveTicketTiersOutcome): ApiError | undefined {
+  switch (outcome.kind) {
+    case 'Saved': return undefined
+    case 'Ticket Tier not found': return TICKET_TIER_NOT_FOUND
+    case 'Quantity below sold': return {
+      error: 'quantity_below_sold',
+      message: `${outcome.name} already sold ${outcome.ticketsSold} ${outcome.ticketsSold === 1 ? 'Ticket' : 'Tickets'}: its quantity can't be below that`,
+    }
+    case 'Ticket Tier has Tickets': return { error: 'ticket_tier_has_tickets', message: `${outcome.name} already sold Tickets, so it can't be removed` }
+  }
+}
+
+/** Why the mock checkout issued no Tickets, or `undefined` when it issued them. */
+function refuseCheckout(outcome: CheckoutOutcome): ApiError | undefined {
+  switch (outcome.kind) {
+    case 'Issued': return undefined
+    case 'Ticket Tier not found': return TICKET_TIER_NOT_FOUND
+    case 'Sold out': return { error: 'sold_out', message: 'This Ticket Tier is sold out' }
+    case 'Not enough Tickets': {
+      const left = outcome.ticketsLeft
+      return { error: 'not_enough_tickets', message: `Only ${left} ${left === 1 ? 'Ticket' : 'Tickets'} left in this Ticket Tier` }
+    }
+    case 'Declined': return { error: 'declined', message: 'The Host declined your RSVP' }
+    case 'Event is full': return { error: 'event_full', message: 'Event is full' }
+  }
+}
+
 /** The Approval Queue of an Event that requires Guest Approval, and its Hosts' decisions on Pending Guests. */
 function registerGuestApprovalRoutes(app: FastifyInstance, db: Database, requireSignedInUser: RequireSignedInUser): void {
   app.get<{ Params: { id: string } }>('/events/:id/approval-queue', async (request, reply) => {
@@ -648,12 +721,14 @@ const acceptsRsvps = (event: Event, rsvpSettings: RsvpSettings, now: Date): bool
 
 /** Why `event` refuses an RSVP of `guestStatus` at `now`, or `undefined` when it takes it. */
 function refuseRsvp(event: Event, rsvpSettings: RsvpSettings, guestStatus: GuestStatus, now: Date): ApiError | undefined {
-  if (!acceptsRsvps(event, rsvpSettings, now)) return { error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' }
+  if (!acceptsRsvps(event, rsvpSettings, now)) return RSVPS_CLOSED
   if (guestStatus === 'Maybe' && !rsvpSettings.rsvpOptions.isMaybeEnabled) {
     return { error: 'maybe_disabled', message: 'This Event offers only Going and Can\'t Go' }
   }
   return undefined
 }
+
+const RSVPS_CLOSED: ApiError = { error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' }
 
 /** The SQL twin of `!isPast(event, now())`. */
 const isNotPast = gt(sql`coalesce(${events.endsAt}, ${events.startsAt} + make_interval(hours => ${DEFAULT_EVENT_HOURS}))`, sql`now()`)
@@ -684,6 +759,8 @@ async function toEventPage(db: Database, event: Event, viewer: SessionUser, now:
     viewerHasPaid: guest !== null && guest.paidAt !== null,
     questionnaire: await readQuestionnaire(db, event.id),
     viewerAnswers: await readViewerAnswers(db, event.id, viewer.id),
+    ticketTiers: await readTicketTiers(db, event.id),
+    viewerTicketCount: await countTicketsOf(db, event.id, viewer.id),
   }
 }
 
@@ -693,6 +770,7 @@ const coverStorageKey = (coverUploadKey: string) => `covers/${coverUploadKey}`
 const EVENT_NOT_FOUND: ApiError = { error: 'event_not_found', message: 'This Event does not exist' }
 
 const QUESTIONNAIRE_INCOMPLETE: ApiError = { error: 'questionnaire_incomplete', message: 'Answer every required question' }
+const TICKET_TIER_NOT_FOUND: ApiError = { error: 'ticket_tier_not_found', message: 'This Ticket Tier does not exist' }
 
 const NOT_A_HOST: ApiError = { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' }
 

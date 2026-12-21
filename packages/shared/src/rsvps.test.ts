@@ -71,6 +71,8 @@ describe('eventPageSchema', () => {
     viewerHasPaid: false,
     questionnaire: { isEnabled: false, questions: [] },
     viewerAnswers: [],
+    ticketTiers: [],
+    viewerTicketCount: 0,
   }
 
   it('accepts an Event with its link, the viewer\'s Guest Status and a Guest List Preview', () => {
@@ -95,6 +97,11 @@ describe('eventPageSchema', () => {
   it('accepts RSVP Options with an RSVP Deadline', () => {
     const rsvpOptions = { isMaybeEnabled: false, rsvpButtonStyle: 'Hearts', rsvpDeadline: '2027-01-15T12:00:00.000Z' }
     expect(eventPageSchema.parse({ ...page, rsvpOptions }).rsvpOptions).toEqual(rsvpOptions)
+  })
+
+  it('accepts a ticketed Event with its Ticket Tiers and the Tickets the viewer holds', () => {
+    const ticketTiers = [{ id: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', name: 'General admission', priceCents: 2500, currency: 'USD', quantity: 50, ticketsLeft: 48 }]
+    expect(eventPageSchema.parse({ ...page, ticketTiers, viewerTicketCount: 2 })).toMatchObject({ ticketTiers, viewerTicketCount: 2 })
   })
 
   it('accepts an Event with Unlimited Capacity, which has no spot count', () => {

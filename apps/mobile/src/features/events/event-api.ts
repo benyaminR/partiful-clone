@@ -25,6 +25,8 @@ import {
   type QuestionnaireResponses,
   type RsvpOptionsRequest,
   type RsvpRequest,
+  type TicketCheckoutRequest,
+  type TicketTiersRequest,
   type UpdateEventRequest,
 } from '@partiful-clone/shared'
 import type { PickedPhoto } from '@/features/profile/profile-api'
@@ -115,6 +117,18 @@ export async function fetchPaidGuests(apiUrl: string, eventId: string, fetcher: 
   const parsed = paidGuestsSchema.safeParse(result.json)
   return parsed.success ? { isOk: true, guests: parsed.data.guests } : { isOk: false, message: UNEXPECTED }
 }
+
+/** Saves a Host's or Cohost's Ticket Tiers for the Event and gives the updated Event page. */
+export const saveTicketTiers = (apiUrl: string, eventId: string, request: TicketTiersRequest, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}/ticket-tiers`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request),
+  })
+
+/** The mock checkout: buys Tickets of a Ticket Tier, which always succeeds (ADR-0003), and gives the Event page with the buyer Going. */
+export const checkOutTickets = (apiUrl: string, eventId: string, request: TicketCheckoutRequest, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}/tickets`, {
+    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request),
+  })
 
 /** What Manage Hosts shows a Host or Cohost: the Host, the Cohosts, the Guests who could become Cohosts and the Cohost Link. */
 export const fetchManageHosts = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ manageHosts: ManageHosts }>> =>
