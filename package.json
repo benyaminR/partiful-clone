@@ -9,6 +9,7 @@
     "services": "docker compose -p partiful-clone up -d --wait",
     "services:down": "docker compose -p partiful-clone down",
     "db:migrate": "pnpm --filter ./apps/api run db:migrate",
+    "seed": "pnpm --filter ./apps/api run seed",
     "api": "pnpm --filter ./apps/api run dev",
     "mobile": "pnpm --filter ./apps/mobile run start",
     "dev": "pnpm run services && pnpm run db:migrate && pnpm run api",
