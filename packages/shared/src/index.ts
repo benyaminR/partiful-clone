@@ -305,6 +305,7 @@ export {
 } from './date-poll.ts'
 export {
   MAX_CARD_MESSAGE_LENGTH,
+  MAX_CARD_TITLE_LENGTH,
   cardLink,
   cardSchema,
   cardsSchema,

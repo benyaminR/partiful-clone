@@ -81,10 +81,10 @@ describe('POST /cards', () => {
 describe('GET /cards/:id', () => {
   it('shows the Card to any signed-in User who opens its link', async () => {
     const author = await signUpUser()
-    const friend = await signUpUser()
+    const viewer = await signUpUser()
     const card = await createdCard(author.headers)
 
-    const answer = await viewCard(friend.headers, card.id)
+    const answer = await viewCard(viewer.headers, card.id)
 
     expect(answer.statusCode).toBe(200)
     expect(cardSchema.parse(answer.json())).toEqual(card)
@@ -92,10 +92,10 @@ describe('GET /cards/:id', () => {
 
   it('has no RSVP', async () => {
     const author = await signUpUser()
-    const friend = await signUpUser()
+    const viewer = await signUpUser()
     const card = await createdCard(author.headers)
 
-    const answer = await app.inject({ method: 'POST', url: `/events/${card.id}/rsvp`, headers: friend.headers, payload: { guestStatus: 'Going' } })
+    const answer = await app.inject({ method: 'POST', url: `/events/${card.id}/rsvp`, headers: viewer.headers, payload: { guestStatus: 'Going' } })
 
     expect(answer.statusCode).toBe(404)
   })

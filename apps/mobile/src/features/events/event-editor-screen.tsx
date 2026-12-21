@@ -23,7 +23,7 @@ import { EventHeader } from './event-header'
 import { Stepper } from './stepper'
 import { eventStyles } from './event-styles'
 import { ThemeBackground } from './theme-background'
-import { Chip, EffectPicker, ThemePicker } from './theme-and-effect-pickers'
+import { EffectPicker, OptionButton, ThemePicker } from './theme-and-effect-pickers'
 import { titleFontFamily } from './title-fonts'
 import { useEvent } from './use-event'
 import { useLocationSuggestions } from './use-location-suggestions'
@@ -211,7 +211,7 @@ function EventEditorForm({ initialInput, initialDatePollOptions = null, canPollG
       <Text style={eventStyles.label}>Title Font</Text>
       <View style={eventStyles.chips}>
         {TITLE_FONTS.map((titleFont) => (
-          <Chip
+          <OptionButton
             key={titleFont} testID={`event-title-font-${titleFont}`} label={titleFont} isSelected={input.titleFont === titleFont}
             fontFamily={titleFontFamily(titleFont)} onPress={() => pick({ titleFont })}
           />

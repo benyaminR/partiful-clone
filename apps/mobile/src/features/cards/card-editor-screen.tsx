@@ -1,9 +1,8 @@
 import { createCardRequestSchema, DEFAULT_EFFECT, DEFAULT_THEME, type Effect, type Theme } from '@partiful-clone/shared'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
+import { Alert, Pressable, ScrollView, Text, TextInput } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
-import { CoverImage } from '@/features/covers/cover-image'
 import { CoverPicker } from '@/features/covers/cover-picker'
 import type { PickedCover } from '@/features/covers/picked-cover'
 import { eventStyles } from '@/features/events/event-styles'
@@ -42,16 +41,17 @@ export function CardEditorScreen() {
 
   return (
     <ScrollView contentContainerStyle={eventStyles.scroll} keyboardShouldPersistTaps="handled">
-      <Pressable testID="card-editor-cover" accessibilityRole="button" accessibilityLabel="Pick a cover" onPress={() => setIsPickingCover(true)}>
-        {cover === undefined
-          ? <View style={eventStyles.coverPlaceholder}><Text style={eventStyles.secondaryButtonText}>Add a cover</Text></View>
-          : <CoverImage testID="card-editor-cover-image" cover={cover} />}
+      <Pressable
+        testID="card-editor-cover" accessibilityRole="button" accessibilityLabel="Pick a cover" onPress={() => setIsPickingCover(true)}
+        style={cover === undefined ? eventStyles.coverPlaceholder : eventStyles.secondaryButton}
+      >
+        <Text style={eventStyles.secondaryButtonText}>{cover === undefined ? 'Add a cover' : 'Change cover'}</Text>
       </Pressable>
       <CoverPicker isVisible={isPickingCover} onClose={() => setIsPickingCover(false)} onPick={setCover} />
 
       <CardView
         testID="card-editor-preview"
-        card={{ title: title.trim() === '' ? 'Untitled Card' : title, message: message.trim(), theme, effect, cover: null }}
+        card={{ title: title.trim() === '' ? 'Untitled Card' : title, message: message.trim(), theme, effect, cover: cover ?? null }}
       />
 
       <TextInput

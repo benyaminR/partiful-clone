@@ -26,21 +26,22 @@ export function ThemePicker({ theme, testIDPrefix, onPick }: { theme: Theme, tes
   )
 }
 
-/** The Effect chips, as the Event and Card editors show them. `testIDPrefix` names their test ids, e.g. `event`. */
+/** The Effect options, as the Event and Card editors show them. `testIDPrefix` names their test ids, e.g. `event`. */
 export function EffectPicker({ effect, testIDPrefix, onPick }: { effect: Effect, testIDPrefix: string, onPick: (effect: Effect) => void }) {
   return (
     <>
       <Text style={eventStyles.label}>Effect</Text>
       <View style={eventStyles.chips}>
         {EFFECTS.map((each) => (
-          <Chip key={each} testID={`${testIDPrefix}-effect-${each}`} label={each} isSelected={effect === each} onPress={() => onPick(each)} />
+          <OptionButton key={each} testID={`${testIDPrefix}-effect-${each}`} label={each} isSelected={effect === each} onPress={() => onPick(each)} />
         ))}
       </View>
     </>
   )
 }
 
-export function Chip({ label, testID, isSelected, fontFamily, onPress }: {
+/** One selectable option of a picker, e.g. an Effect or a Title Font. */
+export function OptionButton({ label, testID, isSelected, fontFamily, onPress }: {
   label: string
   testID: string
   isSelected: boolean

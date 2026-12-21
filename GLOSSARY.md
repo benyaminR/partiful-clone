@@ -57,7 +57,7 @@ A gathering with a title, date, location and Guests, created by a Host.
 _Avoid_: Party, invite, listing
 
 **Cover**:
-The image at the top of an Event, shown on its Event page and Home cards: a Poster from the library, a GIF, or an image the Host uploaded.
+The image at the top of an Event or a Card, shown on its page (and an Event's on Home cards): a Poster from the library, a GIF, or an image its Host or author uploaded.
 _Avoid_: Banner, header image, hero
 
 **Poster**:
