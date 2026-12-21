@@ -353,6 +353,14 @@ _Avoid_: Label, category
 **Trending**:
 Public Events ranked by recent RSVPs and Interested stars over the last 7 days.
 
+**Location Switcher**:
+The row at the top of Explore where a User picks a City or Near me. The choice is kept on the device.
+_Avoid_: City picker
+
+**Near me**:
+The Location Switcher's choice that shows the City nearest the device's position. Needs the location permission.
+_Avoid_: Current location
+
 ## Communication
 
 **Blast**:

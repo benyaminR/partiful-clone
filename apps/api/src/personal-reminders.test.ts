@@ -116,8 +116,8 @@ async function personalRemindersReceived(headers: AuthorizationHeaders) {
  * Personal Reminders of every Event in the database that fall due within those two minutes, so each test's Personal
  * Reminders go to Users only it signed up.
  */
-async function runSchedulerTwoMinutesLater(isDone: () => Promise<void>, apiCount = 1) {
-  const twoMinutesLater = new Date(Date.now() + 2 * MINUTE)
+async function runSchedulerTwoMinutesLater(isDone: () => Promise<void>, apiCount = 1, minutesAhead = 2) {
+  const twoMinutesLater = new Date(Date.now() + minutesAhead * MINUTE)
   const apps = Array.from({ length: apiCount }, () => buildApp({ sql, clock: () => twoMinutesLater }, { schedulerIntervalMs: 20 }))
   try {
     await Promise.all(apps.map((api) => api.ready()))
@@ -158,27 +158,29 @@ describe('the scheduler', () => {
     const host = await signUpUser()
     const viewer = await signUpUser()
 
-    const notYetDue = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + 3 * MINUTE))
+    const notYetDue = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + 8 * MINUTE))
     await remindMe(viewer.headers, notYetDue.id)
 
-    const removed = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + MINUTE))
+    const removed = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + 4 * MINUTE + 30 * 1000))
     await remindMe(viewer.headers, removed.id)
     await removePersonalReminder(viewer.headers, removed.id)
 
-    const cancelled = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + MINUTE))
+    const cancelled = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + 4 * MINUTE + 30 * 1000))
     await remindMe(viewer.headers, cancelled.id)
     await app.inject({ method: 'POST', url: `/events/${cancelled.id}/cancel`, headers: host.headers })
 
-    const madePrivate = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + MINUTE))
+    const madePrivate = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + 4 * MINUTE + 30 * 1000))
     await remindMe(viewer.headers, madePrivate.id)
     const privacy = { visibility: 'Private', guestListDisplay: 'All Guests', isAddressHiddenUntilGoing: false }
     await app.inject({ method: 'PUT', url: `/events/${madePrivate.id}/display-and-privacy`, headers: host.headers, payload: privacy })
 
     // A Personal Reminder due alongside them: once it arrives, the scheduler has passed over all the others.
-    const due = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + MINUTE))
+    const due = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + 4 * MINUTE + 30 * 1000))
     await remindMe(viewer.headers, due.id)
 
-    await runSchedulerTwoMinutesLater(async () => expect(await personalRemindersReceived(viewer.headers)).toHaveLength(1))
+    // Five minutes ahead, beyond the two minutes the schedulers of other test files run ahead: none of them can claim a Personal
+    // Reminder here between its being set and the Event being Cancelled or made Private.
+    await runSchedulerTwoMinutesLater(async () => expect(await personalRemindersReceived(viewer.headers)).toHaveLength(1), 1, 5)
 
     expect(await personalRemindersReceived(viewer.headers)).toEqual([{ eventId: due.id, text: PERSONAL_REMINDER_TEXT }])
   })

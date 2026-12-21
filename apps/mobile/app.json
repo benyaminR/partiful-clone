@@ -48,6 +48,12 @@
           "calendarPermission": "Add Events to your calendar."
         }
       ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Show Events near you in Explore."
+        }
+      ],
       "expo-font",
       "expo-sharing",
       [

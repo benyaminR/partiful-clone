@@ -419,3 +419,15 @@ export {
   type SearchResults,
   type SearchTab,
 } from './search.ts'
+export {
+  citiesSchema,
+  citySchema,
+  exploreCollectionSchema,
+  exploreFeedSchema,
+  exploreQuerySchema,
+  type Cities,
+  type City,
+  type ExploreCollection,
+  type ExploreFeed,
+  type ExploreQuery,
+} from './explore.ts'
