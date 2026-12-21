@@ -152,6 +152,22 @@ _Avoid_: Suggestions, nearby events
 The Home tab listing the upcoming Published Events where the viewer is Going, Maybe, Host or Cohost.
 _Avoid_: Upcoming (as the tab's name), my plans
 
+**All**:
+The Home tab listing every upcoming Event of the other tabs except Past (Hosting's Drafts included), each once, by date.
+_Avoid_: Everything, feed
+
+**Recently viewed**:
+Home's quick-access row of the upcoming Published Events the viewer opened most recently, newest view first. Opening an Event's page records the view.
+_Avoid_: History, recents
+
+**My Communities row**:
+Home's row of cards for the Communities the User belongs to, the ones they own first. Tapping a card opens its Community.
+_Avoid_: groups, my groups
+
+**Explore Near You card**:
+Home's still preview of the Explore Near You map, for the City or Near me kept on the device, with its pins. Tapping it opens Explore.
+_Avoid_: mini map
+
 **Invites**:
 The Home tab listing the upcoming Published Events where the viewer's Guest Status is Invited.
 _Avoid_: Inbox, requests

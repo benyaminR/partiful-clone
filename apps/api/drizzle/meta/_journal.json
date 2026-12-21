@@ -253,6 +253,13 @@
       "when": 1797865302941,
       "tag": "0035_discovery_cities_collections",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797867560253,
+      "tag": "0036_event_views",
+      "breakpoints": true
     }
   ]
 }

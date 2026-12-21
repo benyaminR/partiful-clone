@@ -2,7 +2,7 @@ import type { City, ExploreCarousels } from '@partiful-clone/shared'
 import * as Location from 'expo-location'
 import * as SecureStore from 'expo-secure-store'
 import { useFocusEffect } from 'expo-router'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useSession } from '@/features/auth/session-provider'
 import { API_URL } from '@/features/health/api-url'
 import { fetchCities, fetchExploreCarousels, type ExploreRequest } from './explore-api'
@@ -15,7 +15,7 @@ const deviceStorage: ExploreLocationStorage = {
 }
 
 /**
- * Explore's Cities, the kept choice of City or Near me, and the carousels for it, read each time the tab is focused.
+ * Explore's Cities, the kept choice of City or Near me, and the carousels for it, read each time the screen is focused.
  * With no choice kept, the first City shows.
  */
 export function useExplore() {
@@ -26,15 +26,16 @@ export function useExplore() {
   const [carousels, setCarousels] = useState<ExploreCarousels>()
   const [message, setMessage] = useState<string>()
 
-  useEffect(() => {
-    let isMounted = true
+  // Read again on each focus, so a screen that stays mounted, like Home, follows a choice switched on Explore since.
+  useFocusEffect(useCallback(() => {
+    let isFocused = true
     void readExploreLocation(deviceStorage).then((location) => {
-      if (!isMounted) return
+      if (!isFocused) return
       setKept(location)
       setIsKeptLoaded(true)
     })
-    return () => { isMounted = false }
-  }, [])
+    return () => { isFocused = false }
+  }, []))
 
   // A kept City that is no longer seeded falls back to the first City, as if no choice were kept.
   const isKeptGone = kept?.kind === 'city' && cities !== undefined && !cities.some(({ id }) => id === kept.cityId)

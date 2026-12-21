@@ -6,7 +6,8 @@ import { eventStyles } from '@/features/events/event-styles'
 import { ExploreEventCard } from './explore-event-card'
 import { cityRegion, eventPins } from './explore-pins'
 
-const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
+/** OpenStreetMap's tiles, whose usage policy requires the attribution under every map that shows them. */
+export const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 
 /**
  * The Explore Near You map: OpenStreetMap tiles with a pin for each Public Event in the City that has coordinates. Tapping a pin
