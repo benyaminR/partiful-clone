@@ -21,9 +21,13 @@ export async function rsvp(db: Database | Transaction, { eventId, userId, guestS
     .onConflictDoUpdate({ target: [guests.eventId, guests.userId], set: { status: guestStatus, rsvpGuestStatus, statusChangedAt: sql`now()` } })
 }
 
-/** The User's Guest Status on the Event, or `null` if they are not its Guest. */
-export async function readGuestStatus(db: Database, eventId: string, userId: string): Promise<GuestStatus | null> {
-  const [guest] = await db.select({ status: guests.status }).from(guests).where(and(eq(guests.eventId, eventId), eq(guests.userId, userId)))
+/**
+ * The User's Guest Status on the Event, or `null` if they are not its Guest.
+ * With `lock`, run in a transaction, their Guest row stays locked until it ends, so no Host decision lands in between.
+ */
+export async function readGuestStatus(db: Database | Transaction, eventId: string, userId: string, { lock = false } = {}): Promise<GuestStatus | null> {
+  const query = db.select({ status: guests.status }).from(guests).where(and(eq(guests.eventId, eventId), eq(guests.userId, userId)))
+  const [guest] = lock ? await query.for('update') : await query
   return guest?.status ?? null
 }
 

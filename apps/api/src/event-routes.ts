@@ -103,24 +103,24 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
       return reply.code(409).send({ error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' } satisfies ApiError)
     }
 
-    const previousGuestStatus = await readGuestStatus(db, event.id, user.id)
-    if (previousGuestStatus === 'Declined') {
-      return reply.code(409).send({ error: 'declined', message: 'The Host declined your RSVP' } satisfies ApiError)
-    }
-    // Hosts, and Guests a Host already approved as Going or Maybe, need no approval.
-    const needsApproval = event.requiresGuestApproval && event.viewerRole === null && isApprovalGuestStatus(parsed.data.guestStatus)
-      && !(previousGuestStatus !== null && isApprovalGuestStatus(previousGuestStatus))
-    if (!needsApproval) {
-      await rsvp(db, { eventId: event.id, userId: user.id, guestStatus: parsed.data.guestStatus })
-      return toEventPage(db, event, user)
-    }
-
-    await db.transaction(async (tx) => {
+    // One transaction holding the Guest's row, so a Host's decision can't land between reading their Guest Status and changing it.
+    const isDeclined = await db.transaction(async (tx) => {
+      const previousGuestStatus = await readGuestStatus(tx, event.id, user.id, { lock: true })
+      if (previousGuestStatus === 'Declined') return true
+      // Hosts, and Guests a Host already approved as Going or Maybe, need no approval.
+      const needsApproval = event.requiresGuestApproval && event.viewerRole === null && isApprovalGuestStatus(parsed.data.guestStatus)
+        && !(previousGuestStatus !== null && isApprovalGuestStatus(previousGuestStatus))
+      if (!needsApproval) {
+        await rsvp(tx, { eventId: event.id, userId: user.id, guestStatus: parsed.data.guestStatus })
+        return false
+      }
       await rsvp(tx, { eventId: event.id, userId: user.id, guestStatus: 'Pending', rsvpGuestStatus: parsed.data.guestStatus })
       if (previousGuestStatus !== 'Pending') {
         await notify(tx, [event.host.id], { kind: 'Approval request', eventId: event.id, text: `${displayNameOf(user.email)} asked to join ${event.title}` })
       }
+      return false
     })
+    if (isDeclined) return reply.code(409).send({ error: 'declined', message: 'The Host declined your RSVP' } satisfies ApiError)
     return toEventPage(db, event, user)
   })
 
