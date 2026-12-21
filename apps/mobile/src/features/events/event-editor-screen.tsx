@@ -9,6 +9,7 @@ import { savePickedCover, type PickedCover } from '@/features/covers/picked-cove
 import { CoverImage } from '@/features/covers/cover-image'
 import { CoverPicker } from '@/features/covers/cover-picker'
 import { API_URL } from '@/features/health/api-url'
+import { CustomFieldsBuilder, EventSectionsBuilder } from './custom-fields-builder'
 import { EffectOverlay } from './effect-overlay'
 import { createEvent, publishEvent, updateEvent } from './event-api'
 import { readEventEditorInput, readEventEditorTime, toEventEditorInput, type EventEditorInput } from './event-editor-input'
@@ -24,7 +25,7 @@ const deviceTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone
 
 const blankInput = (): EventEditorInput => ({
   title: '', startDate: '', startTime: '', endDate: '', endTime: '', timezone: deviceTimezone(), locationText: '', description: '',
-  titleFont: DEFAULT_TITLE_FONT, theme: DEFAULT_THEME, effect: DEFAULT_EFFECT,
+  titleFont: DEFAULT_TITLE_FONT, theme: DEFAULT_THEME, effect: DEFAULT_EFFECT, customFields: [], sections: [],
 })
 
 /** A button under the editor's fields: it submits the checked request, and gives a message to show if that fails. */
@@ -140,7 +141,8 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
   const [message, setMessage] = useState<string>()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
-  const pick = (picked: Partial<Pick<EventEditorInput, 'titleFont' | 'theme' | 'effect'>>) => setInput((current) => ({ ...current, ...picked }))
+  const pick = (picked: Partial<Pick<EventEditorInput, 'titleFont' | 'theme' | 'effect' | 'customFields' | 'sections'>>) =>
+    setInput((current) => ({ ...current, ...picked }))
   const previewTime = readEventEditorTime(input)
 
   const field = (name: 'title' | 'startDate' | 'startTime' | 'endDate' | 'endTime' | 'locationText' | 'description') => ({
@@ -168,6 +170,10 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
           time={previewTime.isValid ? formatEventTime(previewTime.request) : 'Date and time'}
           locationText={input.locationText.trim() === '' ? null : input.locationText} hostLine={`Hosted by ${hostName}`}
           description={input.description.trim() === '' ? null : input.description}
+          customFields={input.customFields
+            .filter(({ label }) => label.trim() !== '')
+            .map(({ label, icon, url }) => ({ label, icon, url: url.trim() === '' ? null : url }))}
+          sections={input.sections.filter(({ title }) => title.trim() !== '')}
         />
         <EffectOverlay effect={input.effect} />
       </ThemeBackground>
@@ -230,6 +236,12 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
         testID="event-description" style={[eventStyles.input, eventStyles.multiline]} placeholder="Tell your Guests what to expect"
         multiline {...field('description')}
       />
+
+      <Text style={eventStyles.label}>Custom fields</Text>
+      <CustomFieldsBuilder customFields={input.customFields} onChange={(customFields) => pick({ customFields })} />
+
+      <Text style={eventStyles.label}>Sections</Text>
+      <EventSectionsBuilder sections={input.sections} onChange={(sections) => pick({ sections })} />
 
       {message !== undefined && <Text testID="event-editor-error" style={eventStyles.error}>{message}</Text>}
       {actions.map((action) => (

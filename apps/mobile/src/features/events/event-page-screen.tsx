@@ -18,7 +18,7 @@ import { ThemeBackground } from './theme-background'
 import { useEvent } from './use-event'
 
 /**
- * The Event page: title, date/time with timezone, location, description, Host, guest list preview
+ * The Event page: title, date/time with timezone, location, description, Custom Fields, Event Sections, Host, guest list preview
  * and the Event's link with Copy link and Share, drawn in the Event's Title Font and Theme under its
  * Effect, the same for every viewer. Its Host and Cohosts get the Host Action Bar; the Host can
  * publish a Draft here; anyone can RSVP to a Published Event.
@@ -92,7 +92,7 @@ export function EventPageScreen() {
   )
 }
 
-/** The Event's status badge (unless Published), title, date/time, location, Host and description. */
+/** The Event's status badge (unless Published), title, date/time, location, Host, description, Custom Fields and Event Sections. */
 function EventDetails({ event }: { event: EventPage }) {
   return (
     <>
@@ -102,6 +102,7 @@ function EventDetails({ event }: { event: EventPage }) {
         <EventHeader
           title={event.title} titleFont={event.titleFont} theme={event.theme} time={formatEventTime(event)}
           locationText={event.locationText} hostLine={`Hosted by ${event.host.displayName}`} description={event.description}
+          customFields={event.customFields} sections={event.sections}
         />
     </>
   )

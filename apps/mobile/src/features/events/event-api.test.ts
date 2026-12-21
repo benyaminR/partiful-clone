@@ -27,6 +27,8 @@ const eventPage = {
     counts: { Invited: 0, Going: 1, Maybe: 0, 'Can\'t Go': 0, Pending: 0, Declined: 0, Waitlisted: 0 },
     guests: [{ id: '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'grace' }],
   },
+  customFields: [{ label: 'Black tie', icon: 'shirt', url: null }],
+  sections: [{ title: 'Parking', body: 'Street only' }],
 }
 
 /** A fetch that answers `status` with `body`, and records each request. */

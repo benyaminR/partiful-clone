@@ -12,6 +12,8 @@ const filled: EventEditorInput = {
   titleFont: 'Classic',
   theme: 'Midnight',
   effect: 'None',
+  customFields: [],
+  sections: [],
 }
 
 describe('readEventEditorInput', () => {
@@ -27,6 +29,8 @@ describe('readEventEditorInput', () => {
         titleFont: 'Classic',
         theme: 'Midnight',
         effect: 'None',
+        customFields: [],
+        sections: [],
       },
     })
   })
@@ -56,7 +60,7 @@ describe('readEventEditorInput', () => {
     expect(reading).toEqual({
       isValid: true,
       request: {
-        title: 'Ada\'s birthday', startsAt: '2027-01-16T00:00:00.000Z', timezone: 'America/New_York', titleFont: 'Classic', theme: 'Midnight', effect: 'None',
+        title: 'Ada\'s birthday', startsAt: '2027-01-16T00:00:00.000Z', timezone: 'America/New_York', titleFont: 'Classic', theme: 'Midnight', effect: 'None', customFields: [], sections: [],
       },
     })
   })
@@ -77,7 +81,7 @@ describe('readEventEditorInput', () => {
 })
 
 describe('toEventEditorInput', () => {
-  const event = {
+  const event: Parameters<typeof toEventEditorInput>[0] = {
     title: 'Ada\'s birthday',
     startsAt: '2027-01-16T00:00:00.000Z',
     endsAt: '2027-01-16T04:30:00.000Z',
@@ -87,7 +91,9 @@ describe('toEventEditorInput', () => {
     titleFont: 'Fancy',
     theme: 'Sunset',
     effect: 'Hearts',
-  } as const
+    customFields: [],
+    sections: [],
+  }
 
   it('fills the editor with the Event\'s details, its times in the Event timezone', () => {
     expect(toEventEditorInput(event)).toEqual({
@@ -102,6 +108,8 @@ describe('toEventEditorInput', () => {
       titleFont: 'Fancy',
       theme: 'Sunset',
       effect: 'Hearts',
+      customFields: [],
+      sections: [],
     })
   })
 

@@ -62,4 +62,11 @@ export const eventStyles = StyleSheet.create({
   swatch: { width: 48, height: 48, borderRadius: 12, borderWidth: 2, borderColor: 'transparent' },
   swatchSelected: { borderColor: '#111' },
   shareButton: { flex: 1 },
+  customFieldLink: { textDecorationLine: 'underline' },
+  eventSection: { gap: 4, marginTop: 8 },
+  /** A row of the Event editor's Custom Field and Event Section builder. */
+  builderRow: { gap: 8, borderWidth: 1, borderColor: '#eee', borderRadius: 16, padding: 12 },
+  iconButton: { width: 48, height: 48, borderRadius: 12, borderWidth: 1, borderColor: '#ccc', alignItems: 'center', justifyContent: 'center' },
+  iconGlyph: { fontSize: 22 },
+  textButton: { fontSize: 14, fontWeight: '600', color: '#111', paddingVertical: 4 },
 })

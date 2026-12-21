@@ -43,6 +43,13 @@
       "when": 1797844413553,
       "tag": "0005_event_styling",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797844639174,
+      "tag": "0006_event_custom_fields_and_sections",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { coverSchema } from './covers.ts'
+import { MAX_CUSTOM_FIELDS, MAX_EVENT_SECTIONS, customFieldSchema, eventSectionSchema } from './custom-fields.ts'
 
 /** Where an Event is in its lifecycle. Drafts are visible only to their Host and Cohosts. */
 export const EVENT_STATUSES = ['Draft', 'Published', 'Cancelled'] as const
@@ -87,6 +88,10 @@ export const createEventRequestSchema = z.object({
   titleFont: titleFontSchema.default(DEFAULT_TITLE_FONT),
   theme: themeSchema.default(DEFAULT_THEME),
   effect: effectSchema.default(DEFAULT_EFFECT),
+  /** In the order the Event page shows them. */
+  customFields: z.array(customFieldSchema).max(MAX_CUSTOM_FIELDS, { error: 'An Event can have at most 20 custom fields' }).default([]),
+  /** In the order the Event page shows them. */
+  sections: z.array(eventSectionSchema).max(MAX_EVENT_SECTIONS, { error: 'An Event can have at most 20 sections' }).default([]),
 }).refine((event) => event.endsAt === undefined || event.endsAt > event.startsAt, {
   error: 'The end must be after the start',
   path: ['endsAt'],
