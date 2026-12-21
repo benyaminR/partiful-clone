@@ -2,18 +2,21 @@ import {
   apiErrorSchema,
   approvalQueueSchema,
   autoRemindersSchema,
+  contactMatchesSchema,
   eventPageSchema,
   eventSchema,
   guestListSchema,
   homeEventsResponseSchema,
   manageHostsSchema,
-  mutualsSchema,
+  invitePickerSchema,
   paidGuestsSchema,
   questionnaireResponsesSchema,
   type AddCohostRequest,
   type AutoReminders,
   type AutoRemindersRequest,
   type ChipInRequest,
+  type ContactMatch,
+  type ContactMatchingRequest,
   type CohostLinkRequest,
   type CreateEventRequest,
   type DatePollRequest,
@@ -24,8 +27,8 @@ import {
   type EventPage,
   type GuestList,
   type InviteMutualsRequest,
+  type InvitePicker,
   type ManageHosts,
-  type Mutual,
   type MuteRequest,
   type PaidFlagRequest,
   type PaidGuest,
@@ -196,15 +199,25 @@ export const setCohostLink = (apiUrl: string, eventId: string, isEnabled: boolea
     method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ isEnabled } satisfies CohostLinkRequest),
   })
 
-/** The Invite Picker: the viewer's Mutuals who are not yet Guests of the Event. */
-export const fetchInvitePicker = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ mutuals: Mutual[] }>> =>
-  requestMutuals(fetcher, `${apiUrl}/events/${eventId}/mutuals`, { method: 'GET' })
+/** The Invite Picker: the viewer's Mutuals and Contact Matches who are not yet Guests of the Event. */
+export const fetchInvitePicker = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ invitePicker: InvitePicker }>> =>
+  requestInvitePicker(fetcher, `${apiUrl}/events/${eventId}/mutuals`, { method: 'GET' })
 
-/** Makes the viewer's Mutuals Invited Guests of the Event, and gives the Mutuals left to invite. */
-export const inviteMutuals = (apiUrl: string, eventId: string, userIds: string[], fetcher: typeof fetch): Promise<EventApiResult<{ mutuals: Mutual[] }>> =>
-  requestMutuals(fetcher, `${apiUrl}/events/${eventId}/invites`, {
+/** Makes the viewer's Mutuals and Contact Matches Invited Guests of the Event, and gives those left to invite. */
+export const inviteMutuals = (apiUrl: string, eventId: string, userIds: string[], fetcher: typeof fetch): Promise<EventApiResult<{ invitePicker: InvitePicker }>> =>
+  requestInvitePicker(fetcher, `${apiUrl}/events/${eventId}/invites`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ userIds } satisfies InviteMutualsRequest),
   })
+
+/** Contact Matching: sends the device contacts' phone numbers and gives the signed-in User's Contact Matches. */
+export async function matchContacts(apiUrl: string, phoneNumbers: string[], fetcher: typeof fetch): Promise<EventApiResult<{ contactMatches: ContactMatch[] }>> {
+  const result = await requestJson(fetcher, `${apiUrl}/me/contact-matches`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ phoneNumbers } satisfies ContactMatchingRequest),
+  })
+  if (!result.isOk) return result
+  const parsed = contactMatchesSchema.safeParse(result.json)
+  return parsed.success ? { isOk: true, contactMatches: parsed.data.contactMatches } : { isOk: false, message: UNEXPECTED }
+}
 
 /** Opens the Cohost Link with `token`, making the signed-in User a Cohost, and gives the Event. */
 export const openCohostLink = (apiUrl: string, token: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
@@ -312,11 +325,11 @@ async function requestManageHosts(fetcher: typeof fetch, url: string, init: Requ
   return parsed.success ? { isOk: true, manageHosts: parsed.data } : { isOk: false, message: UNEXPECTED }
 }
 
-async function requestMutuals(fetcher: typeof fetch, url: string, init: RequestInit): Promise<EventApiResult<{ mutuals: Mutual[] }>> {
+async function requestInvitePicker(fetcher: typeof fetch, url: string, init: RequestInit): Promise<EventApiResult<{ invitePicker: InvitePicker }>> {
   const result = await requestJson(fetcher, url, init)
   if (!result.isOk) return result
-  const parsed = mutualsSchema.safeParse(result.json)
-  return parsed.success ? { isOk: true, mutuals: parsed.data.mutuals } : { isOk: false, message: UNEXPECTED }
+  const parsed = invitePickerSchema.safeParse(result.json)
+  return parsed.success ? { isOk: true, invitePicker: parsed.data } : { isOk: false, message: UNEXPECTED }
 }
 
 async function requestAutoReminders(fetcher: typeof fetch, url: string, init: RequestInit): Promise<EventApiResult<{ autoReminders: AutoReminders }>> {

@@ -1,6 +1,6 @@
 import type { ChipIn, Question, TicketTiersRequest } from '@partiful-clone/shared'
 import {
-  addCohost, approveGuest, fetchInvitePicker, inviteMutuals, cancelEvent, pickDatePollWinner, removeDatePoll, saveDatePoll, saveDatePollVotes, cloneEvent, checkOutTickets, createEvent, declineGuest, deleteEvent, exportQuestionnaireResponses, fetchApprovalQueue, fetchAutoReminders, fetchEvent,
+  addCohost, approveGuest, fetchInvitePicker, inviteMutuals, matchContacts, cancelEvent, pickDatePollWinner, removeDatePoll, saveDatePoll, saveDatePollVotes, cloneEvent, checkOutTickets, createEvent, declineGuest, deleteEvent, exportQuestionnaireResponses, fetchApprovalQueue, fetchAutoReminders, fetchEvent,
   fetchGuestList, fetchHomeEvents, fetchManageHosts, fetchPaidGuests, fetchQuestionnaireResponses, openCohostLink, pickPoster, publishEvent, removeCohost, rsvp, saveAutoReminders,
   saveChipIn, saveDisplayAndPrivacy, saveQuestionnaire, saveRsvpOptions, saveTicketTiers, setCohostLink, setMute, setPaidFlag, updateEvent, uploadCover,
 } from './event-api'
@@ -543,11 +543,14 @@ describe('addCohost', () => {
 })
 
 describe('fetchInvitePicker', () => {
-  it('gets the viewer\'s Mutuals who are not yet Guests of the Event', async () => {
-    const mutuals = [{ id: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'linus' }]
-    const api = respondWith(200, { mutuals })
+  it('gets the viewer\'s Mutuals and Contact Matches who are not yet Guests of the Event', async () => {
+    const invitePicker = {
+      mutuals: [{ id: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'linus' }],
+      contactMatches: [{ id: 'af1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'grace' }],
+    }
+    const api = respondWith(200, invitePicker)
 
-    await expect(fetchInvitePicker('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true, mutuals })
+    await expect(fetchInvitePicker('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true, invitePicker })
     expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/mutuals`, method: 'GET', body: undefined }])
   })
 
@@ -559,11 +562,26 @@ describe('fetchInvitePicker', () => {
 })
 
 describe('inviteMutuals', () => {
-  it('posts the Mutuals to invite and gives the Mutuals left to invite', async () => {
-    const api = respondWith(200, { mutuals: [] })
+  it('posts the Mutuals and Contact Matches to invite and gives those left to invite', async () => {
+    const api = respondWith(200, { mutuals: [], contactMatches: [] })
 
-    await expect(inviteMutuals('http://api', event.id, ['9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10'], api.fetcher)).resolves.toEqual({ isOk: true, mutuals: [] })
+    await expect(inviteMutuals('http://api', event.id, ['9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10'], api.fetcher))
+      .resolves.toEqual({ isOk: true, invitePicker: { mutuals: [], contactMatches: [] } })
     expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/invites`, method: 'POST', body: { userIds: ['9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10'] } }])
+  })
+})
+
+describe('matchContacts', () => {
+  it('puts the contacts\' phone numbers and gives the Contact Matches', async () => {
+    const contactMatches = [{ id: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'grace' }]
+    const api = respondWith(200, { contactMatches })
+
+    await expect(matchContacts('http://api', ['(212) 555-0102', '+1 212 555 0199'], api.fetcher)).resolves.toEqual({ isOk: true, contactMatches })
+    expect(api.requests).toEqual([{ url: 'http://api/me/contact-matches', method: 'PUT', body: { phoneNumbers: ['(212) 555-0102', '+1 212 555 0199'] } }])
+  })
+
+  it('gives a message when the API is unreachable', async () => {
+    await expect(matchContacts('http://api', [], failing)).resolves.toMatchObject({ isOk: false })
   })
 })
 

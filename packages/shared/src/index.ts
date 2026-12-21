@@ -311,3 +311,14 @@ export {
   type Mutual,
   type Mutuals,
 } from './mutuals.ts'
+export {
+  contactMatchSchema,
+  contactMatchesSchema,
+  contactMatchingRequestSchema,
+  contactPhoneNumberToE164,
+  invitePickerSchema,
+  type ContactMatch,
+  type ContactMatches,
+  type ContactMatchingRequest,
+  type InvitePicker,
+} from './contact-matching.ts'

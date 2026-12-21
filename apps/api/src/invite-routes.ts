@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply } from 'fastify'
-import { inviteMutualsRequestSchema, type ApiError, type Event, type Mutuals, type SessionUser } from '@partiful-clone/shared'
+import { inviteMutualsRequestSchema, type ApiError, type Event, type InvitePicker, type SessionUser } from '@partiful-clone/shared'
+import { readInvitableContactMatches } from './contact-matching.ts'
 import type { Database } from './database.ts'
 import { EVENT_NOT_FOUND, findVisibleEvent, isPast } from './event-routes.ts'
 import { readGuest } from './guests.ts'
@@ -7,7 +8,7 @@ import { canInviteMutuals, inviteMutuals, readInvitableMutuals } from './mutuals
 import { readRsvpSettings } from './rsvp-options.ts'
 import { readSignedInUser } from './sessions.ts'
 
-/** The Invite Picker of an Event, and inviting Mutuals from it. */
+/** The Invite Picker of an Event, and inviting Mutuals and Contact Matches from it. */
 export function registerInviteRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string, clock: () => Date): void {
   /** The Event `id` if the signed-in User may invite their Mutuals to it, or `undefined` after answering. */
   async function requireInviter(authorization: string | undefined, id: string, reply: FastifyReply): Promise<{ user: SessionUser, event: Event } | undefined> {
@@ -34,7 +35,7 @@ export function registerInviteRoutes(app: FastifyInstance, db: Database, accessT
     const inviter = await requireInviter(request.headers.authorization, request.params.id, reply)
     if (inviter === undefined) return reply
 
-    return { mutuals: await readInvitableMutuals(db, inviter.event, inviter.user.id) } satisfies Mutuals
+    return readInvitePicker(inviter.event, inviter.user.id)
   })
 
   app.post<{ Params: { id: string } }>('/events/:id/invites', async (request, reply) => {
@@ -55,10 +56,18 @@ export function registerInviteRoutes(app: FastifyInstance, db: Database, accessT
 
     const outcome = await inviteMutuals(db, { event, inviter: user, userIds: parsed.data.userIds })
     if (outcome === 'Not a Mutual') {
-      return reply.code(409).send({ error: 'not_a_mutual', message: 'You can only invite your Mutuals' } satisfies ApiError)
+      return reply.code(409).send({ error: 'not_a_mutual', message: 'You can only invite your Mutuals and Contact Matches' } satisfies ApiError)
     }
-    return { mutuals: await readInvitableMutuals(db, event, user.id) } satisfies Mutuals
+    return readInvitePicker(event, user.id)
   })
+
+  /** The User's Mutuals and Contact Matches left to invite to the Event; a Contact Match who is a Mutual is listed as a Mutual. */
+  async function readInvitePicker(event: Event, userId: string): Promise<InvitePicker> {
+    const mutuals = await readInvitableMutuals(db, event, userId)
+    const mutualIds = new Set(mutuals.map(({ id }) => id))
+    const contactMatches = (await readInvitableContactMatches(db, event, userId)).filter(({ id }) => !mutualIds.has(id))
+    return { mutuals, contactMatches }
+  }
 }
 
 const CANNOT_INVITE_MUTUALS: ApiError = { error: 'cannot_invite_mutuals', message: 'You can\'t invite Mutuals to this Event' }

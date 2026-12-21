@@ -19,6 +19,10 @@ _Avoid_: Account, bio
 Finding which of a User's device contacts are Users, by comparing phone numbers normalised to E.164. Needs the contacts permission; the matched phone numbers are never shown.
 _Avoid_: Contact sync, friend finder
 
+**Contact Match**:
+A User found by a User's latest Contact Matching, offered in their Invite Picker. Only who matched is kept, never a phone number, and the phone numbers of contacts who are not Users are never returned.
+_Avoid_: Suggested friend, contact suggestion
+
 **Host**:
 The User who created an Event. Exactly one per Event; cannot be removed.
 _Avoid_: Owner, creator, organizer
@@ -51,7 +55,7 @@ Another User who was Going to at least one of the same Events as you.
 _Avoid_: Friend, connection
 
 **Invite Picker**:
-The screen behind Invite (on the Host Action Bar, or Invite Mutuals on the Event page for a Guest allowed to) listing the viewer's Mutuals who are not yet the Event's Host, a Cohost or a Guest. Inviting one makes them Invited and sends them a Notification. Hosts and Cohosts always reach it; Going and Maybe Guests only while Allow Guests To Invite Mutuals is on.
+The screen behind Invite (on the Host Action Bar, or Invite Mutuals on the Event page for a Guest allowed to) listing the viewer's Mutuals and Contact Matches who are not yet the Event's Host, a Cohost or a Guest (a Contact Match who is also a Mutual is listed as a Mutual). Inviting one makes them Invited and sends them a Notification. Hosts and Cohosts always reach it; Going and Maybe Guests only while Allow Guests To Invite Mutuals is on.
 _Avoid_: Friend picker, contact list
 
 ## Events
