@@ -1,5 +1,5 @@
 {
-  "id": "b0aaea9d-f423-467d-a52f-89f7feedfd20",
+  "id": "9612b502-81eb-467e-8696-add6d268f3a6",
   "prevId": "7b22ec78-5ed9-4eda-bdc9-eb1f3c0b3b36",
   "version": "7",
   "dialect": "postgresql",
@@ -194,6 +194,113 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
+    "public.cards": {
+      "name": "cards",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "author_id": {
+          "name": "author_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "title": {
+          "name": "title",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "message": {
+          "name": "message",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "theme": {
+          "name": "theme",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'Midnight'"
+        },
+        "effect": {
+          "name": "effect",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'None'"
+        },
+        "cover_poster_id": {
+          "name": "cover_poster_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cover_upload_key": {
+          "name": "cover_upload_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cover_gif_id": {
+          "name": "cover_gif_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "cards_author_id_idx": {
+          "name": "cards_author_id_idx",
+          "columns": [
+            {
+              "expression": "author_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "cards_author_id_users_id_fk": {
+          "name": "cards_author_id_users_id_fk",
+          "tableFrom": "cards",
+          "tableTo": "users",
+          "columnsFrom": [
+            "author_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
     "public.chip_ins": {
       "name": "chip_ins",
       "schema": "",
@@ -366,73 +473,6 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "public.contact_matches": {
-      "name": "contact_matches",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "matched_user_id": {
-          "name": "matched_user_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "created_at": {
-          "name": "created_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "contact_matches_user_id_users_id_fk": {
-          "name": "contact_matches_user_id_users_id_fk",
-          "tableFrom": "contact_matches",
-          "tableTo": "users",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "contact_matches_matched_user_id_users_id_fk": {
-          "name": "contact_matches_matched_user_id_users_id_fk",
-          "tableFrom": "contact_matches",
-          "tableTo": "users",
-          "columnsFrom": [
-            "matched_user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "contact_matches_user_id_matched_user_id_pk": {
-          "name": "contact_matches_user_id_matched_user_id_pk",
-          "columns": [
-            "user_id",
-            "matched_user_id"
-          ]
-        }
-      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

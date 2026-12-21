@@ -42,6 +42,12 @@ describe('rememberDeferredLink', () => {
     expect(takeDeferredLink()).toBe(`/album/${id}`)
   })
 
+  it('keeps the Card a Card Link opens, to open after sign up or log in', () => {
+    rememberDeferredLink(`partiful-clone://card/${id}`)
+
+    expect(takeDeferredLink()).toBe(`/card/${id}`)
+  })
+
   it('keeps nothing for a link that does not open an Event', () => {
     rememberDeferredLink(`partiful-clone://e/${id}`)
     rememberDeferredLink('partiful-clone://')

@@ -1,17 +1,18 @@
 import { router } from 'expo-router'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, ScrollView, StyleSheet, Text } from 'react-native'
 import { authStyles } from '@/features/auth/auth-styles'
 import { useSession } from '@/features/auth/session-provider'
+import { YourCardsSection } from '@/features/cards/your-cards-section'
 import { Avatar } from './avatar'
 import { formatBirthday } from './birthday'
 import { useOwnProfile } from './use-own-profile'
 
-/** The Profile tab: the signed-in User's avatar, name and birthday month, with Edit profile, Calendar Sync and Log out. */
+/** The Profile tab: the signed-in User's avatar, name and birthday month, with Edit profile, Calendar Sync, Your Cards and Log out. */
 export function OwnProfileScreen() {
   const { logOut } = useSession()
   const { profile, message } = useOwnProfile()
   return (
-    <View style={styles.screen}>
+    <ScrollView contentContainerStyle={styles.screen}>
       {profile !== undefined && (
         <>
           <Avatar avatarUrl={profile.avatarUrl} firstName={profile.firstName} lastName={profile.lastName} />
@@ -27,15 +28,16 @@ export function OwnProfileScreen() {
       <Pressable testID="calendar-sync" accessibilityRole="button" style={[authStyles.secondaryButton, styles.button]} onPress={() => router.push('/settings/calendar-sync')}>
         <Text style={authStyles.secondaryButtonText}>Calendar Sync</Text>
       </Pressable>
+      <YourCardsSection />
       <Pressable testID="log-out" accessibilityRole="button" style={styles.logOut} onPress={logOut}>
         <Text style={styles.logOutText}>Log out</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   )
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, backgroundColor: '#fff' },
+  screen: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 24, backgroundColor: '#fff' },
   name: { fontSize: 24, fontWeight: '700' },
   detail: { fontSize: 15, color: '#555' },
   button: { alignSelf: 'stretch' },
