@@ -231,11 +231,14 @@ export {
   type PhotoAlbum,
 } from './photo-album.ts'
 export {
+  BLAST_RECIPIENT_CHOICES,
   EVENT_CHANGES,
   MAX_COMMENT_LENGTH,
   MAX_MENTIONS,
   activityFeedSchema,
   activityFeedUpdateSchema,
+  blastRecipientChoiceSchema,
+  blastSchema,
   commentPhotoSchema,
   commentRequestSchema,
   commentSchema,
@@ -247,6 +250,8 @@ export {
   photoPostSchema,
   type ActivityFeed,
   type ActivityFeedUpdate,
+  type Blast,
+  type BlastRecipientChoice,
   type Comment,
   type CommentPhoto,
   type CommentRequest,
@@ -256,6 +261,15 @@ export {
   type MentionableUsers,
   type PhotoPost,
 } from './activity-feed.ts'
+export {
+  MAX_BLAST_LENGTH,
+  blastImageSchema,
+  blastReplyRequestSchema,
+  blastRequestSchema,
+  type BlastImage,
+  type BlastReplyRequest,
+  type BlastRequest,
+} from './blasts.ts'
 export { calendarFilePath, muteRequestSchema, type MuteRequest } from './more-menu.ts'
 export {
   MAX_GIF_SEARCH_LENGTH,

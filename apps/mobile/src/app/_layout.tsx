@@ -37,6 +37,7 @@ function RootNavigator() {
         <Stack.Screen name="e/[id]/edit" options={{ headerShown: true, title: 'Edit Event', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/settings" options={{ headerShown: true, title: 'Event Settings', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/approval-queue" options={{ headerShown: true, title: 'Approval Queue', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="e/[id]/blast" options={{ headerShown: true, title: 'Blast', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/help-support" options={{ headerShown: true, title: 'Help/Support', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/rsvp-options" options={{ headerShown: true, title: 'RSVP Options', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/chip-in" options={{ headerShown: true, title: 'Chip In', headerBackTitle: 'Back' }} />

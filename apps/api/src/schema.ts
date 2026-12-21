@@ -2,7 +2,7 @@
 // run `pnpm db:generate` after a change to write the migration into ./drizzle.
 import {
   DEFAULT_EFFECT, DEFAULT_RSVP_BUTTON_STYLE, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, NOTIFICATION_KINDS,
-  type Answer, type ChipInCurrency, type ChipInHandle, type ChipInRequirement, type CustomFieldIcon, type Effect, type EventChange, type EventChangePost, type GuestListDisplay, type PhotoPost, type QuestionKind, type Visibility,
+  type Answer, type Blast, type BlastRecipientChoice, type ChipInCurrency, type ChipInHandle, type ChipInRequirement, type CustomFieldIcon, type Effect, type EventChange, type EventChangePost, type GuestListDisplay, type PhotoPost, type QuestionKind, type Visibility,
   type RsvpButtonStyle, type TicketCurrency, type Theme, type TitleFont,
 } from '@partiful-clone/shared'
 import { type AnyPgColumn, boolean, date, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
@@ -222,14 +222,15 @@ export const photos = pgTable('photos', {
 }, (table) => [index('photos_event_id_idx').on(table.eventId)])
 
 /**
- * A post on an Event's Activity Feed: a Comment, a Photo Post or an Event Change Post. A Comment has its `text`, maybe a
- * `gif_id` and a `comment_photo_id`, and a reply's `parent_id` is the Comment it replies to (replies are one level
- * deep); a Photo Post has its `photo_id` and goes with its photo; an Event Change Post has its `event_changes`.
+ * A post on an Event's Activity Feed: a Comment, a Photo Post, an Event Change Post or a Blast. A Comment has its `text`,
+ * maybe a `gif_id` and a `comment_photo_id`, and a reply's `parent_id` is the Comment or Blast it replies to (replies are
+ * one level deep); a Photo Post has its `photo_id` and goes with its photo; an Event Change Post has its `event_changes`;
+ * a Blast has its `text` and its row in `blasts`.
  */
 export const feedPosts = pgTable('feed_posts', {
   id: uuid('id').primaryKey().defaultRandom(),
   eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
-  kind: text('kind').$type<'Comment' | PhotoPost['kind'] | EventChangePost['kind']>().notNull().default('Comment'),
+  kind: text('kind').$type<'Comment' | PhotoPost['kind'] | EventChangePost['kind'] | Blast['kind']>().notNull().default('Comment'),
   authorId: uuid('author_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   parentId: uuid('parent_id').references((): AnyPgColumn => feedPosts.id, { onDelete: 'cascade' }),
   /** A Comment's text, empty for a Comment of only a GIF or a Comment Photo; null for every other post. */
@@ -263,3 +264,17 @@ export const mentions = pgTable('mentions', {
   feedPostId: uuid('feed_post_id').notNull().references(() => feedPosts.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
 }, (table) => [primaryKey({ columns: [table.feedPostId, table.userId] })])
+
+/** A Blast: the Blast Recipients its Host or Cohost picked and the image they sent with it. Its text is on its Activity Feed post. */
+export const blasts = pgTable('blasts', {
+  feedPostId: uuid('feed_post_id').primaryKey().references(() => feedPosts.id, { onDelete: 'cascade' }),
+  recipients: text('recipient_choices').array().$type<BlastRecipientChoice[]>().notNull(),
+  /** Key of the image sent with the Blast, in object storage; `null` for a Blast without one. */
+  imageKey: text('image_key'),
+})
+
+/** The Guests a Blast went to, fixed when it was sent: only they (and the Event's Hosts and Cohosts) see it on the Activity Feed. */
+export const blastRecipients = pgTable('blast_recipients', {
+  feedPostId: uuid('feed_post_id').notNull().references(() => feedPosts.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+}, (table) => [primaryKey({ columns: [table.feedPostId, table.userId] }), index('blast_recipients_user_id_idx').on(table.userId)])

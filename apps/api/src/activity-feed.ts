@@ -1,4 +1,5 @@
-import { and, asc, eq, inArray, ne, notExists } from 'drizzle-orm'
+import { and, asc, eq, inArray, isNull, ne, notExists, or } from 'drizzle-orm'
+import { alias } from 'drizzle-orm/pg-core'
 import {
   describeEventChanges, giphyGifUrl, type ActivityFeed, type Comment, type Event, type EventChange, type EventChangePost, type GuestStatus,
   type MentionableUsers, type PhotoPost,
@@ -106,10 +107,12 @@ function toComment({ post, authorEmail }: { post: typeof feedPosts.$inferSelect,
   }
 }
 
-/** The Comment with `id` on the Event, if there is one. */
+/** The Comment with `id` on the Event, if there is one. A reply to a Blast is not a Comment: only the Blast's recipients and the Event's Hosts and Cohosts may know of it. */
 export async function findComment(db: Database, eventId: string, id: string): Promise<{ authorId: string, parentId: string | null } | undefined> {
+  const parents = alias(feedPosts, 'parents')
   const [comment] = await db.select({ authorId: feedPosts.authorId, parentId: feedPosts.parentId }).from(feedPosts)
-    .where(and(eq(feedPosts.eventId, eventId), eq(feedPosts.id, id), eq(feedPosts.kind, 'Comment')))
+    .leftJoin(parents, eq(parents.id, feedPosts.parentId))
+    .where(and(eq(feedPosts.eventId, eventId), eq(feedPosts.id, id), eq(feedPosts.kind, 'Comment'), or(isNull(feedPosts.parentId), eq(parents.kind, 'Comment'))))
   return comment
 }
 

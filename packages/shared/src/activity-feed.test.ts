@@ -87,7 +87,7 @@ describe('commentSchema', () => {
 
 describe('activityFeedSchema', () => {
   it('accepts Comments with their replies, and whether the viewer may comment', () => {
-    const feed = { comments: [{ ...comment, replies: [reply] }], viewerCanComment: false, photoPosts: [], eventChangePosts: [] }
+    const feed = { comments: [{ ...comment, replies: [reply] }], viewerCanComment: false, photoPosts: [], eventChangePosts: [], blasts: [] }
 
     expect(activityFeedSchema.parse(feed)).toEqual(feed)
   })
@@ -101,14 +101,14 @@ describe('activityFeedSchema', () => {
   }
 
   it('accepts a Photo Post', () => {
-    const feed = { comments: [], viewerCanComment: true, photoPosts: [photoPost], eventChangePosts: [] }
+    const feed = { comments: [], viewerCanComment: true, photoPosts: [photoPost], eventChangePosts: [], blasts: [] }
 
     expect(activityFeedSchema.parse(feed)).toEqual(feed)
   })
 
   it('rejects a Photo Post without its photo', () => {
     const { photo: _photo, ...post } = photoPost
-    expect(activityFeedSchema.safeParse({ comments: [], viewerCanComment: true, photoPosts: [post], eventChangePosts: [] }).success).toBe(false)
+    expect(activityFeedSchema.safeParse({ comments: [], viewerCanComment: true, photoPosts: [post], eventChangePosts: [], blasts: [] }).success).toBe(false)
   })
 
   const eventChangePost = {
@@ -120,15 +120,37 @@ describe('activityFeedSchema', () => {
   }
 
   it('accepts an Event Change Post', () => {
-    const feed = { comments: [], viewerCanComment: true, photoPosts: [], eventChangePosts: [eventChangePost] }
+    const feed = { comments: [], viewerCanComment: true, photoPosts: [], eventChangePosts: [eventChangePost], blasts: [] }
 
     expect(activityFeedSchema.parse(feed)).toEqual(feed)
   })
 
   it('rejects an Event Change Post that names no change, or something other than the date, time or location', () => {
     for (const changes of [[], ['Title']]) {
-      expect(activityFeedSchema.safeParse({ comments: [], viewerCanComment: true, photoPosts: [], eventChangePosts: [{ ...eventChangePost, changes }] }).success, String(changes)).toBe(false)
+      expect(activityFeedSchema.safeParse({ comments: [], viewerCanComment: true, photoPosts: [], eventChangePosts: [{ ...eventChangePost, changes }], blasts: [] }).success, String(changes)).toBe(false)
     }
+  })
+
+  it('accepts the Blasts the viewer got, pinned above the Comments', () => {
+    const blast = {
+      id: '2e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b',
+      kind: 'Blast',
+      eventId: comment.eventId,
+      author: comment.author,
+      text: 'Doors at 7',
+      imageUrl: null,
+      recipients: ['Going', 'Maybe'],
+      recipientCount: 2,
+      postedAt: '2027-01-15T22:00:00.000Z',
+      replies: [reply],
+    }
+    const feed = { comments: [], viewerCanComment: true, photoPosts: [], eventChangePosts: [], blasts: [blast] }
+
+    expect(activityFeedSchema.parse(feed)).toEqual(feed)
+  })
+
+  it('rejects a feed without its Blasts', () => {
+    expect(activityFeedSchema.safeParse({ comments: [], viewerCanComment: true, photoPosts: [], eventChangePosts: [] }).success).toBe(false)
   })
 })
 

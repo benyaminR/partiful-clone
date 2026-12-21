@@ -94,6 +94,36 @@ export function describeEventChanges(changes: readonly EventChange[]): string {
 }
 
 /**
+ * Who a Host or Cohost can send a Blast to: the Guests of a Guest Status, or All of them (every Guest but the Pending
+ * and Declined ones, whom the Event has not let in).
+ */
+export const BLAST_RECIPIENT_CHOICES = ['Going', 'Maybe', 'Invited', 'Waitlisted', 'All'] as const
+
+export const blastRecipientChoiceSchema = z.enum(BLAST_RECIPIENT_CHOICES)
+
+export type BlastRecipientChoice = z.infer<typeof blastRecipientChoiceSchema>
+
+/**
+ * A Blast as its Activity Feed post, pinned above the Comments and seen only by its recipients and the Event's Hosts
+ * and Cohosts, with its replies, earliest first.
+ */
+export const blastSchema = z.object({
+  id: z.uuid(),
+  kind: z.literal('Blast'),
+  eventId: z.uuid(),
+  author: z.object({ id: z.uuid(), displayName: z.string() }),
+  text: z.string(),
+  imageUrl: z.string().nullable(),
+  recipients: z.array(blastRecipientChoiceSchema),
+  /** How many Guests the Blast went to. */
+  recipientCount: z.number().int().nonnegative(),
+  postedAt: z.iso.datetime(),
+  replies: z.array(commentSchema),
+})
+
+export type Blast = z.infer<typeof blastSchema>
+
+/**
  * `GET /events/:id/activity-feed`: the Event's Comments in chronological order, each with its replies, whether the
  * viewer may comment (SPEC 2.3: Hosts, Cohosts and Going or Maybe Guests; everyone else reads only), its Photo Posts and
  * its Event Change Posts, oldest first.
@@ -103,6 +133,8 @@ export const activityFeedSchema = z.object({
   viewerCanComment: z.boolean(),
   photoPosts: z.array(photoPostSchema),
   eventChangePosts: z.array(eventChangePostSchema),
+  /** The Blasts the viewer got, newest first, or every Blast for a Host or Cohost: the feed pins them above the Comments. */
+  blasts: z.array(blastSchema),
 })
 
 export type ActivityFeed = z.infer<typeof activityFeedSchema>

@@ -1,4 +1,4 @@
-import { fetchActivityFeed, fetchMentionableUsers, postComment, uploadCommentPhoto } from './activity-feed-api'
+import { fetchActivityFeed, fetchMentionableUsers, postComment, replyToBlast, sendBlast, uploadBlastImage, uploadCommentPhoto } from './activity-feed-api'
 
 const eventId = '7f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10'
 const comment = {
@@ -12,7 +12,7 @@ const comment = {
   mentions: [],
   createdAt: '2027-01-16T00:00:00.000Z',
 }
-const feed = { comments: [{ ...comment, replies: [] }], viewerCanComment: true, photoPosts: [], eventChangePosts: [] }
+const feed = { comments: [{ ...comment, replies: [] }], viewerCanComment: true, photoPosts: [], eventChangePosts: [], blasts: [] }
 
 /** A fetch that answers `status` with `body`, and records each request. */
 function respondWith(status: number, body?: unknown) {
@@ -92,5 +92,58 @@ describe('uploadCommentPhoto', () => {
 
     await expect(uploadCommentPhoto('http://api', eventId, { uri: 'file:///photo.gif', mimeType: 'image/gif' }, api.fetcher, readFile))
       .resolves.toEqual({ isOk: false, message: 'Choose a JPEG, PNG, HEIC or WebP image' })
+  })
+})
+
+const blast = {
+  id: 'bf1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
+  kind: 'Blast',
+  eventId,
+  author: comment.author,
+  text: 'Doors at 7',
+  imageUrl: null,
+  recipients: ['Going'],
+  recipientCount: 2,
+  postedAt: '2027-01-16T00:00:00.000Z',
+  replies: [],
+}
+
+describe('sendBlast', () => {
+  it('sends the Blast to its recipients and gives the sent Blast', async () => {
+    const api = respondWith(201, blast)
+
+    await expect(sendBlast('http://api', eventId, { text: 'Doors at 7', recipients: ['Going'] }, api.fetcher)).resolves.toEqual({ isOk: true, blast })
+    expect(api.requests).toEqual([{ url: `http://api/events/${eventId}/blasts`, method: 'POST', body: { text: 'Doors at 7', recipients: ['Going'] } }])
+  })
+
+  it('shows the API\'s message when it refuses the Blast', async () => {
+    const api = respondWith(400, { error: 'invalid_request', message: 'Pick who gets the Blast' })
+
+    await expect(sendBlast('http://api', eventId, { text: 'Hi', recipients: [] }, api.fetcher)).resolves.toEqual({ isOk: false, message: 'Pick who gets the Blast' })
+  })
+})
+
+describe('uploadBlastImage', () => {
+  it('uploads the picked image\'s bytes and gives its id', async () => {
+    const imageId = 'df1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10'
+    const requests: { url: string, contentType?: string }[] = []
+    const fetcher = (async (url: string, init: RequestInit = {}) => {
+      requests.push({ url, contentType: (init.headers as Record<string, string> | undefined)?.['content-type'] })
+      return new Response(JSON.stringify({ imageId }), { status: 201 })
+    }) as typeof fetch
+    const readFile = (async () => new Response('png')) as unknown as typeof fetch
+
+    await expect(uploadBlastImage('http://api', eventId, { uri: 'file:///a.png', mimeType: 'image/png' }, fetcher, readFile)).resolves.toEqual({ isOk: true, imageId })
+    expect(requests).toEqual([{ url: `http://api/events/${eventId}/blast-images`, contentType: 'image/png' }])
+  })
+})
+
+describe('replyToBlast', () => {
+  it('posts a reply to the Blast and gives the reply', async () => {
+    const reply = { ...comment, id: 'cf1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', parentId: blast.id, text: 'See you' }
+    const api = respondWith(201, reply)
+
+    await expect(replyToBlast('http://api', eventId, blast.id, { text: 'See you' }, api.fetcher)).resolves.toEqual({ isOk: true, comment: reply })
+    expect(api.requests).toEqual([{ url: `http://api/events/${eventId}/blasts/${blast.id}/replies`, method: 'POST', body: { text: 'See you' } }])
   })
 })

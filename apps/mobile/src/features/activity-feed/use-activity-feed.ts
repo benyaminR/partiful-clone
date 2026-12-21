@@ -5,8 +5,8 @@ import { useSession } from '@/features/auth/session-provider'
 import { API_URL } from '@/features/health/api-url'
 import type { PickedPhoto } from '@/features/profile/profile-api'
 import type { MentionableUser } from './mentions'
-import { fetchActivityFeed, fetchMentionableUsers, postComment, uploadCommentPhoto } from './activity-feed-api'
-import { addPostedComment, liveActivityFeedUrl } from './activity-feed-state'
+import { fetchActivityFeed, fetchMentionableUsers, postComment, replyToBlast, uploadCommentPhoto } from './activity-feed-api'
+import { addBlastReply, addPostedComment, liveActivityFeedUrl } from './activity-feed-state'
 
 /** React Native's WebSocket, which also takes the headers of its upgrade request. */
 const ReactNativeWebSocket = WebSocket as unknown as new (url: string, protocols: undefined, options: { headers: Record<string, string> }) => WebSocket
@@ -68,7 +68,15 @@ export function useActivityFeed(eventId: string) {
     return result.isOk ? { photo: result.photo } : { message: result.message }
   }, [eventId, authorizedFetch])
 
-  return { feed, message, post, uploadPhoto }
+  /** Posts the viewer's reply to a Blast; gives the message to show if the API refused it. */
+  const replyToBlastPost = useCallback(async (blastId: string, text: string): Promise<string | undefined> => {
+    const result = await replyToBlast(API_URL, eventId, blastId, { text }, authorizedFetch)
+    if (!result.isOk) return result.message
+    setFeed((current) => current === undefined ? current : addBlastReply(current, result.comment))
+    return undefined
+  }, [eventId, authorizedFetch])
+
+  return { feed, message, post, uploadPhoto, replyToBlast: replyToBlastPost }
 }
 
 /** Whom the viewer may @mention in a Comment on the Event, read once they may comment; none if the API can't say. */

@@ -6,20 +6,20 @@ const page = (viewerRole: 'Host' | 'Cohost' | null, requiresGuestApproval: boole
   ({ viewerRole, requiresGuestApproval, guestListPreview: { counts: { ...noGuests, Pending: pending }, guests: [] } })
 
 describe('hostActionBarEntries', () => {
-  it('gives the Host Edit, Invite and More, leaving out Blast until it is built', () => {
-    expect(hostActionBarEntries(page('Host', false))).toEqual(['Edit', 'Invite', 'More'])
+  it('gives the Host Edit, Blast, Invite and More', () => {
+    expect(hostActionBarEntries(page('Host', false))).toEqual(['Edit', 'Blast', 'Invite', 'More'])
   })
 
   it('adds Pending for an Event that requires Guest Approval', () => {
-    expect(hostActionBarEntries(page('Host', true))).toEqual(['Edit', 'Pending', 'Invite', 'More'])
+    expect(hostActionBarEntries(page('Host', true))).toEqual(['Edit', 'Blast', 'Pending', 'Invite', 'More'])
   })
 
   it('keeps Pending while Pending Guests wait, even once the Event no longer requires approval', () => {
-    expect(hostActionBarEntries(page('Host', false, 2))).toEqual(['Edit', 'Pending', 'Invite', 'More'])
+    expect(hostActionBarEntries(page('Host', false, 2))).toEqual(['Edit', 'Blast', 'Pending', 'Invite', 'More'])
   })
 
   it('gives a Cohost the same host controls', () => {
-    expect(hostActionBarEntries(page('Cohost', true))).toEqual(['Edit', 'Pending', 'Invite', 'More'])
+    expect(hostActionBarEntries(page('Cohost', true))).toEqual(['Edit', 'Blast', 'Pending', 'Invite', 'More'])
   })
 
   it('gives Guests and every other viewer no host controls', () => {

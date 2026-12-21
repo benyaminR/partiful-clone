@@ -5,6 +5,7 @@ import {
   addCommentPhoto, canComment, commentPhotoStorageKey, commentPhotoUrl, findComment, isOwnCommentPhoto, postComment, readComments, readEventChangePosts,
   readMentionableUsers, readPhotoPosts,
 } from './activity-feed.ts'
+import { readBlasts } from './blasts.ts'
 import type { Database } from './database.ts'
 import { EVENT_NOT_FOUND, findVisibleEvent } from './event-routes.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
@@ -14,8 +15,8 @@ import type { ObjectStorage } from './object-storage.ts'
 import { readSignedInUser } from './sessions.ts'
 
 /**
- * An Event's Activity Feed: read its Comments, Photo Posts and Event Change Posts, post Comments and replies to it with
- * their GIFs and Comment Photos, and get them live while the Event page is open.
+ * An Event's Activity Feed: read its Comments, Photo Posts, Event Change Posts and the viewer's Blasts, post Comments and
+ * replies to it with their GIFs and Comment Photos, and get them live while the Event page is open.
  */
 export function registerActivityFeedRoutes(
   app: FastifyInstance, db: Database, accessTokenSecret: string, liveUpdates: LiveUpdates, objectStorage: ObjectStorage,
@@ -42,6 +43,7 @@ export function registerActivityFeedRoutes(
       viewerCanComment: await canComment(db, event, user.id),
       photoPosts: await readPhotoPosts(db, event.id),
       eventChangePosts: await readEventChangePosts(db, event.id),
+      blasts: await readBlasts(db, event, user.id),
     } satisfies ActivityFeed
   })
 

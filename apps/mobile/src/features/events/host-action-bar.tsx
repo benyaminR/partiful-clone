@@ -26,6 +26,7 @@ export function HostActionBar({ event, onCancel, onChange }: { event: EventPage,
 
   const actions: Partial<Record<HostActionBarEntry, () => void>> = {
     Edit: () => router.push(`/e/${event.id}/edit`),
+    Blast: () => router.push(`/e/${event.id}/blast`),
     Pending: () => router.push(`/e/${event.id}/approval-queue`),
     Invite: () => shareEvent(event),
     More: () => setIsMoreMenuOpen(true),
