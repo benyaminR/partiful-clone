@@ -357,6 +357,10 @@ Public Events ranked by recent RSVPs and Interested stars over the last 7 days.
 The row at the top of Explore where a User picks a City or Near me. The choice is kept on the device.
 _Avoid_: City picker
 
+**Explore Near You**:
+The map on Explore: OpenStreetMap tiles with a pin for each upcoming Public Event of the selected City that has coordinates. Tapping a pin previews the Event, and tapping the preview opens its Event page.
+_Avoid_: Event map
+
 **Near me**:
 The Location Switcher's choice that shows the City nearest the device's position. Needs the location permission.
 _Avoid_: Current location
