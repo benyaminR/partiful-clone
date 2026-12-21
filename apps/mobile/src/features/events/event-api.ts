@@ -27,6 +27,7 @@ import {
   type EventPage,
   type GuestList,
   type InviteMutualsRequest,
+  type LinkedCommunityRequest,
   type InvitePicker,
   type ManageHosts,
   type MuteRequest,
@@ -227,6 +228,14 @@ export const openCohostLink = (apiUrl: string, token: string, fetcher: typeof fe
 export const saveDisplayAndPrivacy = (apiUrl: string, eventId: string, request: DisplayAndPrivacyRequest, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
   requestEventPage(fetcher, `${apiUrl}/events/${eventId}/display-and-privacy`, {
     method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request),
+  })
+
+/** Links the Event to a Community its viewer owns or is an Admin of, in place of any other; `null` unlinks it. Hosts and Cohosts only. */
+export const saveLinkedCommunity = (
+  apiUrl: string, eventId: string, communityId: LinkedCommunityRequest['communityId'], fetcher: typeof fetch,
+): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}/linked-community`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ communityId } satisfies LinkedCommunityRequest),
   })
 
 /** The Event's Auto-Reminders and when each was sent. Hosts and Cohosts only. */

@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { chipInSchema } from './chip-in.ts'
+import { linkedCommunitySchema } from './communities.ts'
 import { customFieldResponseSchema, eventSectionSchema } from './custom-fields.ts'
 import { datePollSchema } from './date-poll.ts'
 import { eventSchema, instantSchema } from './events.ts'
@@ -142,6 +143,8 @@ export const eventPageSchema = eventSchema.extend({
   datePoll: datePollSchema.nullable(),
   /** Whether the viewer may invite their Mutuals: a Host or Cohost always, a Going or Maybe Guest while the Event allows Guests to invite Mutuals. */
   canViewerInviteMutuals: z.boolean(),
+  /** The Community the Event is a Linked Event of; `null` when it is linked to none. */
+  linkedCommunity: linkedCommunitySchema.nullable(),
 })
 
 export type EventPage = z.infer<typeof eventPageSchema>

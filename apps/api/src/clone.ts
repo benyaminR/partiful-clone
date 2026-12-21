@@ -7,12 +7,12 @@ import { autoReminders, chipIns, eventCustomFields, events, eventSections, quest
 
 /**
  * Clones the Event into a new Draft hosted by `hostId` and returns the Clone's id. The Clone copies the Event's
- * settings and content only: none of its Guests, Cohosts, Cohost Link, Tickets, comments or photos, and its
+ * settings and content only: none of its Guests, Cohosts, Cohost Link, Tickets, comments or photos, nor its link to a Community, and its
  * Auto-Reminders are unsent. An uploaded Cover is copied, so each Event keeps its own image.
  */
 export async function cloneEvent(db: Database, objectStorage: ObjectStorage, eventId: string, hostId: string): Promise<string> {
   const [original] = await db.select().from(events).where(eq(events.id, eventId))
-  const { id: _id, status: _status, hostId: _hostId, areRsvpsClosed: _areRsvpsClosed, clonedFromId: _clonedFromId, createdAt: _createdAt, ...settings } = original!
+  const { id: _id, status: _status, hostId: _hostId, areRsvpsClosed: _areRsvpsClosed, clonedFromId: _clonedFromId, communityId: _communityId, createdAt: _createdAt, ...settings } = original!
   const coverUploadKey = settings.coverUploadKey === null ? null : await copyCover(objectStorage, settings.coverUploadKey)
 
   return db.transaction(async (tx) => {

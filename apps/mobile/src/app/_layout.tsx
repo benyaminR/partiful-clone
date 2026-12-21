@@ -51,6 +51,7 @@ function RootNavigator() {
         <Stack.Screen name="new-card" options={{ headerShown: true, title: 'New Card', headerBackTitle: 'Back' }} />
         <Stack.Screen name="cohost/[token]" options={{ headerShown: true, title: 'Cohost', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/display-and-privacy" options={{ headerShown: true, title: 'Display & Privacy', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="e/[id]/linked-community" options={{ headerShown: true, title: 'Community', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/guests" options={{ headerShown: true, title: 'Guest List', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/questionnaire" options={{ headerShown: true, title: 'Questionnaire', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/questionnaire-responses" options={{ headerShown: true, title: 'Questionnaire responses', headerBackTitle: 'Back' }} />

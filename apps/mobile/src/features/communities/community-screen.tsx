@@ -1,3 +1,4 @@
+import type { CommunityPage } from '@partiful-clone/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
@@ -7,6 +8,7 @@ import { API_URL } from '@/features/health/api-url'
 import { RoomsList } from '@/features/rooms/rooms-list'
 import { joinCommunity } from './community-api'
 import { CommunityAvatar } from './community-avatar'
+import { CommunityPhotosTab, LinkedEventsTab, UpcomingLinkedEvents } from './community-tabs'
 import { formatMemberCount } from './member-count'
 import { useCommunity } from './use-community'
 
@@ -90,16 +92,31 @@ export function CommunityScreen() {
         ))}
       </View>
 
+      <CommunityTabContent tab={tab} community={community} managesRooms={managesCommunityMembers} />
+    </ScrollView>
+  )
+}
+
+/**
+ * The selected tab of the Community: its welcome description, upcoming Linked Events and Rooms on Home, then its Events
+ * and Photos tabs.
+ */
+function CommunityTabContent({ tab, community, managesRooms }: {
+  tab: CommunityTab, community: CommunityPage, managesRooms: boolean,
+}) {
+  return (
+    <>
       {tab === 'Home' && (
         <>
           <Text testID="community-welcome-description" style={eventStyles.description}>
             {community.welcomeDescription ?? `Welcome to ${community.name}!`}
           </Text>
-          <RoomsList communityId={id} managesRooms={managesCommunityMembers} />
+          <UpcomingLinkedEvents communityId={community.id} />
+          <RoomsList communityId={community.id} managesRooms={managesRooms} />
         </>
       )}
-      {tab === 'Events' && <Text testID="community-events-empty" style={eventStyles.hint}>No Linked Events yet.</Text>}
-      {tab === 'Photos' && <Text testID="community-photos-empty" style={eventStyles.hint}>Photos from Linked Events show up here.</Text>}
-    </ScrollView>
+      {tab === 'Events' && <LinkedEventsTab communityId={community.id} />}
+      {tab === 'Photos' && <CommunityPhotosTab communityId={community.id} />}
+    </>
   )
 }

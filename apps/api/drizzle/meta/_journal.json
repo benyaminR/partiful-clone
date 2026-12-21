@@ -232,6 +232,13 @@
       "when": 1797864773858,
       "tag": "0032_blocks_and_opt_outs",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797864863378,
+      "tag": "0033_linked_events",
+      "breakpoints": true
     }
   ]
 }

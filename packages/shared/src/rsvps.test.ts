@@ -77,6 +77,7 @@ describe('eventPageSchema', () => {
     viewerHasMuted: false,
     datePoll: null,
     canViewerInviteMutuals: false,
+    linkedCommunity: null,
   }
 
   it('accepts an Event with its link, the viewer\'s Guest Status and a Guest List Preview', () => {
@@ -103,6 +104,12 @@ describe('eventPageSchema', () => {
       winningOptionId: null,
     }
     expect(eventPageSchema.parse({ ...page, isDateTbd: true, datePoll })).toMatchObject({ isDateTbd: true, datePoll })
+  })
+
+  it('accepts an Event linked to a Community', () => {
+    const linkedCommunity = { id: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', name: 'Brooklyn Runners' }
+
+    expect(eventPageSchema.parse({ ...page, linkedCommunity }).linkedCommunity).toEqual(linkedCommunity)
   })
 
   it('accepts a viewer who is not a Guest', () => {

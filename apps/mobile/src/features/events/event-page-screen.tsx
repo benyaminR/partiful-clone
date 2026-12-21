@@ -178,7 +178,7 @@ function CancelledBanner() {
   )
 }
 
-/** The Event's Draft badge, title, date/time, location, Host, description, Custom Fields and Event Sections. */
+/** The Event's Draft badge, title, date/time, location, Host, description, Custom Fields, Event Sections and the Community it is linked to. */
 function EventDetails({ event }: { event: EventPage }) {
   return (
     <>
@@ -192,6 +192,11 @@ function EventDetails({ event }: { event: EventPage }) {
           customFields={event.customFields} sections={event.sections}
         />
         <HiddenAddressHint event={event} />
+        {event.linkedCommunity !== null && (
+          <Pressable testID="event-linked-community" accessibilityRole="link" onPress={() => router.push(`/c/${event.linkedCommunity!.id}`)}>
+            <Text style={eventStyles.hint}>Part of {event.linkedCommunity.name}</Text>
+          </Pressable>
+        )}
     </>
   )
 }

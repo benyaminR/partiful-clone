@@ -228,8 +228,12 @@ export {
 } from './auto-reminders.ts'
 export {
   albumLink,
+  communityPhotoSchema,
+  communityPhotosSchema,
   photoAlbumSchema,
   photoSchema,
+  type CommunityPhoto,
+  type CommunityPhotos,
   type Photo,
   type PhotoAlbum,
 } from './photo-album.ts'
@@ -348,6 +352,9 @@ export {
   communityMemberSchema,
   communityMembersSchema,
   communityPageSchema,
+  linkedEventsSchema,
+  linkedCommunityRequestSchema,
+  linkedCommunitySchema,
   communityRoleRequestSchema,
   communityRoleSchema,
   createCommunityRequestSchema,
@@ -359,6 +366,9 @@ export {
   type CommunityMember,
   type CommunityMembers,
   type CommunityPage,
+  type LinkedEvents,
+  type LinkedCommunityRequest,
+  type LinkedCommunity,
   type CommunityRole,
   type CommunityRoleRequest,
   type CreateCommunityRequest,

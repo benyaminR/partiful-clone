@@ -8,6 +8,7 @@ export type EventSettingsSection =
   | 'Questionnaire'
   | 'Audience/Privacy'
   | 'Display & Privacy'
+  | 'Community'
   | 'Photo Album'
   | 'Auto-Reminders'
   | 'Tickets'
@@ -21,6 +22,7 @@ const SECTIONS: readonly { section: EventSettingsSection, isBuilt: boolean }[] =
   { section: 'Questionnaire', isBuilt: true },
   { section: 'Audience/Privacy', isBuilt: true },
   { section: 'Display & Privacy', isBuilt: true },
+  { section: 'Community', isBuilt: true },
   { section: 'Photo Album', isBuilt: true },
   { section: 'Auto-Reminders', isBuilt: true },
   { section: 'Tickets', isBuilt: true },

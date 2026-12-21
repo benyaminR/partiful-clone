@@ -2,7 +2,7 @@ import type { ChipIn, Question, TicketTiersRequest } from '@partiful-clone/share
 import {
   addCohost, approveGuest, fetchInvitePicker, inviteMutuals, matchContacts, cancelEvent, pickDatePollWinner, removeDatePoll, saveDatePoll, saveDatePollVotes, cloneEvent, checkOutTickets, createEvent, declineGuest, deleteEvent, exportQuestionnaireResponses, fetchApprovalQueue, fetchAutoReminders, fetchEvent,
   fetchGuestList, fetchHomeEvents, fetchManageHosts, fetchPaidGuests, fetchQuestionnaireResponses, openCohostLink, pickPoster, publishEvent, removeCohost, rsvp, saveAutoReminders,
-  saveChipIn, saveDisplayAndPrivacy, saveQuestionnaire, saveRsvpOptions, saveTicketTiers, setCohostLink, setMute, setPaidFlag, updateEvent, uploadCover,
+  saveChipIn, saveDisplayAndPrivacy, saveLinkedCommunity, saveQuestionnaire, saveRsvpOptions, saveTicketTiers, setCohostLink, setMute, setPaidFlag, updateEvent, uploadCover,
 } from './event-api'
 
 const event = {
@@ -56,6 +56,7 @@ const eventPage = {
   viewerHasMuted: false,
   datePoll: null,
   canViewerInviteMutuals: true,
+  linkedCommunity: null,
 }
 
 /** A fetch that answers `status` with `body`, and records each request. */
@@ -341,6 +342,32 @@ describe('checkOutTickets', () => {
 
     await expect(checkOutTickets('http://api', event.id, { ticketTierId: ticketTier.id, quantity: 1 }, api.fetcher))
       .resolves.toEqual({ isOk: false, message: 'This Ticket Tier is sold out' })
+  })
+})
+
+describe('saveLinkedCommunity', () => {
+  const communityId = '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10'
+
+  it('links the Event to the Community and gives the updated Event page', async () => {
+    const linkedCommunity = { id: communityId, name: 'Brooklyn Runners' }
+    const api = respondWith(200, { ...eventPage, linkedCommunity })
+
+    await expect(saveLinkedCommunity('http://api', event.id, communityId, api.fetcher)).resolves.toEqual({ isOk: true, event: { ...eventPage, linkedCommunity } })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/linked-community`, method: 'PUT', body: { communityId } }])
+  })
+
+  it('unlinks the Event', async () => {
+    const api = respondWith(200, eventPage)
+
+    await expect(saveLinkedCommunity('http://api', event.id, null, api.fetcher)).resolves.toEqual({ isOk: true, event: eventPage })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/linked-community`, method: 'PUT', body: { communityId: null } }])
+  })
+
+  it('gives the API\'s message when the viewer is not the Community\'s Owner or an Admin', async () => {
+    const api = respondWith(403, { error: 'not_a_community_admin', message: 'Only the Community\'s Owner and Admins can link Events to it' })
+
+    await expect(saveLinkedCommunity('http://api', event.id, communityId, api.fetcher))
+      .resolves.toEqual({ isOk: false, message: 'Only the Community\'s Owner and Admins can link Events to it' })
   })
 })
 

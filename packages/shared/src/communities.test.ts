@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   addCommunityMemberRequestSchema, communityInviteLink, communityLink, communityMembersSchema, communityPageSchema,
   communityRoleRequestSchema, createCommunityRequestSchema, addableMutualsSchema, joinCommunityRequestSchema, myCommunitiesSchema,
+  linkedEventsSchema, linkedCommunityRequestSchema,
 } from './communities.ts'
 
 const communityId = '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10'
@@ -122,5 +123,27 @@ describe('addableMutualsSchema', () => {
     const mutuals = { mutuals: [{ id: owner.id, displayName: 'ada' }] }
 
     expect(addableMutualsSchema.parse(mutuals)).toEqual(mutuals)
+  })
+})
+
+describe('linkedCommunityRequestSchema', () => {
+  it('accepts the Community to link the Event to', () => {
+    expect(linkedCommunityRequestSchema.parse({ communityId })).toEqual({ communityId })
+  })
+
+  it('accepts no Community, which unlinks the Event', () => {
+    expect(linkedCommunityRequestSchema.parse({ communityId: null })).toEqual({ communityId: null })
+  })
+
+  it('refuses a Community that is not an id', () => {
+    const answer = linkedCommunityRequestSchema.safeParse({ communityId: 'runners' })
+    expect(answer.success).toBe(false)
+    expect(answer.error?.issues[0]?.message).toBe('Choose a Community')
+  })
+})
+
+describe('linkedEventsSchema', () => {
+  it('accepts a Community\'s upcoming and Past Linked Events', () => {
+    expect(linkedEventsSchema.parse({ upcoming: [], past: [] })).toEqual({ upcoming: [], past: [] })
   })
 })

@@ -1,5 +1,5 @@
 import {
-  addCommunityMember, createCommunity, fetchAddableMutuals, fetchCommunityMembers, fetchCommunityPage, fetchMyCommunities,
+  addCommunityMember, createCommunity, fetchAddableMutuals, fetchLinkedEvents, fetchCommunityPhotos, fetchCommunityMembers, fetchCommunityPage, fetchMyCommunities,
   joinCommunity, removeCommunityMember, setCommunityRole, uploadCommunityAvatar,
 } from './community-api'
 
@@ -183,5 +183,37 @@ describe('fetchMyCommunities', () => {
     const api = respondWith(200, { owned: 'nope' })
 
     await expect(fetchMyCommunities('http://api', api.fetcher)).resolves.toEqual({ isOk: false, message: 'Something went wrong. Try again.' })
+  })
+})
+
+describe('fetchLinkedEvents', () => {
+  it('gives the Events tab: the upcoming and Past Linked Events the signed-in User may see', async () => {
+    const api = respondWith(200, { upcoming: [], past: [] })
+
+    await expect(fetchLinkedEvents('http://api', communityId, api.fetcher)).resolves.toEqual({ isOk: true, events: { upcoming: [], past: [] } })
+    expect(api.requests).toEqual([{ url: `http://api/communities/${communityId}/events`, method: 'GET', contentType: null }])
+  })
+
+  it('gives the API\'s message for a Community the User may not see', async () => {
+    const api = respondWith(404, { error: 'community_not_found', message: 'This Community does not exist' })
+
+    await expect(fetchLinkedEvents('http://api', communityId, api.fetcher)).resolves.toEqual({ isOk: false, message: 'This Community does not exist' })
+  })
+})
+
+describe('fetchCommunityPhotos', () => {
+  it('gives the Photos tab: the photos of the Linked Events\' Photo Albums', async () => {
+    const photo = {
+      id: '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
+      url: '/photos/9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
+      uploader: { id: userId, displayName: 'ada' },
+      uploadedAt: '2026-12-21T10:00:00.000Z',
+      eventId: '5f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
+      eventTitle: 'Sunday long run',
+    }
+    const api = respondWith(200, { photos: [photo] })
+
+    await expect(fetchCommunityPhotos('http://api', communityId, api.fetcher)).resolves.toEqual({ isOk: true, photos: [photo] })
+    expect(api.requests).toEqual([{ url: `http://api/communities/${communityId}/photos`, method: 'GET', contentType: null }])
   })
 })

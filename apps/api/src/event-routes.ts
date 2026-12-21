@@ -13,6 +13,7 @@ import {
   datePollWinnerRequestSchema,
   displayAndPrivacyRequestSchema,
   eventLink,
+  linkedCommunityRequestSchema,
   muteRequestSchema,
   paidFlagRequestSchema,
   pickGifCoverRequestSchema,
@@ -26,6 +27,7 @@ import {
   updateEventRequestSchema,
   type Answer,
   type ApiError,
+  type LinkedEvents,
   type Cover,
   type Event,
   type EventPage,
@@ -39,6 +41,7 @@ import { isBlocked } from './blocks.ts'
 import { readAutoReminders, saveAutoReminders } from './auto-reminders.ts'
 import { readChipIn, readPaidGuests, saveChipIn, setPaidFlag } from './chip-in.ts'
 import { cloneEvent } from './clone.ts'
+import { findCommunity, linkEvent, managesCommunityMembers, readCommunityRole, readLinkedCommunity, visibleLinkedEvents } from './communities.ts'
 import { addCohost, findEventOfCohostLink, joinAsCohost, readManageHosts, removeCohost, setCohostLink } from './cohosts.ts'
 import { readCustomFieldsAndSections, replaceCustomFieldsAndSections } from './custom-fields.ts'
 import type { Database } from './database.ts'
@@ -364,6 +367,29 @@ function registerRsvpRoutes(
 
     await db.update(events).set(parsed.data).where(eq(events.id, event.id))
     return toEventPage(db, (await findEvent(db, event.id, user))!, user, clock())
+  })
+
+  // Only a Host or Cohost who is also the Community's Owner or an Admin links the Event to it; any Host or Cohost unlinks it.
+  app.put<{ Params: { id: string } }>('/events/:id/linked-community', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    const parsed = linkedCommunityRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+    const { communityId } = parsed.data
+    if (communityId !== null) {
+      if (await findCommunity(db, communityId) === undefined) return reply.code(404).send(COMMUNITY_NOT_FOUND)
+      if (!managesCommunityMembers(await readCommunityRole(db, communityId, user.id))) return reply.code(403).send(NOT_A_COMMUNITY_ADMIN)
+    }
+
+    await linkEvent(db, event.id, communityId)
+    return toEventPage(db, event, user, clock())
   })
 
   app.post<{ Params: { id: string } }>('/events/:id/rsvp', async (request, reply) => {
@@ -924,6 +950,19 @@ async function updateEvent(db: Database, eventId: string, editorId: string, requ
   })
 }
 
+/**
+ * The Community's Linked Events `viewer` may see in its Events tab, never a Draft: every one for a Community Member,
+ * only the Public ones for anyone else. Upcoming soonest first, Past most recent first.
+ */
+export async function readLinkedEvents(db: Database, communityId: string, viewer: SessionUser, now: Date): Promise<LinkedEvents> {
+  const isCommunityMember = await readCommunityRole(db, communityId, viewer.id) !== undefined
+  const linked = await selectHomeEvents(db, viewer, visibleLinkedEvents(communityId, isCommunityMember))
+  return {
+    upcoming: linked.filter((event) => !isPast(event, now)),
+    past: linked.filter((event) => isPast(event, now)).reverse(),
+  }
+}
+
 /** How long an Event with no end is taken to last before it is Past. */
 export const DEFAULT_EVENT_HOURS = 6
 
@@ -984,6 +1023,7 @@ async function toEventPage(db: Database, event: Event, viewer: SessionUser, now:
     viewerHasMuted: await hasMuted(db, event.id, viewer.id),
     datePoll: await readDatePoll(db, event.id, viewer.id),
     canViewerInviteMutuals: canInviteMutuals(event, guest?.status ?? null, rsvpSettings.rsvpOptions.allowsGuestsToInviteMutuals),
+    linkedCommunity: await readLinkedCommunity(db, event.id, viewer.id, event.viewerRole !== null),
   }
 }
 
@@ -995,6 +1035,9 @@ const TICKET_TIER_NOT_FOUND: ApiError = { error: 'ticket_tier_not_found', messag
 const NO_DATE_POLL: ApiError = { error: 'no_date_poll', message: 'This Event has a fixed date' }
 const DATE_POLL_CLOSED: ApiError = { error: 'date_poll_closed', message: 'The Host already picked the date' }
 const DATE_POLL_OPTION_NOT_FOUND: ApiError = { error: 'date_poll_option_not_found', message: 'This date is not one of the Date Poll\'s' }
+
+const COMMUNITY_NOT_FOUND: ApiError = { error: 'community_not_found', message: 'This Community does not exist' }
+const NOT_A_COMMUNITY_ADMIN: ApiError = { error: 'not_a_community_admin', message: 'Only the Community\'s Owner and Admins can link Events to it' }
 
 const NOT_A_HOST: ApiError = { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' }
 

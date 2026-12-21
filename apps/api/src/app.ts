@@ -7,7 +7,7 @@ import { sendDueAutoReminders } from './auto-reminders.ts'
 import { registerBlastRoutes } from './blast-routes.ts'
 import { registerCardRoutes } from './card-routes.ts'
 import { registerCalendarSyncRoutes } from './calendar-sync-routes.ts'
-import { registerCommunityRoutes } from './community-routes.ts'
+import { registerCommunityRoutes, registerCommunityTabRoutes } from './community-routes.ts'
 import { registerContactMatchingRoutes } from './contact-matching-routes.ts'
 import { registerAuthRoutes } from './auth-routes.ts'
 import { createGiphyGifSearch, type GifSearch } from './gif-search.ts'
@@ -83,6 +83,7 @@ export function buildApp(
   registerInviteRoutes(app, db, accessTokenSecret, clock)
   registerGifRoutes(app, accessTokenSecret, gifSearch)
   registerCommunityRoutes(app, db, accessTokenSecret, objectStorage)
+  registerCommunityTabRoutes(app, db, accessTokenSecret, clock)
 
   // Live routes need the WebSocket plugin loaded first, so they are registered after it.
   const liveUpdates = createLiveUpdates()

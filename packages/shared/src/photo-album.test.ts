@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { albumLink, photoAlbumSchema } from './photo-album.ts'
+import { albumLink, communityPhotosSchema, photoAlbumSchema } from './photo-album.ts'
 
 describe('albumLink', () => {
   it('is the custom-scheme deep link to the Event\'s Photo Album', () => {
@@ -29,5 +29,20 @@ describe('photoAlbumSchema', () => {
   it('rejects a photo without its uploader', () => {
     const { uploader: _uploader, ...photo } = album.photos[0]!
     expect(photoAlbumSchema.safeParse({ ...album, photos: [photo] }).success).toBe(false)
+  })
+})
+
+describe('communityPhotosSchema', () => {
+  it('accepts photos of Linked Events\' Photo Albums with the Event each is from', () => {
+    const photo = {
+      id: '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
+      url: '/photos/9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
+      uploader: { id: '7f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'ada' },
+      uploadedAt: '2026-12-21T10:00:00.000Z',
+      eventId: '5f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
+      eventTitle: 'Sunday long run',
+    }
+
+    expect(communityPhotosSchema.parse({ photos: [photo] })).toEqual({ photos: [photo] })
   })
 })

@@ -28,3 +28,18 @@ export const photoAlbumSchema = z.object({
 })
 
 export type PhotoAlbum = z.infer<typeof photoAlbumSchema>
+
+/** A photo of a Linked Event's Photo Album, with the Event it is from. */
+export const communityPhotoSchema = photoSchema.omit({ viewerMayDelete: true }).extend({
+  eventId: z.uuid(),
+  eventTitle: z.string(),
+})
+
+export type CommunityPhoto = z.infer<typeof communityPhotoSchema>
+
+/** `GET /communities/:id/photos`: the Photos tab, the photos of the Photo Albums of the Linked Events the Events tab shows the viewer, newest first. */
+export const communityPhotosSchema = z.object({
+  photos: z.array(communityPhotoSchema),
+})
+
+export type CommunityPhotos = z.infer<typeof communityPhotosSchema>
