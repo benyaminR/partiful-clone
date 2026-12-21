@@ -109,6 +109,43 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     return event === undefined ? reply.code(404).send(EVENT_NOT_FOUND) : toEventPage(db, event, user, clock())
   })
 
+  registerRsvpRoutes(app, db, clock, requireSignedInUser)
+
+  app.get('/home/hosting', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    return { events: await selectHomeEvents(db, user, eq(events.hostId, user.id)) }
+  })
+
+  app.get('/home/next-up', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    return {
+      events: await selectHomeEvents(db, user, and(
+        eq(events.status, 'Published'),
+        isNotPast,
+        or(eq(events.hostId, user.id), isGuestOf(db, user, ['Going', 'Maybe'])),
+      )),
+    }
+  })
+
+  app.get('/home/invites', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    return { events: await selectHomeEvents(db, user, and(eq(events.status, 'Published'), isNotPast, isGuestOf(db, user, ['Invited']))) }
+  })
+}
+
+/** Save an Event's RSVP Options and RSVP to it, enforcing its RSVP Deadline and whether Maybe is enabled. */
+function registerRsvpRoutes(
+  app: FastifyInstance,
+  db: Database,
+  clock: () => Date,
+  requireSignedInUser: (authorization: string | undefined, reply: FastifyReply) => Promise<SessionUser | undefined>,
+): void {
   app.put<{ Params: { id: string } }>('/events/:id/rsvp-options', async (request, reply) => {
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
@@ -147,33 +184,6 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
 
     await rsvp(db, { eventId: event.id, userId: user.id, guestStatus: parsed.data.guestStatus })
     return toEventPage(db, event, user, now)
-  })
-
-  app.get('/home/hosting', async (request, reply) => {
-    const user = await requireSignedInUser(request.headers.authorization, reply)
-    if (user === undefined) return reply
-
-    return { events: await selectHomeEvents(db, user, eq(events.hostId, user.id)) }
-  })
-
-  app.get('/home/next-up', async (request, reply) => {
-    const user = await requireSignedInUser(request.headers.authorization, reply)
-    if (user === undefined) return reply
-
-    return {
-      events: await selectHomeEvents(db, user, and(
-        eq(events.status, 'Published'),
-        isNotPast,
-        or(eq(events.hostId, user.id), isGuestOf(db, user, ['Going', 'Maybe'])),
-      )),
-    }
-  })
-
-  app.get('/home/invites', async (request, reply) => {
-    const user = await requireSignedInUser(request.headers.authorization, reply)
-    if (user === undefined) return reply
-
-    return { events: await selectHomeEvents(db, user, and(eq(events.status, 'Published'), isNotPast, isGuestOf(db, user, ['Invited']))) }
   })
 }
 

@@ -75,11 +75,7 @@ export function EventPageScreen() {
         {event.acceptsRsvps && (
           <RsvpBar event={event} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
         )}
-        {event.status === 'Published' && event.rsvpOptions.rsvpDeadline !== null && (
-          <Text testID="rsvp-deadline" style={eventStyles.hint}>
-            {event.acceptsRsvps ? formatRsvpDeadline(event.rsvpOptions.rsvpDeadline, event.timezone) : 'RSVPs are closed'}
-          </Text>
-        )}
+        <RsvpDeadlineNote event={event} />
         {message !== undefined && <Text testID="event-page-message" style={eventStyles.error}>{message}</Text>}
         {event.viewerRole === 'Host' && event.status === 'Draft' && (
           <PublishButton isPublishing={isPublishing} onPress={publish} />
@@ -110,6 +106,16 @@ function EventDetails({ event }: { event: EventPage }) {
           locationText={event.locationText} hostLine={`Hosted by ${event.host.displayName}`} description={event.description}
         />
     </>
+  )
+}
+
+/** A Published Event's RSVP Deadline, or that RSVPs are closed once it has passed. */
+function RsvpDeadlineNote({ event }: { event: EventPage }) {
+  if (event.status !== 'Published' || event.rsvpOptions.rsvpDeadline === null) return null
+  return (
+    <Text testID="rsvp-deadline" style={eventStyles.hint}>
+      {event.acceptsRsvps ? formatRsvpDeadline(event.rsvpOptions.rsvpDeadline, event.timezone) : 'RSVPs are closed'}
+    </Text>
   )
 }
 
