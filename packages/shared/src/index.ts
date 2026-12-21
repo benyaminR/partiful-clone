@@ -104,6 +104,7 @@ export {
   RSVP_GUEST_STATUSES,
   approvalQueueSchema,
   eventPageSchema,
+  PERSONAL_REMINDER_HOURS_BEFORE,
   pendingGuestSchema,
   guestListPreviewSchema,
   guestListSchema,

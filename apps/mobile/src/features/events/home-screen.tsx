@@ -16,14 +16,15 @@ const HOME_TABS: { tab: HomeTab, title: string, empty: string }[] = [
   { tab: 'next-up', title: 'Next Up', empty: 'Nothing coming up. RSVP Going or Maybe to an Event and it shows here.' },
   { tab: 'invites', title: 'Invites', empty: 'No Events you\'re Invited to right now.' },
   { tab: 'hosting', title: 'Hosting', empty: 'You aren\'t hosting any Events yet. Create one from the Create tab.' },
+  { tab: 'interested', title: 'Interested', empty: 'No Public Events starred Interested. Star one from its Event page.' },
   { tab: 'following', title: 'Following', empty: 'No upcoming Public Events from the Users you Follow. Follow someone from their profile.' },
   { tab: 'past', title: 'Past', empty: 'No Past Events yet. Events you were Going to or hosted show here once they end.' },
 ]
 
 /**
- * Home with its Next Up, Invites, Hosting, Following and Past tabs. Next Up: upcoming Events the User is Going
+ * Home with its Next Up, Invites, Hosting, Interested, Following and Past tabs. Next Up: upcoming Events the User is Going
  * or Maybe to or hosts; Invites: upcoming Events they are Invited to; Hosting: Events they host,
- * Drafts included; Following: upcoming Public Events hosted by the Users they Follow; Past: Events they were
+ * Drafts included; Interested: upcoming Public Events they starred Interested; Following: upcoming Public Events hosted by the Users they Follow; Past: Events they were
  * Going to or hosted that have ended, most recent first.
  * Refetched on focus and on switching tabs. The Notifications button carries the unread badge.
  */

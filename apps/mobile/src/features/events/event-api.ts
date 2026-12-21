@@ -77,6 +77,14 @@ export const setMute = (apiUrl: string, eventId: string, isMuted: boolean, fetch
     method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ isMuted } satisfies MuteRequest),
   })
 
+/** Stars the Event Interested for the viewer, or takes the star off, and gives the updated Event page. Never a Guest Status. */
+export const setInterested = (apiUrl: string, eventId: string, isInterested: boolean, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}/interested`, { method: isInterested ? 'PUT' : 'DELETE' })
+
+/** Sets the viewer's Personal Reminder (Remind me) on the Event, or removes it, and gives the updated Event page. */
+export const setPersonalReminder = (apiUrl: string, eventId: string, isSet: boolean, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
+  requestEventPage(fetcher, `${apiUrl}/events/${eventId}/personal-reminder`, { method: isSet ? 'PUT' : 'DELETE' })
+
 /** Polls the Guests on the Host's Date Poll Options instead of a fixed date, replacing earlier ones and their votes. Hosts and Cohosts only. */
 export const saveDatePoll = (apiUrl: string, eventId: string, request: DatePollRequest, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
   requestEventPage(fetcher, `${apiUrl}/events/${eventId}/date-poll`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request) })
@@ -283,8 +291,8 @@ export async function exportQuestionnaireResponses(apiUrl: string, eventId: stri
   return { isOk: false, message: error.success ? error.data.message : UNEXPECTED }
 }
 
-/** A Home tab the API lists: Next Up, Invites, Hosting, Following or Past. */
-export type HomeTab = 'next-up' | 'invites' | 'hosting' | 'following' | 'past'
+/** A Home tab the API lists: Next Up, Invites, Hosting, Interested, Following or Past. */
+export type HomeTab = 'next-up' | 'invites' | 'hosting' | 'interested' | 'following' | 'past'
 
 /** The Events of a Home tab: soonest first, or most recent first for Past. */
 export async function fetchHomeEvents(apiUrl: string, tab: HomeTab, fetcher: typeof fetch): Promise<EventApiResult<{ events: Event[] }>> {

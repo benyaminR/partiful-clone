@@ -2,7 +2,7 @@ import type { ChipIn, Question, TicketTiersRequest } from '@partiful-clone/share
 import {
   addCohost, approveGuest, fetchInvitePicker, inviteMutuals, matchContacts, cancelEvent, pickDatePollWinner, removeDatePoll, saveDatePoll, saveDatePollVotes, cloneEvent, checkOutTickets, createEvent, declineGuest, deleteEvent, exportQuestionnaireResponses, fetchApprovalQueue, fetchAutoReminders, fetchEvent,
   fetchGuestList, fetchHomeEvents, fetchManageHosts, fetchPaidGuests, fetchQuestionnaireResponses, openCohostLink, pickPoster, publishEvent, removeCohost, rsvp, saveAutoReminders,
-  saveChipIn, saveDisplayAndPrivacy, saveLinkedCommunity, saveQuestionnaire, saveRsvpOptions, saveTicketTiers, setCohostLink, setMute, setPaidFlag, updateEvent, uploadCover,
+  saveChipIn, saveDisplayAndPrivacy, saveLinkedCommunity, saveQuestionnaire, saveRsvpOptions, saveTicketTiers, setCohostLink, setInterested, setMute, setPaidFlag, setPersonalReminder, updateEvent, uploadCover,
 } from './event-api'
 
 const event = {
@@ -57,6 +57,9 @@ const eventPage = {
   datePoll: null,
   canViewerInviteMutuals: true,
   linkedCommunity: null,
+  viewerIsInterested: false,
+  viewerHasPersonalReminder: false,
+  viewerFollowsHost: false,
 }
 
 /** A fetch that answers `status` with `body`, and records each request. */
@@ -148,6 +151,7 @@ describe('fetchHomeEvents', () => {
     ['invites', 'http://api/home/invites'],
     ['past', 'http://api/home/past'],
     ['following', 'http://api/home/following'],
+    ['interested', 'http://api/home/interested'],
   ] as const)('gets the Events of the %s tab', async (tab, url) => {
     const api = respondWith(200, { events: [event] })
 
@@ -200,6 +204,53 @@ describe('setMute', () => {
     const api = respondWith(409, { error: 'not_a_guest', message: 'RSVP to this Event first' })
 
     await expect(setMute('http://api', event.id, true, api.fetcher)).resolves.toEqual({ isOk: false, message: 'RSVP to this Event first' })
+  })
+})
+
+describe('setInterested', () => {
+  it('stars the Event Interested and gives the updated Event page', async () => {
+    const starred = { ...eventPage, viewerIsInterested: true }
+    const api = respondWith(200, starred)
+
+    await expect(setInterested('http://api', event.id, true, api.fetcher)).resolves.toEqual({ isOk: true, event: starred })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/interested`, method: 'PUT', body: undefined }])
+  })
+
+  it('takes the Interested star off the Event', async () => {
+    const api = respondWith(200, eventPage)
+
+    await expect(setInterested('http://api', event.id, false, api.fetcher)).resolves.toEqual({ isOk: true, event: eventPage })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/interested`, method: 'DELETE', body: undefined }])
+  })
+
+  it('gives the API\'s message for an Event that is not Public', async () => {
+    const api = respondWith(409, { error: 'not_public', message: 'Only a Published Public Event can be starred Interested' })
+
+    await expect(setInterested('http://api', event.id, true, api.fetcher))
+      .resolves.toEqual({ isOk: false, message: 'Only a Published Public Event can be starred Interested' })
+  })
+})
+
+describe('setPersonalReminder', () => {
+  it('sets a Personal Reminder (Remind me) and gives the updated Event page', async () => {
+    const reminded = { ...eventPage, viewerHasPersonalReminder: true }
+    const api = respondWith(200, reminded)
+
+    await expect(setPersonalReminder('http://api', event.id, true, api.fetcher)).resolves.toEqual({ isOk: true, event: reminded })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/personal-reminder`, method: 'PUT', body: undefined }])
+  })
+
+  it('removes the Personal Reminder', async () => {
+    const api = respondWith(200, eventPage)
+
+    await expect(setPersonalReminder('http://api', event.id, false, api.fetcher)).resolves.toEqual({ isOk: true, event: eventPage })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/personal-reminder`, method: 'DELETE', body: undefined }])
+  })
+
+  it('gives the API\'s message for an Event that has started', async () => {
+    const api = respondWith(409, { error: 'event_started', message: 'This Event has already started' })
+
+    await expect(setPersonalReminder('http://api', event.id, true, api.fetcher)).resolves.toEqual({ isOk: false, message: 'This Event has already started' })
   })
 })
 

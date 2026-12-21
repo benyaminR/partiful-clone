@@ -15,6 +15,7 @@ import { registerGifRoutes } from './gif-routes.ts'
 import { createNominatimLocationSearch, type LocationSearch } from './location-search.ts'
 import { registerLocationRoutes } from './location-routes.ts'
 import { createObjectStorage, type ObjectStorage } from './object-storage.ts'
+import { sendDuePersonalReminders } from './personal-reminders.ts'
 import { registerPhotoAlbumRoutes } from './photo-album-routes.ts'
 import { registerProfileRoutes } from './profile-routes.ts'
 import { registerRoomRoutes } from './room-routes.ts'
@@ -93,7 +94,7 @@ export function buildApp(
 
   // The scheduler runs while the app is ready, and stops with it.
   const scheduler = createScheduler({
-    jobs: [closeRsvpsPastDeadline(db), sendDueAutoReminders(db)],
+    jobs: [closeRsvpsPastDeadline(db), sendDueAutoReminders(db), sendDuePersonalReminders(db)],
     intervalMs: schedulerIntervalMs,
     clock,
     onError: (job, error) => app.log.error({ err: error }, `Job failed: ${job.name}`),

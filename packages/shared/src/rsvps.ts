@@ -110,6 +110,9 @@ export const guestListPreviewSchema = z.object({
 
 export type GuestListPreview = z.infer<typeof guestListPreviewSchema>
 
+/** How many hours before an Event starts the scheduler sends a Personal Reminder (Remind me). */
+export const PERSONAL_REMINDER_HOURS_BEFORE = 1
+
 /** An Event as its Event page shows it to the signed-in User. */
 export const eventPageSchema = eventSchema.extend({
   link: z.string(),
@@ -145,6 +148,12 @@ export const eventPageSchema = eventSchema.extend({
   canViewerInviteMutuals: z.boolean(),
   /** The Community the Event is a Linked Event of; `null` when it is linked to none. */
   linkedCommunity: linkedCommunitySchema.nullable(),
+  /** Whether the viewer starred the Event Interested. Never a Guest Status: it does not make them a Guest. */
+  viewerIsInterested: z.boolean(),
+  /** Whether the viewer set a Personal Reminder (Remind me) on the Event that is still to be sent. */
+  viewerHasPersonalReminder: z.boolean(),
+  /** Whether the viewer Follows the Event's Host, for the Follow button on its Host card. */
+  viewerFollowsHost: z.boolean(),
 })
 
 export type EventPage = z.infer<typeof eventPageSchema>
