@@ -433,8 +433,17 @@ An image of an Event's Cover, title, date and a QR code of its Event Link, rende
 ## Safety
 
 **Block**:
-A User's barrier against another User: the blocked User can't see their profile, comment on their Events, or invite them.
+A User's barrier against another User: the blocked User can't see their profile (it answers as if they didn't exist), comment on the Events they host, or invite them (the blocker drops out of their Invite Picker, and an invite to them is silently dropped). The blocker still sees the blocked User's profile, with Unblock; a blocked User may Block back. Nobody Blocks themselves.
 
 **Opt-Out**:
-A User's choice to stop receiving invites from a specific Host.
+A User's choice to stop receiving invites from a specific Host: any invite to an Event that Host hosts, whoever sends it, is silently dropped, with no Guest record and no Notification. Taken from an invite on the Event page; nobody opts out of themselves.
 _Avoid_: Unsubscribe, mute
+
+**Block List**:
+Settings → Block List: the Users the signed-in User Blocks, by display name, each with Unblock.
+
+**Opt-Out List**:
+Settings → Opt-Out List: the Hosts the signed-in User opted out of, by display name, each with Remove, which takes their invites again.
+
+**Device Settings**:
+The Accessibility (Reduce Motion, Larger Text), Language and App Icon settings, kept on the device only, across app restarts. In v1 they change nothing.

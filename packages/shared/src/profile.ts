@@ -66,8 +66,9 @@ export const birthdayMonthDaySchema = z.object({
 export type BirthdayMonthDay = z.infer<typeof birthdayMonthDaySchema>
 
 /**
- * `GET /users/:id`: a User's profile as other Users see it, with no birthday year, phone number or email, and its
- * Followers. `PUT` and `DELETE /users/:id/follow` answer it too, after the viewer Follows or unfollows the User.
+ * `GET /users/:id`: a User's profile as other Users see it, with no birthday year, phone number or email, its
+ * Followers and whether the viewer Blocks them. `PUT` and `DELETE /users/:id/follow` answer it too, after the viewer Follows
+ * or unfollows the User. A User who Blocks the viewer has no profile for them.
  */
 export const userProfileSchema = z.object({
   id: z.uuid(),
@@ -84,6 +85,8 @@ export const userProfileSchema = z.object({
   followingCount: z.int().nonnegative(),
   /** Whether the viewer Follows the User. */
   viewerFollows: z.boolean(),
+  /** Whether the viewer Blocks the User. */
+  viewerBlocks: z.boolean(),
 })
 
 export type UserProfile = z.infer<typeof userProfileSchema>

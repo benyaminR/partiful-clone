@@ -367,3 +367,22 @@ export const follows = pgTable('follows', {
   primaryKey({ columns: [table.followerId, table.followeeId] }),
   index('follows_followee_id_idx').on(table.followeeId),
 ])
+
+/** A Block: `blocker_id` keeps `blocked_id` from seeing their profile, commenting on their Events and inviting them. One per pair. */
+export const blocks = pgTable('blocks', {
+  blockerId: uuid('blocker_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  blockedId: uuid('blocked_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.blockerId, table.blockedId] }),
+  index('blocks_blocked_id_idx').on(table.blockedId),
+])
+
+/** An Opt-Out: `user_id` gets no more invites to the Events `host_id` hosts. One per pair. */
+export const optOuts = pgTable('opt_outs', {
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  hostId: uuid('host_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.userId, table.hostId] }),
+])

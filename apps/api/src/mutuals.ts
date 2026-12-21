@@ -1,10 +1,12 @@
 import { and, asc, eq, ne, notExists } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
 import type { Event, GuestStatus, Mutual, SessionUser } from '@partiful-clone/shared'
+import { doesNotBlock } from './blocks.ts'
 import { readContactMatches, readInvitableContactMatches } from './contact-matching.ts'
 import type { Database } from './database.ts'
 import { displayNameOf } from './guests.ts'
 import { notify } from './notifications.ts'
+import { readOptedOutUserIds } from './opt-outs.ts'
 import { eventCohosts, guests, users } from './schema.ts'
 
 /** The User's Mutuals: every other User who was Going to at least one of the same Events, by display name. */
@@ -13,7 +15,7 @@ export async function readMutuals(db: Database, userId: string): Promise<Mutual[
   return rows.map(toMutual)
 }
 
-/** The Invite Picker: the User's Mutuals who are not yet the Event's Host, a Cohost or a Guest, by display name. */
+/** The Invite Picker: the User's Mutuals who are not yet the Event's Host, a Cohost or a Guest, and do not Block the User, by display name. */
 export async function readInvitableMutuals(db: Database, event: Pick<Event, 'id' | 'host'>, userId: string): Promise<Mutual[]> {
   const rows = await mutualsQuery(db, userId, and(
     ne(users.id, event.host.id),
@@ -21,6 +23,7 @@ export async function readInvitableMutuals(db: Database, event: Pick<Event, 'id'
       .where(and(eq(eventCohosts.eventId, event.id), eq(eventCohosts.userId, users.id)))),
     notExists(db.select({ id: guests.id }).from(guests)
       .where(and(eq(guests.eventId, event.id), eq(guests.userId, users.id)))),
+    doesNotBlock(db, userId),
   ))
   return rows.map(toMutual)
 }
@@ -37,8 +40,9 @@ export type InviteMutualsOutcome = 'Invited' | 'Not a Mutual'
 
 /**
  * Makes the inviter's Mutuals and Contact Matches Invited Guests of the Event and notifies them. Those who already are
- * the Event's Host, a Cohost or a Guest are left as they are and get no Notification; if any User is neither the
- * inviter's Mutual nor their Contact Match, nobody is invited.
+ * the Event's Host, a Cohost or a Guest, those who Block the inviter and those who opted out of the Event's Host's invites
+ * are silently left as they are and get no Notification; if any User is neither the inviter's Mutual nor their Contact
+ * Match, nobody is invited.
  */
 export async function inviteMutuals(
   db: Database, { event, inviter, userIds }: { event: Pick<Event, 'id' | 'title' | 'host'>, inviter: SessionUser, userIds: string[] },
@@ -48,7 +52,8 @@ export async function inviteMutuals(
   const invitableIds = new Set([
     ...await readInvitableMutuals(db, event, inviter.id), ...await readInvitableContactMatches(db, event, inviter.id),
   ].map(({ id }) => id))
-  const inviteeIds = [...new Set(userIds)].filter((userId) => invitableIds.has(userId))
+  const optedOutIds = await readOptedOutUserIds(db, event.host.id, [...invitableIds])
+  const inviteeIds = [...new Set(userIds)].filter((userId) => invitableIds.has(userId) && !optedOutIds.has(userId))
   if (inviteeIds.length === 0) return 'Invited'
 
   await db.transaction(async (tx) => {

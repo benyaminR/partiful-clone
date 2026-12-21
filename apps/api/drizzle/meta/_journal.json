@@ -218,6 +218,13 @@
       "when": 1797850843467,
       "tag": "0030_follows",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797851147802,
+      "tag": "0031_blocks_and_opt_outs",
+      "breakpoints": true
     }
   ]
 }

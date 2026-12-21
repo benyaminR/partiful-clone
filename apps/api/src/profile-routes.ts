@@ -3,16 +3,21 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { profileLink, profileUpdateRequestSchema, type ApiError, type OwnProfile, type SessionUser, type UserProfile } from '@partiful-clone/shared'
+import { block, isBlocked, readBlockList, unblock } from './blocks.ts'
 import type { Database } from './database.ts'
 import { follow, readFollowCounts, unfollow, type FollowCounts } from './follows.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
+import { optOut, readOptOutList, removeOptOut } from './opt-outs.ts'
 import type { ObjectStorage } from './object-storage.ts'
 import { users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
 
 type UserRow = typeof users.$inferSelect
 
-/** The signed-in User's own profile, set up after sign up and editable later, and other Users' profiles. */
+/**
+ * The signed-in User's own profile, set up after sign up and editable later, other Users' profiles, and the User's Block List
+ * and Opt-Out List.
+ */
 export function registerProfileRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string, objectStorage: ObjectStorage): void {
   const requireSignedInUser = async (request: FastifyRequest, reply: FastifyReply): Promise<SessionUser | undefined> => {
     const user = await readSignedInUser(request.headers.authorization, accessTokenSecret)
@@ -70,10 +75,21 @@ export function registerProfileRoutes(app: FastifyInstance, db: Database, access
   })
 
   /** The User `id`, or `undefined` after answering 404. */
-  const requireUser = async (id: string, reply: FastifyReply): Promise<UserRow | undefined> => {
+  const findUser = async (id: string, reply: FastifyReply): Promise<UserRow | undefined> => {
     const parsed = z.uuid().safeParse(id)
     const [user] = parsed.success ? await db.select().from(users).where(eq(users.id, parsed.data)) : []
-    if (user === undefined) await reply.code(404).send({ error: 'user_not_found', message: 'This User does not exist' } satisfies ApiError)
+    if (user === undefined) await reply.code(404).send(USER_NOT_FOUND)
+    return user
+  }
+
+  /** The User `id` as the viewer may see them, or `undefined` after answering 404: a User who Blocks the viewer does not exist for them. */
+  const requireUser = async (id: string, viewerId: string, reply: FastifyReply): Promise<UserRow | undefined> => {
+    const user = await findUser(id, reply)
+    if (user === undefined) return undefined
+    if (await isBlocked(db, user.id, viewerId)) {
+      await reply.code(404).send(USER_NOT_FOUND)
+      return undefined
+    }
     return user
   }
 
@@ -81,34 +97,95 @@ export function registerProfileRoutes(app: FastifyInstance, db: Database, access
     const signedIn = await requireSignedInUser(request, reply)
     if (signedIn === undefined) return reply
 
-    const user = await requireUser(request.params.id, reply)
+    const user = await requireUser(request.params.id, signedIn.id, reply)
     if (user === undefined) return reply
-    return toUserProfile(user, await readFollowCounts(db, user.id, signedIn.id))
+    return toUserProfile(user, await readFollowCounts(db, user.id, signedIn.id), await isBlocked(db, signedIn.id, user.id))
   })
 
   app.put<{ Params: { id: string } }>('/users/:id/follow', async (request, reply) => {
     const signedIn = await requireSignedInUser(request, reply)
     if (signedIn === undefined) return reply
 
-    const user = await requireUser(request.params.id, reply)
+    const user = await requireUser(request.params.id, signedIn.id, reply)
     if (user === undefined) return reply
     if (user.id === signedIn.id) {
       return reply.code(400).send({ error: 'cannot_follow_yourself', message: 'You can\'t Follow yourself' } satisfies ApiError)
     }
     await follow(db, signedIn.id, user.id)
-    return toUserProfile(user, await readFollowCounts(db, user.id, signedIn.id))
+    return toUserProfile(user, await readFollowCounts(db, user.id, signedIn.id), await isBlocked(db, signedIn.id, user.id))
   })
 
   app.delete<{ Params: { id: string } }>('/users/:id/follow', async (request, reply) => {
     const signedIn = await requireSignedInUser(request, reply)
     if (signedIn === undefined) return reply
 
-    const user = await requireUser(request.params.id, reply)
+    const user = await requireUser(request.params.id, signedIn.id, reply)
     if (user === undefined) return reply
     await unfollow(db, signedIn.id, user.id)
-    return toUserProfile(user, await readFollowCounts(db, user.id, signedIn.id))
+    return toUserProfile(user, await readFollowCounts(db, user.id, signedIn.id), await isBlocked(db, signedIn.id, user.id))
+  })
+
+  // A blocked User may still Block the blocker back, though the blocker's profile is hidden from them.
+  app.put<{ Params: { id: string } }>('/users/:id/block', async (request, reply) => {
+    const signedIn = await requireSignedInUser(request, reply)
+    if (signedIn === undefined) return reply
+
+    const user = await findUser(request.params.id, reply)
+    if (user === undefined) return reply
+    if (user.id === signedIn.id) {
+      return reply.code(400).send({ error: 'cannot_block_yourself', message: 'You can\'t Block yourself' } satisfies ApiError)
+    }
+    await block(db, signedIn.id, user.id)
+    return reply.code(204).send()
+  })
+
+  app.delete<{ Params: { id: string } }>('/users/:id/block', async (request, reply) => {
+    const signedIn = await requireSignedInUser(request, reply)
+    if (signedIn === undefined) return reply
+
+    const user = await findUser(request.params.id, reply)
+    if (user === undefined) return reply
+    await unblock(db, signedIn.id, user.id)
+    return reply.code(204).send()
+  })
+
+  app.get('/me/blocks', async (request, reply) => {
+    const signedIn = await requireSignedInUser(request, reply)
+    if (signedIn === undefined) return reply
+    return readBlockList(db, signedIn.id)
+  })
+
+  app.put<{ Params: { id: string } }>('/users/:id/opt-out', async (request, reply) => {
+    const signedIn = await requireSignedInUser(request, reply)
+    if (signedIn === undefined) return reply
+
+    const host = await findUser(request.params.id, reply)
+    if (host === undefined) return reply
+    if (host.id === signedIn.id) {
+      return reply.code(400).send({ error: 'cannot_opt_out_of_yourself', message: 'You can\'t Opt-Out of your own invites' } satisfies ApiError)
+    }
+    await optOut(db, signedIn.id, host.id)
+    return reply.code(204).send()
+  })
+
+  app.delete<{ Params: { id: string } }>('/users/:id/opt-out', async (request, reply) => {
+    const signedIn = await requireSignedInUser(request, reply)
+    if (signedIn === undefined) return reply
+
+    const host = await findUser(request.params.id, reply)
+    if (host === undefined) return reply
+    await removeOptOut(db, signedIn.id, host.id)
+    return reply.code(204).send()
+  })
+
+  app.get('/me/opt-outs', async (request, reply) => {
+    const signedIn = await requireSignedInUser(request, reply)
+    if (signedIn === undefined) return reply
+    return readOptOutList(db, signedIn.id)
   })
 }
+
+const USER_NOT_FOUND: ApiError = { error: 'user_not_found', message: 'This User does not exist' }
 
 /** Avatars (of Users and of Communities) live under their own prefix in object storage, keyed by a random id per upload. */
 export const avatarStorageKey = (avatarKey: string) => `avatars/${avatarKey}`
@@ -128,8 +205,8 @@ function toOwnProfile(user: UserRow): OwnProfile {
   }
 }
 
-/** Another User's view of `user`: the birthday without its year, no phone number or email, and its Followers. */
-function toUserProfile(user: UserRow, followCounts: FollowCounts): UserProfile {
+/** Another User's view of `user`: the birthday without its year, no phone number or email, its Followers, and whether the viewer Blocks them. */
+function toUserProfile(user: UserRow, followCounts: FollowCounts, viewerBlocks: boolean): UserProfile {
   const [, month, day] = user.birthday?.split('-').map(Number) ?? []
   return {
     id: user.id,
@@ -140,6 +217,7 @@ function toUserProfile(user: UserRow, followCounts: FollowCounts): UserProfile {
     joinedAt: user.createdAt.toISOString(),
     link: profileLink(user.id),
     ...followCounts,
+    viewerBlocks,
   }
 }
 

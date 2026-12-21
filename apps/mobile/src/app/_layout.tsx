@@ -60,7 +60,15 @@ function RootNavigator() {
         <Stack.Screen name="c/[id]/members" options={{ headerShown: true, title: 'Community Members', headerBackTitle: 'Back' }} />
         <Stack.Screen name="c/[id]/add-members" options={{ headerShown: true, title: 'Add members', headerBackTitle: 'Back' }} />
         <Stack.Screen name="edit-profile" options={{ headerShown: true, title: 'Edit profile' }} />
+        <Stack.Screen name="settings/index" options={{ headerShown: true, title: 'Settings', headerBackTitle: 'Back' }} />
         <Stack.Screen name="settings/calendar-sync" options={{ headerShown: true, title: 'Calendar Sync', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="settings/block-list" options={{ headerShown: true, title: 'Block List', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="settings/opt-out-list" options={{ headerShown: true, title: 'Opt-Out List', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="settings/accessibility" options={{ headerShown: true, title: 'Accessibility', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="settings/language" options={{ headerShown: true, title: 'Language', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="settings/app-icon" options={{ headerShown: true, title: 'App Icon', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="settings/help" options={{ headerShown: true, title: 'Help', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="settings/about" options={{ headerShown: true, title: 'About', headerBackTitle: 'Back' }} />
         <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications', headerBackTitle: 'Back' }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn} redirectTo="(tabs)">

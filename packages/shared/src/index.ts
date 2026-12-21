@@ -365,3 +365,9 @@ export {
   type JoinCommunityRequest,
   type MyCommunities,
 } from './communities.ts'
+export {
+  blockListSchema,
+  optOutListSchema,
+  type BlockList,
+  type OptOutList,
+} from './safety.ts'
