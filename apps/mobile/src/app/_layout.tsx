@@ -21,6 +21,7 @@ function RootNavigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={isSignedIn} redirectTo="get-started">
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="e/[id]" options={{ headerShown: true, title: 'Event', headerBackTitle: 'Back' }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn} redirectTo="(tabs)">
         <Stack.Screen name="get-started" />

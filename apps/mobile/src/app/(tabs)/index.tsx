@@ -1,10 +1,3 @@
-import { PlaceholderScreen } from '@/features/placeholder-screen'
-import { ApiHealthBadge } from '@/features/health/api-health-badge'
+import { HomeScreen } from '@/features/events/home-screen'
 
-export default function HomeScreen() {
-  return (
-    <PlaceholderScreen title="Home">
-      <ApiHealthBadge />
-    </PlaceholderScreen>
-  )
-}
+export default HomeScreen

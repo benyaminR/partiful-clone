@@ -1,0 +1,32 @@
+import { StyleSheet } from 'react-native'
+
+/** The look shared by the Event editor, the Event page and the Hosting list. */
+export const eventStyles = StyleSheet.create({
+  scroll: { flexGrow: 1, padding: 24, gap: 12, backgroundColor: '#fff' },
+  centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12, backgroundColor: '#fff' },
+  label: { fontSize: 13, fontWeight: '600', color: '#555', textTransform: 'uppercase' },
+  input: { borderWidth: 1, borderColor: '#ccc', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, fontSize: 16 },
+  titleInput: { fontSize: 28, fontWeight: '700', paddingVertical: 8 },
+  multiline: { minHeight: 120, textAlignVertical: 'top' },
+  row: { flexDirection: 'row', gap: 12 },
+  rowItem: { flex: 1, gap: 6 },
+  hint: { fontSize: 13, color: '#555' },
+  title: { fontSize: 32, fontWeight: '700' },
+  detail: { fontSize: 16, color: '#222' },
+  description: { fontSize: 16, lineHeight: 22, color: '#222' },
+  badge: { alignSelf: 'flex-start', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4, backgroundColor: '#eee' },
+  badgeText: { fontSize: 12, fontWeight: '700', color: '#555', textTransform: 'uppercase' },
+  primaryButton: { backgroundColor: '#111', borderRadius: 999, paddingVertical: 14, alignItems: 'center' },
+  primaryButtonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  secondaryButton: { borderWidth: 1, borderColor: '#111', borderRadius: 999, paddingVertical: 14, alignItems: 'center' },
+  secondaryButtonText: { color: '#111', fontSize: 16, fontWeight: '600' },
+  disabled: { opacity: 0.5 },
+  error: { color: '#cf222e', fontSize: 14 },
+  card: { borderWidth: 1, borderColor: '#eee', borderRadius: 16, padding: 16, gap: 6 },
+  cardTitle: { fontSize: 18, fontWeight: '600' },
+  tabs: { flexDirection: 'row', gap: 8 },
+  tab: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: '#eee' },
+  tabSelected: { backgroundColor: '#111' },
+  tabText: { fontSize: 14, fontWeight: '600', color: '#111' },
+  tabTextSelected: { color: '#fff' },
+})
