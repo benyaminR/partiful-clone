@@ -15,6 +15,8 @@ import { formatGuestCounts, initialsOf } from './guest-list-preview'
 import { EventShareButtons } from './event-share-buttons'
 import { HostActionBar } from './host-action-bar'
 import { formatSpotsLeft, stepPlusOnes } from './plus-ones'
+import { asksQuestionnaire } from './questionnaire-answers'
+import { QuestionnaireSheet } from './questionnaire-sheet'
 import { formatRsvpDeadline, offeredRsvpGuestStatuses, rsvpButtonLook } from './rsvp-bar'
 import { rsvpStatusNote } from './rsvp-status-note'
 import { Stepper } from './stepper'
@@ -156,6 +158,7 @@ function RsvpDeadlineNote({ event }: { event: EventPage }) {
 /**
  * Going / Maybe / Can't Go (no Maybe while it is disabled) in the Event's RSVP Button Style, with the viewer's current choice
  * selected, the spots the Event has left and, when the Event allows Plus Ones, a Plus One stepper up to its limit.
+ * Going and Maybe open the Questionnaire sheet first while the Event's Questionnaire is on.
  */
 function RsvpBar({ event, isRsvping, onChoose }: {
   event: EventPage
@@ -165,7 +168,13 @@ function RsvpBar({ event, isRsvping, onChoose }: {
   const { viewerGuestStatus, viewerPlusOnes, plusOneLimit } = event
   // Starts at the Plus Ones the viewer already brings; an RSVP sends whatever the stepper shows.
   const [plusOnes, setPlusOnes] = useState(viewerPlusOnes)
+  const [answeringFor, setAnsweringFor] = useState<RsvpRequest['guestStatus']>()
   const spotsLeft = formatSpotsLeft(event)
+
+  function choose(guestStatus: RsvpRequest['guestStatus']) {
+    if (asksQuestionnaire(event.questionnaire, guestStatus)) setAnsweringFor(guestStatus)
+    else onChoose({ guestStatus, plusOnes: stepPlusOnes(plusOnes, 0, plusOneLimit) })
+  }
 
   return (
     <View style={eventStyles.card}>
@@ -186,7 +195,7 @@ function RsvpBar({ event, isRsvping, onChoose }: {
               key={guestStatus} testID={`rsvp-${guestStatus.toLowerCase().replace(/[^a-z]+/g, '-')}`}
               accessibilityRole="button" accessibilityState={{ selected: isChosen, disabled: isRsvping }} disabled={isRsvping}
               style={[eventStyles.rsvpButton, isChosen && { backgroundColor: chosenColor }, isRsvping && eventStyles.disabled]}
-              onPress={() => onChoose({ guestStatus, plusOnes: stepPlusOnes(plusOnes, 0, plusOneLimit) })}
+              onPress={() => choose(guestStatus)}
             >
               <Text style={[eventStyles.tabText, isChosen && eventStyles.tabTextSelected]}>{label}</Text>
             </Pressable>
@@ -196,6 +205,14 @@ function RsvpBar({ event, isRsvping, onChoose }: {
       {viewerGuestStatus === 'Waitlisted' && (
         <Text testID="rsvp-waitlisted" style={eventStyles.hint}>You're on the Waitlist. We'll let you know if a spot opens up.</Text>
       )}
+      <QuestionnaireSheet
+        guestStatus={answeringFor} questions={event.questionnaire.questions} answers={event.viewerAnswers}
+        onClose={() => setAnsweringFor(undefined)}
+        onRsvp={(answers) => {
+          if (answeringFor !== undefined) onChoose({ guestStatus: answeringFor, plusOnes: stepPlusOnes(plusOnes, 0, plusOneLimit), answers })
+          setAnsweringFor(undefined)
+        }}
+      />
     </View>
   )
 }

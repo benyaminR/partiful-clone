@@ -133,3 +133,27 @@ export {
   type NotificationInbox,
   type NotificationKind,
 } from './notifications.ts'
+export {
+  CHOICE_QUESTION_KINDS,
+  MAX_CHOICES,
+  MAX_QUESTIONS,
+  QUESTION_KINDS,
+  answerSchema,
+  questionKindSchema,
+  questionRequestSchema,
+  questionSchema,
+  questionnaireRequestSchema,
+  questionnaireSchema,
+  type Answer,
+  type Question,
+  type QuestionKind,
+  type QuestionRequest,
+  type Questionnaire,
+  type QuestionnaireRequest,
+} from './questionnaire.ts'
+export {
+  questionnaireResponseSchema,
+  questionnaireResponsesSchema,
+  type QuestionnaireResponse,
+  type QuestionnaireResponses,
+} from './questionnaire-responses.ts'

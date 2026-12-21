@@ -16,6 +16,11 @@ describe('rsvpRequestSchema', () => {
     expect(rsvpRequestSchema.parse({ guestStatus: 'Going', plusOnes: 2 })).toEqual({ guestStatus: 'Going', plusOnes: 2 })
   })
 
+  it('accepts the Guest\'s answers to the Questionnaire', () => {
+    const answers = [{ questionId: '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', answer: 'Peanuts' }]
+    expect(rsvpRequestSchema.parse({ guestStatus: 'Going', answers })).toEqual({ guestStatus: 'Going', plusOnes: 0, answers })
+  })
+
   it.each([-1, 1.5])('rejects %j Plus Ones', (plusOnes) => {
     expect(rsvpRequestSchema.safeParse({ guestStatus: 'Going', plusOnes }).error?.issues[0]?.message).toBe('Plus Ones must be 0 or more')
   })
@@ -58,6 +63,8 @@ describe('eventPageSchema', () => {
     },
     customFields: [],
     sections: [],
+    questionnaire: { isEnabled: false, questions: [] },
+    viewerAnswers: [],
   }
 
   it('accepts an Event with its link, the viewer\'s Guest Status and a guest list preview', () => {

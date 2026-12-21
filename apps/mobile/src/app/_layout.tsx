@@ -39,6 +39,8 @@ function RootNavigator() {
         <Stack.Screen name="e/[id]/approval-queue" options={{ headerShown: true, title: 'Approval Queue', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/help-support" options={{ headerShown: true, title: 'Help/Support', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/rsvp-options" options={{ headerShown: true, title: 'RSVP Options', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="e/[id]/questionnaire" options={{ headerShown: true, title: 'Questionnaire', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="e/[id]/questionnaire-responses" options={{ headerShown: true, title: 'Questionnaire responses', headerBackTitle: 'Back' }} />
         <Stack.Screen name="edit-profile" options={{ headerShown: true, title: 'Edit profile' }} />
         <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications', headerBackTitle: 'Back' }} />
       </Stack.Protected>

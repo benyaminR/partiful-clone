@@ -1,9 +1,10 @@
 import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm'
 import {
-  APPROVAL_GUEST_STATUSES, GUEST_STATUSES, type ApprovalQueue, type GuestListPreview, type GuestStatus, type PendingGuest, type RsvpRequest,
+  APPROVAL_GUEST_STATUSES, GUEST_STATUSES, type ApprovalQueue, type GuestListPreview, type GuestStatus, type Answer, type PendingGuest, type RsvpRequest,
 } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
 import { notify, type Transaction } from './notifications.ts'
+import { replaceAnswers } from './questionnaire.ts'
 import { events, guests, users } from './schema.ts'
 
 /** The most avatars the guest list preview stacks. */
@@ -21,15 +22,16 @@ export type RsvpOutcome = { kind: 'Recorded' } | { kind: 'Declined' } | { kind: 
  * Guest Status it chose in `rsvpGuestStatus` for a Host's approval to apply, and a new request notifies the Host.
  * A Going Guest who does not fit the Capacity with their Plus Ones is Waitlisted if the Waitlist is on, and otherwise
  * turned away; a Guest already Going keeps their spot rather than lose it to the Waitlist. Any spot the
- * RSVP frees goes to the Waitlist.
+ * RSVP frees goes to the Waitlist. A recorded RSVP replaces the Guest's answers to the Questionnaire with `answers`, if given.
  */
-export async function rsvp(db: Database, { eventId, userId, guestName, isHost, guestStatus, plusOnes }: {
+export async function rsvp(db: Database, { eventId, userId, guestName, isHost, guestStatus, plusOnes, answers }: {
   eventId: string
   userId: string
   /** How the Guest shows in the Host's approval request. */
   guestName: string
   isHost: boolean
-} & Required<RsvpRequest>): Promise<RsvpOutcome> {
+  answers: Answer[] | undefined
+} & Required<Omit<RsvpRequest, 'answers'>>): Promise<RsvpOutcome> {
   return db.transaction(async (tx) => {
     const event = await lockEvent(tx, eventId)
     if (plusOnes > event.plusOneLimit) return { kind: 'Too many Plus Ones', plusOneLimit: event.plusOneLimit }
@@ -40,7 +42,8 @@ export async function rsvp(db: Database, { eventId, userId, guestName, isHost, g
     // Hosts, and Guests a Host already approved, need no approval.
     const isApproved = previous !== null && (isApprovalGuestStatus(previous.status) || previous.status === 'Waitlisted')
     if (event.requiresGuestApproval && !isHost && isApprovalGuestStatus(guestStatus) && !isApproved) {
-      await upsertGuest(tx, { eventId, userId, status: 'Pending', rsvpGuestStatus: guestStatus, plusOnes: keptPlusOnes })
+      const guestId = await upsertGuest(tx, { eventId, userId, status: 'Pending', rsvpGuestStatus: guestStatus, plusOnes: keptPlusOnes })
+      if (answers !== undefined) await replaceAnswers(tx, guestId, answers)
       if (previous?.status !== 'Pending') {
         await notify(tx, [event.hostId], { kind: 'Approval request', eventId, text: `${guestName} asked to join ${event.title}` })
       }
@@ -53,21 +56,24 @@ export async function rsvp(db: Database, { eventId, userId, guestName, isHost, g
       status = 'Waitlisted'
     }
 
-    await upsertGuest(tx, { eventId, userId, status, rsvpGuestStatus: null, plusOnes: keptPlusOnes })
+    const guestId = await upsertGuest(tx, { eventId, userId, status, rsvpGuestStatus: null, plusOnes: keptPlusOnes })
+    if (answers !== undefined) await replaceAnswers(tx, guestId, answers)
     await promoteWaitlist(tx, event)
     return { kind: 'Recorded' }
   })
 }
 
-/** Makes the User a Guest of the Event, or changes their Guest. */
-async function upsertGuest(tx: Transaction, guest: { eventId: string, userId: string, status: GuestStatus, rsvpGuestStatus: GuestStatus | null, plusOnes: number }) {
+/** Makes the User a Guest of the Event, or changes their Guest, and gives the Guest's id. */
+async function upsertGuest(tx: Transaction, guest: { eventId: string, userId: string, status: GuestStatus, rsvpGuestStatus: GuestStatus | null, plusOnes: number }): Promise<string> {
   const { status, rsvpGuestStatus, plusOnes } = guest
-  await tx.insert(guests).values(guest)
+  const [upserted] = await tx.insert(guests).values(guest)
     .onConflictDoUpdate({
       target: [guests.eventId, guests.userId],
       // A Waitlisted Guest who RSVPs Going again keeps their place on the Waitlist.
       set: { status, rsvpGuestStatus, plusOnes, statusChangedAt: sql`case when ${guests.status} = excluded.status then ${guests.statusChangedAt} else now() end` },
     })
+    .returning({ id: guests.id })
+  return upserted!.id
 }
 
 /** Whether an RSVP of `guestStatus` waits for a Host's approval on an Event that requires Guest Approval. */

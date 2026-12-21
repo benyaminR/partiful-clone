@@ -7,6 +7,7 @@ import { useEvent } from './use-event'
 /** Where each built section of the Event Settings menu opens. */
 const SECTION_PATHS: Partial<Record<EventSettingsSection, (eventId: string) => string>> = {
   'RSVP Options': (eventId) => `/e/${eventId}/rsvp-options`,
+  Questionnaire: (eventId) => `/e/${eventId}/questionnaire`,
   'Help/Support': (eventId) => `/e/${eventId}/help-support`,
 }
 
