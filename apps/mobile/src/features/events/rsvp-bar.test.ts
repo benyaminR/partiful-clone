@@ -8,6 +8,11 @@ describe('offeredRsvpGuestStatuses', () => {
   it('hides Maybe when it is disabled', () => {
     expect(offeredRsvpGuestStatuses({ isMaybeEnabled: false })).toEqual(['Going', 'Can\'t Go'])
   })
+
+  it('offers no Going on a ticketed Event, where a Ticket makes the Guest Going', () => {
+    expect(offeredRsvpGuestStatuses({ isMaybeEnabled: true }, { isTicketed: true })).toEqual(['Maybe', 'Can\'t Go'])
+    expect(offeredRsvpGuestStatuses({ isMaybeEnabled: false }, { isTicketed: true })).toEqual(['Can\'t Go'])
+  })
 })
 
 describe('rsvpButtonLook', () => {

@@ -1,6 +1,8 @@
+import type { TicketTiersRequest } from '@partiful-clone/shared'
 import {
   addCohost, approveGuest, cancelEvent, createEvent, declineGuest, deleteEvent, fetchApprovalQueue, fetchEvent, fetchGuestList, fetchHomeEvents, fetchManageHosts,
-  openCohostLink, pickPoster, publishEvent, removeCohost, rsvp, saveDisplayAndPrivacy, saveRsvpOptions, setCohostLink, updateEvent, uploadCover,
+  checkOutTickets, openCohostLink, pickPoster, publishEvent, removeCohost, rsvp, saveDisplayAndPrivacy, saveRsvpOptions, saveTicketTiers, setCohostLink, updateEvent,
+  uploadCover,
 } from './event-api'
 
 const event = {
@@ -44,6 +46,8 @@ const eventPage = {
   },
   customFields: [{ label: 'Black tie', icon: 'shirt', url: null }],
   sections: [{ title: 'Parking', body: 'Street only' }],
+  ticketTiers: [],
+  viewerTicketCount: 0,
 }
 
 /** A fetch that answers `status` with `body`, and records each request. */
@@ -212,6 +216,42 @@ describe('saveRsvpOptions', () => {
 
     await expect(saveRsvpOptions('http://api', event.id, { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null }, api.fetcher))
       .resolves.toEqual({ isOk: false, message: 'Only the Event\'s Hosts can do this' })
+  })
+})
+
+const ticketTier = { id: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', name: 'VIP', priceCents: 8000, currency: 'USD', quantity: 5, ticketsLeft: 5 } as const
+
+describe('saveTicketTiers', () => {
+  it('puts the Ticket Tiers to the Event and gives the updated Event page', async () => {
+    const request: TicketTiersRequest = { ticketTiers: [{ name: 'VIP', priceCents: 8000, currency: 'USD', quantity: 5 }] }
+    const api = respondWith(200, { ...eventPage, ticketTiers: [ticketTier] })
+
+    await expect(saveTicketTiers('http://api', event.id, request, api.fetcher)).resolves.toEqual({ isOk: true, event: { ...eventPage, ticketTiers: [ticketTier] } })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/ticket-tiers`, method: 'PUT', body: request }])
+  })
+
+  it('gives the API\'s message when a Ticket Tier already sold more Tickets', async () => {
+    const api = respondWith(409, { error: 'quantity_below_sold', message: 'VIP already sold 3 Tickets: its quantity can\'t be below that' })
+
+    await expect(saveTicketTiers('http://api', event.id, { ticketTiers: [] }, api.fetcher))
+      .resolves.toEqual({ isOk: false, message: 'VIP already sold 3 Tickets: its quantity can\'t be below that' })
+  })
+})
+
+describe('checkOutTickets', () => {
+  it('posts the Ticket Tier and quantity and gives the Event page with the buyer Going', async () => {
+    const bought = { ...eventPage, viewerGuestStatus: 'Going', viewerTicketCount: 2, ticketTiers: [{ ...ticketTier, ticketsLeft: 3 }] }
+    const api = respondWith(200, bought)
+
+    await expect(checkOutTickets('http://api', event.id, { ticketTierId: ticketTier.id, quantity: 2 }, api.fetcher)).resolves.toEqual({ isOk: true, event: bought })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/tickets`, method: 'POST', body: { ticketTierId: ticketTier.id, quantity: 2 } }])
+  })
+
+  it('gives the API\'s message when the Ticket Tier is sold out', async () => {
+    const api = respondWith(409, { error: 'sold_out', message: 'This Ticket Tier is sold out' })
+
+    await expect(checkOutTickets('http://api', event.id, { ticketTierId: ticketTier.id, quantity: 1 }, api.fetcher))
+      .resolves.toEqual({ isOk: false, message: 'This Ticket Tier is sold out' })
   })
 })
 

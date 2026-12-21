@@ -276,8 +276,12 @@ _Avoid_: Payment, fee, split
 A User's admission to a ticketed Event, obtained through a mock checkout against a Ticket Tier; grants Going.
 
 **Ticket Tier**:
-A named price and quantity of Tickets on an Event.
+A named price and quantity of Tickets on an Event, priced in one currency (USD, EUR, GBP, CAD or AUD), defined by a Host or Cohost in the Tickets section of the Event Settings menu. Any Ticket Tier makes the Event ticketed. It is sold out once it has sold its quantity; its quantity can't drop below the Tickets it sold, and one that sold any can't be removed.
 _Avoid_: Ticket type, price level
+
+**Get tickets**:
+What a ticketed Event's RSVP bar offers in place of Going: a modal to pick a Ticket Tier and a quantity (up to 10, and no more than it has left), then the mock checkout, which always succeeds, issues the Tickets and makes the buyer Going without a Host's approval, as long as they fit the Capacity.
+_Avoid_: Buy now, purchase, payment
 
 ## Sharing
 

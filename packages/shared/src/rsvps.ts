@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { customFieldResponseSchema, eventSectionSchema } from './custom-fields.ts'
 import { eventSchema, instantSchema } from './events.ts'
+import { ticketTierSchema } from './tickets.ts'
 
 /** A Guest's relationship to an Event. */
 export const GUEST_STATUSES = ['Invited', 'Going', 'Maybe', 'Can\'t Go', 'Pending', 'Declined', 'Waitlisted'] as const
@@ -112,6 +113,10 @@ export const eventPageSchema = eventSchema.extend({
   customFields: z.array(customFieldResponseSchema),
   /** In the order the Host put them. */
   sections: z.array(eventSectionSchema),
+  /** In the order the Host put them. Any Ticket Tier makes the Event ticketed: its RSVP bar shows "Get tickets". */
+  ticketTiers: z.array(ticketTierSchema),
+  /** The Tickets the viewer bought; 0 when they hold none. */
+  viewerTicketCount: z.number().int().nonnegative(),
 })
 
 export type EventPage = z.infer<typeof eventPageSchema>

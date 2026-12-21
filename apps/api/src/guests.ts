@@ -61,7 +61,7 @@ export async function rsvp(db: Database, { eventId, userId, guestName, isHost, g
 }
 
 /** Makes the User a Guest of the Event, or changes their Guest. */
-async function upsertGuest(tx: Transaction, guest: { eventId: string, userId: string, status: GuestStatus, rsvpGuestStatus: GuestStatus | null, plusOnes: number }) {
+export async function upsertGuest(tx: Transaction, guest: { eventId: string, userId: string, status: GuestStatus, rsvpGuestStatus: GuestStatus | null, plusOnes: number }) {
   const { status, rsvpGuestStatus, plusOnes } = guest
   await tx.insert(guests).values(guest)
     .onConflictDoUpdate({
