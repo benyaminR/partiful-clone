@@ -1,8 +1,8 @@
 import type { Event } from '@partiful-clone/shared'
 import { router } from 'expo-router'
 import { useState } from 'react'
-import { Alert, Modal, Pressable, Share, Text, View } from 'react-native'
-import { eventInviteShare } from './event-invite'
+import { Modal, Pressable, Text, View } from 'react-native'
+import { shareEvent } from './event-share-buttons'
 import { eventStyles } from './event-styles'
 import { hostActionBarEntries, type HostActionBarEntry } from './host-action-bar-entries'
 
@@ -12,17 +12,9 @@ export function HostActionBar({ event }: { event: Event }) {
   const entries = hostActionBarEntries(event)
   if (entries.length === 0) return null
 
-  async function invite() {
-    try {
-      await Share.share(eventInviteShare(event))
-    } catch {
-      Alert.alert('Couldn\'t open the share sheet', 'Try again.')
-    }
-  }
-
   const actions: Partial<Record<HostActionBarEntry, () => void>> = {
     Edit: () => router.push(`/e/${event.id}/edit`),
-    Invite: invite,
+    Invite: () => shareEvent(event),
     More: () => setIsMoreMenuOpen(true),
   }
 

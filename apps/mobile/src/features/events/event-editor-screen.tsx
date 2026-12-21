@@ -1,5 +1,5 @@
 import {
-  DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EFFECTS, THEMES, TITLE_FONTS, hostDisplayName, type CreateEventRequest,
+  DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EFFECTS, THEMES, TITLE_FONTS, formatEventTime, hostDisplayName, type CreateEventRequest,
 } from '@partiful-clone/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState, type ReactNode } from 'react'
@@ -13,7 +13,6 @@ import { EffectOverlay } from './effect-overlay'
 import { createEvent, publishEvent, updateEvent } from './event-api'
 import { readEventEditorInput, readEventEditorTime, toEventEditorInput, type EventEditorInput } from './event-editor-input'
 import { EventHeader } from './event-header'
-import { formatEventTime } from './format-event-time'
 import { eventStyles } from './event-styles'
 import { ThemeBackground } from './theme-background'
 import { pickRandomTheme, THEME_LOOKS } from './themes'

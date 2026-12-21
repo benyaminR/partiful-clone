@@ -61,4 +61,5 @@ export const eventStyles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   swatch: { width: 48, height: 48, borderRadius: 12, borderWidth: 2, borderColor: 'transparent' },
   swatchSelected: { borderColor: '#111' },
+  shareButton: { flex: 1 },
 })

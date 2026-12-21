@@ -6,6 +6,7 @@ import { createObjectStorage, type ObjectStorage } from './object-storage.ts'
 import { registerProfileRoutes } from './profile-routes.ts'
 import { readConfig } from './config.ts'
 import { registerEventRoutes } from './event-routes.ts'
+import { registerEventPreviewRoutes } from './event-preview-routes.ts'
 import { isDatabaseReachable, type Sql } from './database.ts'
 import { IMAGE_CONTENT_TYPES, MAX_IMAGE_BYTES } from './images.ts'
 import * as schema from './schema.ts'
@@ -38,6 +39,7 @@ export function buildApp(
 
   registerAuthRoutes(app, db, accessTokenSecret)
   registerEventRoutes(app, db, accessTokenSecret, objectStorage)
+  registerEventPreviewRoutes(app, db)
   registerProfileRoutes(app, db, accessTokenSecret, objectStorage)
 
   return app
