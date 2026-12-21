@@ -84,6 +84,15 @@ describe('POST /events', () => {
     expect(answer.json()).toEqual({ error: 'invalid_request', message: 'Give your Event a title' })
   })
 
+  it('rejects an Event that ends before it starts', async () => {
+    const host = await signUpUser()
+
+    const answer = await createEvent(host.headers, { ...birthday, endsAt: '2027-01-15T18:00:00-05:00' })
+
+    expect(answer.statusCode).toBe(400)
+    expect(answer.json()).toEqual({ error: 'invalid_request', message: 'The end must be after the start' })
+  })
+
   it('rejects a signed-out request', async () => {
     const answer = await createEvent({})
 

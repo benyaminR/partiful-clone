@@ -49,8 +49,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }, [stage])
 
-  // Reads the session when called, not during render, so it stays one function for the whole Session.
-  const authorizedFetch = useCallback<typeof fetch>((input, init) => createAuthorizedFetch({
+  // Reads the session when called, not during render, so it stays one function (and one shared
+  // renewal) for the whole Session.
+  const authorizedFetch = useMemo(() => createAuthorizedFetch({
     readSession() {
       const current = stageRef.current
       if (current.status !== 'signed-in') throw new Error('authorizedFetch needs a signed-in User')
@@ -72,7 +73,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       }
       return undefined
     },
-  })(input, init), [])
+  }), [])
 
   const value = useMemo(() => ({ stage, startSession, logOut, authorizedFetch }), [stage, startSession, logOut, authorizedFetch])
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>

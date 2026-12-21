@@ -51,4 +51,19 @@ describe('createAuthorizedFetch', () => {
     expect(answer.status).toBe(401)
     expect(api.authorizations).toEqual(['Bearer expired'])
   })
+
+  it('shares one renewal between requests that get a 401 at the same time', async () => {
+    const api = apiAccepting('renewed')
+    let renewals = 0
+    const authorizedFetch = createAuthorizedFetch({
+      readSession: () => session('expired'),
+      renewSession: async () => { renewals += 1; return session('renewed') },
+      fetcher: api.fetcher,
+    })
+
+    const answers = await Promise.all([authorizedFetch('http://api/home/hosting'), authorizedFetch('http://api/events/1')])
+
+    expect(answers.map((answer) => answer.status)).toEqual([200, 200])
+    expect(renewals).toBe(1)
+  })
 })

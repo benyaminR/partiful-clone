@@ -67,7 +67,7 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
 
 const EVENT_NOT_FOUND: ApiError = { error: 'event_not_found', message: 'This Event does not exist' }
 
-/** The Event with `id` if `viewer` may see it: Drafts are visible only to their Host. */
+/** The Event with `id` if `viewer` may see it: Drafts are visible only to their Host (Cohosts do not exist yet). */
 async function findVisibleEvent(db: Database, id: string, viewer: SessionUser): Promise<Event | undefined> {
   if (!UUID.test(id)) return undefined
   const event = await findEvent(db, id)

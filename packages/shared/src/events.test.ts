@@ -19,9 +19,9 @@ describe('createEventRequestSchema', () => {
   })
 
   it('accepts a free-text location and a description', () => {
-    const parsed = createEventRequestSchema.parse({ ...valid, locationText: ' Ada\'s place, Brooklyn ', description: 'Bring snacks\nand friends' })
+    const parsed = createEventRequestSchema.parse({ ...valid, locationText: ' Ada\'s place, Brooklyn ', description: 'Bring snacks\nand a jacket' })
     expect(parsed.locationText).toBe('Ada\'s place, Brooklyn')
-    expect(parsed.description).toBe('Bring snacks\nand friends')
+    expect(parsed.description).toBe('Bring snacks\nand a jacket')
   })
 
   it('rejects an Event without a title', () => {

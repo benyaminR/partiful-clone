@@ -32,13 +32,15 @@ export function EventEditorScreen() {
 
     setIsSubmitting(true)
     const created = await createEvent(API_URL, reading.request, authorizedFetch)
-    const result = created.isOk && shouldPublish ? await publishEvent(API_URL, created.event.id, authorizedFetch) : created
+    if (shouldPublish && created.isOk) await publishEvent(API_URL, created.event.id, authorizedFetch)
     setIsSubmitting(false)
-    if (!result.isOk) return setMessage(result.message)
+    if (!created.isOk) return setMessage(created.message)
 
+    // The Draft exists now, even if publishing it failed: open its Event page, where its Host can
+    // Publish again, instead of keeping the form, whose next submit would create a second Event.
     setMessage(undefined)
     setInput(blankInput())
-    router.push(`/e/${result.event.id}`)
+    router.push(`/e/${created.event.id}`)
   }
 
   return (

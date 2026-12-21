@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-/** Where an Event is in its lifecycle. Drafts are visible only to their Host. */
+/** Where an Event is in its lifecycle. Drafts are visible only to their Host and Cohosts. */
 export const EVENT_STATUSES = ['Draft', 'Published', 'Cancelled'] as const
 
 export const eventStatusSchema = z.enum(EVENT_STATUSES)
