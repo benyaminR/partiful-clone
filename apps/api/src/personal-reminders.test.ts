@@ -158,29 +158,30 @@ describe('the scheduler', () => {
     const host = await signUpUser()
     const viewer = await signUpUser()
 
-    const notYetDue = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + 8 * MINUTE))
+    const notYetDue = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + 3 * MINUTE))
     await remindMe(viewer.headers, notYetDue.id)
 
-    const removed = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + 4 * MINUTE + 30 * 1000))
+    const removed = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + 2 * MINUTE + 15 * 1000))
     await remindMe(viewer.headers, removed.id)
     await removePersonalReminder(viewer.headers, removed.id)
 
-    const cancelled = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + 4 * MINUTE + 30 * 1000))
+    const cancelled = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + 2 * MINUTE + 15 * 1000))
     await remindMe(viewer.headers, cancelled.id)
     await app.inject({ method: 'POST', url: `/events/${cancelled.id}/cancel`, headers: host.headers })
 
-    const madePrivate = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + 4 * MINUTE + 30 * 1000))
+    const madePrivate = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + 2 * MINUTE + 15 * 1000))
     await remindMe(viewer.headers, madePrivate.id)
     const privacy = { visibility: 'Private', guestListDisplay: 'All Guests', isAddressHiddenUntilGoing: false }
     await app.inject({ method: 'PUT', url: `/events/${madePrivate.id}/display-and-privacy`, headers: host.headers, payload: privacy })
 
     // A Personal Reminder due alongside them: once it arrives, the scheduler has passed over all the others.
-    const due = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + 4 * MINUTE + 30 * 1000))
+    const due = await createPublishedEvent(host.headers, 'Public', fromNow(HOUR + 2 * MINUTE + 15 * 1000))
     await remindMe(viewer.headers, due.id)
 
-    // Five minutes ahead, beyond the two minutes the schedulers of other test files run ahead: none of them can claim a Personal
-    // Reminder here between its being set and the Event being Cancelled or made Private.
-    await runSchedulerAhead(async () => expect(await personalRemindersReceived(viewer.headers)).toHaveLength(1), { minutesAhead: 5 })
+    // Due just beyond the two minutes the schedulers of other test files run ahead, so none of them can claim a Personal Reminder
+    // here between its being set and the Event being Cancelled or made Private. Run ahead by less than three minutes: other test
+    // files keep RSVP Deadlines and Auto Reminders three minutes off that no scheduler may reach.
+    await runSchedulerAhead(async () => expect(await personalRemindersReceived(viewer.headers)).toHaveLength(1), { minutesAhead: 2.5 })
 
     expect(await personalRemindersReceived(viewer.headers)).toEqual([{ eventId: due.id, text: PERSONAL_REMINDER_TEXT }])
   })

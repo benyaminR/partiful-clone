@@ -36,7 +36,10 @@ export function useExplore() {
     return () => { isMounted = false }
   }, [])
 
-  const location: ExploreLocation | undefined = kept ?? (cities?.[0] === undefined ? undefined : { kind: 'city', cityId: cities[0].id })
+  // A kept City that is no longer seeded falls back to the first City, as if no choice were kept.
+  const isKeptGone = kept?.kind === 'city' && cities !== undefined && !cities.some(({ id }) => id === kept.cityId)
+  const usable = isKeptGone ? undefined : kept
+  const location: ExploreLocation | undefined = usable ?? (cities?.[0] === undefined ? undefined : { kind: 'city', cityId: cities[0].id })
 
   useFocusEffect(useCallback(() => {
     let isFocused = true

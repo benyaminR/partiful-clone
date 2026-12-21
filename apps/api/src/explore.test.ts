@@ -118,6 +118,27 @@ describe('GET /explore', () => {
     expect(shown?.events.map(({ event }) => event.id)).toEqual([free.id, cheap.id])
   })
 
+  it('reads a Collection\'s dates on the clocks of each Event\'s own timezone', async () => {
+    const host = await signUpUser()
+    const viewer = await signUpUser()
+    const city = await createCity()
+    const day = new Date(Date.now() + 10 * 24 * 3600 * 1000).toISOString().slice(0, 10)
+    const nextDay = new Date(Date.parse(day) + 24 * 3600 * 1000).toISOString().slice(0, 10)
+    const dayBefore = new Date(Date.parse(day) - 24 * 3600 * 1000).toISOString().slice(0, 10)
+    const [collection] = await db.insert(collections).values({ title: `NYE ${randomUUID()}`, cityId: city.id, tags: [], startsOn: day, endsOn: day }).returning()
+    const eveningInNewYork = await createPublicEvent(host.headers, city.name)
+    await db.update(events).set({ startsAt: new Date(`${nextDay}T02:00:00Z`), timezone: 'America/New_York' }).where(eq(events.id, eveningInNewYork.id))
+    const pastMidnightInBerlin = await createPublicEvent(host.headers, city.name)
+    await db.update(events).set({ startsAt: new Date(`${dayBefore}T23:30:00Z`), timezone: 'Europe/Berlin' }).where(eq(events.id, pastMidnightInBerlin.id))
+    const nextDayInUtc = await createPublicEvent(host.headers, city.name)
+    await db.update(events).set({ startsAt: new Date(`${nextDay}T02:00:00Z`), timezone: 'UTC' }).where(eq(events.id, nextDayInUtc.id))
+
+    const carousels = await explore(viewer.headers, { cityId: city.id })
+
+    const shown = carousels.collections.find(({ id }) => id === collection!.id)
+    expect(shown?.events.map(({ event }) => event.id)).toEqual([pastMidnightInBerlin.id, eveningInNewYork.id])
+  })
+
   it('leaves out a Collection with no Events, and a rule left out does not apply', async () => {
     const host = await signUpUser()
     const viewer = await signUpUser()
@@ -165,9 +186,10 @@ describe('GET /explore', () => {
     expect(carousels.trending.every(({ viewerIsInterested }) => !viewerIsInterested)).toBe(true)
   })
 
-  it('shows only Published, Public, upcoming Events of unblocked Hosts, in Trending and Collections alike', async () => {
+  it('shows only Published, Public, upcoming Events of Hosts with no Block either way, in Trending and Collections alike', async () => {
     const host = await signUpUser()
     const blockedHost = await signUpUser()
+    const blockingHost = await signUpUser()
     const viewer = await signUpUser()
     const city = await createCity()
     await db.insert(collections).values({ title: `All ${randomUUID()}`, cityId: city.id, tags: [] })
@@ -175,11 +197,16 @@ describe('GET /explore', () => {
     await createPublicEvent(host.headers, city.name, { title: 'Private', visibility: 'Private' })
     const past = await createPublicEvent(host.headers, city.name, { title: 'Past' })
     await db.update(events).set({ startsAt: daysAgo(3), endsAt: daysAgo(2) }).where(eq(events.id, past.id))
+    // With no end time, an Event is Past 6 hours after it starts.
+    const pastWithNoEnd = await createPublicEvent(host.headers, city.name, { title: 'Past with no end' })
+    await db.update(events).set({ startsAt: new Date(Date.now() - 7 * 60 * 60 * 1000), endsAt: null }).where(eq(events.id, pastWithNoEnd.id))
     const cancelled = await createPublicEvent(host.headers, city.name, { title: 'Cancelled' })
     expect((await app.inject({ method: 'POST', url: `/events/${cancelled.id}/cancel`, headers: host.headers })).statusCode).toBe(200)
     await app.inject({ method: 'POST', url: '/events', headers: host.headers, payload: { title: 'Draft', timezone: 'UTC', startsAt: hoursFromNow(5) } })
     await createPublicEvent(blockedHost.headers, city.name, { title: 'By blocked' })
     expect((await app.inject({ method: 'PUT', url: `/users/${blockedHost.user.id}/block`, headers: viewer.headers })).statusCode).toBeLessThan(300)
+    await createPublicEvent(blockingHost.headers, city.name, { title: 'By blocking' })
+    expect((await app.inject({ method: 'PUT', url: `/users/${viewer.user.id}/block`, headers: blockingHost.headers })).statusCode).toBeLessThan(300)
     await db.insert(interests).values({ eventId: shown.id, userId: viewer.user.id })
 
     const carousels = await explore(viewer.headers, { cityId: city.id })
