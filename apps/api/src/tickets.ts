@@ -88,9 +88,8 @@ export async function checkOutTickets(db: Database, { eventId, userId, ticketTie
     // Checkouts of the Event are made one at a time, so a Ticket Tier never sells more Tickets than it has.
     const event = await lockEvent(tx, eventId)
     const tier = (await readTicketTiers(tx, eventId)).find(({ id }) => id === ticketTierId)
-    if (tier === undefined) return { kind: 'Ticket Tier not found' }
-    if (tier.ticketsLeft === 0) return { kind: 'Sold out' }
-    if (quantity > tier.ticketsLeft) return { kind: 'Not enough Tickets', ticketsLeft: tier.ticketsLeft }
+    const shortage = refuseQuantity(tier, quantity)
+    if (shortage !== undefined) return shortage
 
     const previous = await readGuest(tx, eventId, userId)
     if (previous?.status === 'Declined') return { kind: 'Declined' }
@@ -104,4 +103,12 @@ export async function checkOutTickets(db: Database, { eventId, userId, ticketTie
     await upsertGuest(tx, { eventId, userId, status: 'Going', rsvpGuestStatus: null, plusOnes })
     return { kind: 'Issued' }
   })
+}
+
+/** Why the Ticket Tier can't sell `quantity` Tickets, or `undefined` when it can. */
+function refuseQuantity(tier: TicketTier | undefined, quantity: number): CheckoutOutcome | undefined {
+  if (tier === undefined) return { kind: 'Ticket Tier not found' }
+  if (tier.ticketsLeft === 0) return { kind: 'Sold out' }
+  if (quantity > tier.ticketsLeft) return { kind: 'Not enough Tickets', ticketsLeft: tier.ticketsLeft }
+  return undefined
 }

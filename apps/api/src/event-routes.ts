@@ -35,7 +35,7 @@ import type { ObjectStorage } from './object-storage.ts'
 import { haveRsvpsClosed, type RsvpSettings, readRsvpSettings, saveRsvpOptions } from './rsvp-options.ts'
 import { eventCohosts, events, guests, users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
-import { checkOutTickets, countTicketsOf, readTicketTiers, saveTicketTiers } from './tickets.ts'
+import { type CheckoutOutcome, checkOutTickets, countTicketsOf, readTicketTiers, type SaveTicketTiersOutcome, saveTicketTiers } from './tickets.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -346,17 +346,8 @@ function registerTicketRoutes(app: FastifyInstance, db: Database, clock: () => D
       return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
     }
 
-    const outcome = await saveTicketTiers(db, event.id, parsed.data)
-    if (outcome.kind === 'Ticket Tier not found') return reply.code(404).send(TICKET_TIER_NOT_FOUND)
-    if (outcome.kind === 'Quantity below sold') {
-      return reply.code(409).send({
-        error: 'quantity_below_sold',
-        message: `${outcome.name} already sold ${outcome.ticketsSold} ${outcome.ticketsSold === 1 ? 'Ticket' : 'Tickets'}: its quantity can't be below that`,
-      } satisfies ApiError)
-    }
-    if (outcome.kind === 'Ticket Tier has Tickets') {
-      return reply.code(409).send({ error: 'ticket_tier_has_tickets', message: `${outcome.name} already sold Tickets, so it can't be removed` } satisfies ApiError)
-    }
+    const refusal = refuseTicketTiers(await saveTicketTiers(db, event.id, parsed.data))
+    if (refusal !== undefined) return reply.code(refusal === TICKET_TIER_NOT_FOUND ? 404 : 409).send(refusal)
     return toEventPage(db, event, user, clock())
   })
 
@@ -374,18 +365,39 @@ function registerTicketRoutes(app: FastifyInstance, db: Database, clock: () => D
     // A Ticket makes its buyer Going, so the Event must be taking RSVPs.
     if (!acceptsRsvps(event, await readRsvpSettings(db, event.id), now)) return reply.code(409).send(RSVPS_CLOSED)
 
-    const outcome = await checkOutTickets(db, { eventId: event.id, userId: user.id, ...parsed.data })
-    if (outcome.kind === 'Ticket Tier not found') return reply.code(404).send(TICKET_TIER_NOT_FOUND)
-    if (outcome.kind === 'Sold out') return reply.code(409).send({ error: 'sold_out', message: 'This Ticket Tier is sold out' } satisfies ApiError)
-    if (outcome.kind === 'Not enough Tickets') {
-      const left = outcome.ticketsLeft
-      return reply.code(409).send({ error: 'not_enough_tickets', message: `Only ${left} ${left === 1 ? 'Ticket' : 'Tickets'} left in this Ticket Tier` } satisfies ApiError)
-    }
-    if (outcome.kind === 'Declined') return reply.code(409).send({ error: 'declined', message: 'The Host declined your RSVP' } satisfies ApiError)
-    if (outcome.kind === 'Event is full') return reply.code(409).send({ error: 'event_full', message: 'Event is full' } satisfies ApiError)
+    const refusal = refuseCheckout(await checkOutTickets(db, { eventId: event.id, userId: user.id, ...parsed.data }))
+    if (refusal !== undefined) return reply.code(refusal === TICKET_TIER_NOT_FOUND ? 404 : 409).send(refusal)
     // Read the Event again: being Going decides whether its address is hidden.
     return toEventPage(db, (await findEvent(db, event.id, user))!, user, now)
   })
+}
+
+/** Why the Host's Ticket Tiers were not saved, or `undefined` when they were. */
+function refuseTicketTiers(outcome: SaveTicketTiersOutcome): ApiError | undefined {
+  switch (outcome.kind) {
+    case 'Saved': return undefined
+    case 'Ticket Tier not found': return TICKET_TIER_NOT_FOUND
+    case 'Quantity below sold': return {
+      error: 'quantity_below_sold',
+      message: `${outcome.name} already sold ${outcome.ticketsSold} ${outcome.ticketsSold === 1 ? 'Ticket' : 'Tickets'}: its quantity can't be below that`,
+    }
+    case 'Ticket Tier has Tickets': return { error: 'ticket_tier_has_tickets', message: `${outcome.name} already sold Tickets, so it can't be removed` }
+  }
+}
+
+/** Why the mock checkout issued no Tickets, or `undefined` when it issued them. */
+function refuseCheckout(outcome: CheckoutOutcome): ApiError | undefined {
+  switch (outcome.kind) {
+    case 'Issued': return undefined
+    case 'Ticket Tier not found': return TICKET_TIER_NOT_FOUND
+    case 'Sold out': return { error: 'sold_out', message: 'This Ticket Tier is sold out' }
+    case 'Not enough Tickets': {
+      const left = outcome.ticketsLeft
+      return { error: 'not_enough_tickets', message: `Only ${left} ${left === 1 ? 'Ticket' : 'Tickets'} left in this Ticket Tier` }
+    }
+    case 'Declined': return { error: 'declined', message: 'The Host declined your RSVP' }
+    case 'Event is full': return { error: 'event_full', message: 'Event is full' }
+  }
 }
 
 /** The Approval Queue of an Event that requires Guest Approval, and its Hosts' decisions on Pending Guests. */
