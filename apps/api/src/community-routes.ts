@@ -13,19 +13,10 @@ import { avatarStorageKey } from './profile-routes.ts'
 import { users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
 
-/** Create Communities, view them and their Events and Photos tabs, and manage their Community Members. */
-export function registerCommunityRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string, objectStorage: ObjectStorage, clock: () => Date): void {
-  const requireSignedInUser = async (request: FastifyRequest, reply: FastifyReply): Promise<SessionUser | undefined> => {
-    const user = await readSignedInUser(request.headers.authorization, accessTokenSecret)
-    if (user === undefined) await reply.code(401).send(UNAUTHENTICATED)
-    return user
-  }
-
-  /** The Community the path names, if it exists and the User may see it. */
-  const findCommunityFor = async (id: string, user: SessionUser, inviteToken?: string) => {
-    const communityId = z.uuid().safeParse(id)
-    return communityId.success ? findVisibleCommunity(db, communityId.data, user.id, inviteToken) : undefined
-  }
+/** Create Communities, view them, and manage their Community Members. */
+export function registerCommunityRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string, objectStorage: ObjectStorage): void {
+  const requireSignedInUser = (request: FastifyRequest, reply: FastifyReply) => requireSignedInUserOf(request, reply, accessTokenSecret)
+  const findCommunityFor = (id: string, user: SessionUser, inviteToken?: string) => findVisibleCommunityFor(db, id, user, inviteToken)
 
   /** The role of the Community Member the path names; `undefined` when they are not one. */
   const readMemberRole = async (communityId: string, id: string) => {
@@ -89,26 +80,6 @@ export function registerCommunityRoutes(app: FastifyInstance, db: Database, acce
     const updated = await setCommunityAvatar(db, community.id, avatarKey)
     if (community.avatarKey !== null) await objectStorage.deleteObject(avatarStorageKey(community.avatarKey))
     return readCommunityPage(db, updated!, user.id)
-  })
-
-  app.get<{ Params: { id: string } }>('/communities/:id/events', async (request, reply) => {
-    const user = await requireSignedInUser(request, reply)
-    if (user === undefined) return reply
-
-    const community = await findCommunityFor(request.params.id, user)
-    if (community === undefined) return reply.code(404).send(COMMUNITY_NOT_FOUND)
-    const isCommunityMember = await readCommunityRole(db, community.id, user.id) !== undefined
-    return readLinkedEvents(db, community.id, user, isCommunityMember, clock())
-  })
-
-  app.get<{ Params: { id: string } }>('/communities/:id/photos', async (request, reply) => {
-    const user = await requireSignedInUser(request, reply)
-    if (user === undefined) return reply
-
-    const community = await findCommunityFor(request.params.id, user)
-    if (community === undefined) return reply.code(404).send(COMMUNITY_NOT_FOUND)
-    const isCommunityMember = await readCommunityRole(db, community.id, user.id) !== undefined
-    return readCommunityPhotos(db, community.id, isCommunityMember)
   })
 
   app.get<{ Params: { id: string } }>('/communities/:id/members', async (request, reply) => {
@@ -181,6 +152,41 @@ export function registerCommunityRoutes(app: FastifyInstance, db: Database, acce
     await removeCommunityMember(db, community.id, request.params.userId)
     return readCommunityMembers(db, community.id)
   })
+}
+
+/** A Community's Events and Photos tabs. */
+export function registerCommunityTabRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string, clock: () => Date): void {
+  app.get<{ Params: { id: string } }>('/communities/:id/events', async (request, reply) => {
+    const user = await requireSignedInUserOf(request, reply, accessTokenSecret)
+    if (user === undefined) return reply
+
+    const community = await findVisibleCommunityFor(db, request.params.id, user)
+    if (community === undefined) return reply.code(404).send(COMMUNITY_NOT_FOUND)
+    return readLinkedEvents(db, community.id, user, clock())
+  })
+
+  app.get<{ Params: { id: string } }>('/communities/:id/photos', async (request, reply) => {
+    const user = await requireSignedInUserOf(request, reply, accessTokenSecret)
+    if (user === undefined) return reply
+
+    const community = await findVisibleCommunityFor(db, request.params.id, user)
+    if (community === undefined) return reply.code(404).send(COMMUNITY_NOT_FOUND)
+    const isCommunityMember = await readCommunityRole(db, community.id, user.id) !== undefined
+    return readCommunityPhotos(db, community.id, isCommunityMember)
+  })
+}
+
+/** The signed-in User, or `undefined` after answering 401. */
+async function requireSignedInUserOf(request: FastifyRequest, reply: FastifyReply, accessTokenSecret: string): Promise<SessionUser | undefined> {
+  const user = await readSignedInUser(request.headers.authorization, accessTokenSecret)
+  if (user === undefined) await reply.code(401).send(UNAUTHENTICATED)
+  return user
+}
+
+/** The Community the path names, if it exists and the User may see it. */
+async function findVisibleCommunityFor(db: Database, id: string, user: SessionUser, inviteToken?: string) {
+  const communityId = z.uuid().safeParse(id)
+  return communityId.success ? findVisibleCommunity(db, communityId.data, user.id, inviteToken) : undefined
 }
 
 const UNAUTHENTICATED: ApiError = { error: 'unauthenticated', message: 'Log in to continue' }

@@ -1,4 +1,4 @@
-import type { EventPage } from '@partiful-clone/shared'
+import type { CommunitySummary, EventPage } from '@partiful-clone/shared'
 import { useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
@@ -57,21 +57,7 @@ function LinkedCommunityForm({ initialEvent }: { initialEvent: EventPage }) {
       </Text>
 
       <Text style={eventStyles.label}>Your Communities</Text>
-      {communities === undefined && <ActivityIndicator />}
-      {communities?.length === 0 && (
-        <Text testID="linked-community-none" style={eventStyles.hint}>Only a Community's Owner and Admins can link Events to it.</Text>
-      )}
-      {communities?.map((community) => {
-        const isLinked = event.linkedCommunity?.id === community.id
-        return (
-          <Pressable
-            key={community.id} testID={`linked-community-${community.id}`} accessibilityRole="button" accessibilityState={{ selected: isLinked, disabled: isSaving }}
-            disabled={isSaving || isLinked} style={eventStyles.menuRow} onPress={() => link(community.id)}
-          >
-            <Text style={[eventStyles.menuRowText, isLinked && eventStyles.unreadText]}>{isLinked ? `✓ ${community.name}` : community.name}</Text>
-          </Pressable>
-        )
-      })}
+      <LinkableCommunityList communities={communities} linkedCommunityId={event.linkedCommunity?.id} isSaving={isSaving} onLink={link} />
 
       {message !== undefined && <Text testID="linked-community-message" style={eventStyles.error}>{message}</Text>}
       {event.linkedCommunity !== null && (
@@ -83,5 +69,30 @@ function LinkedCommunityForm({ initialEvent }: { initialEvent: EventPage }) {
         </Pressable>
       )}
     </ScrollView>
+  )
+}
+
+/** The Communities the viewer may link the Event to, the linked one checked; pressing another links the Event to it. */
+function LinkableCommunityList({ communities, linkedCommunityId, isSaving, onLink }: {
+  communities: CommunitySummary[] | undefined, linkedCommunityId: string | undefined, isSaving: boolean, onLink: (communityId: string) => void,
+}) {
+  return (
+    <>
+      {communities === undefined && <ActivityIndicator />}
+      {communities?.length === 0 && (
+        <Text testID="linked-community-none" style={eventStyles.hint}>Only a Community's Owner and Admins can link Events to it.</Text>
+      )}
+      {communities?.map((community) => {
+        const isLinked = linkedCommunityId === community.id
+        return (
+          <Pressable
+            key={community.id} testID={`linked-community-${community.id}`} accessibilityRole="button" accessibilityState={{ selected: isLinked, disabled: isSaving }}
+            disabled={isSaving || isLinked} style={eventStyles.menuRow} onPress={() => onLink(community.id)}
+          >
+            <Text style={[eventStyles.menuRowText, isLinked && eventStyles.unreadText]}>{isLinked ? `✓ ${community.name}` : community.name}</Text>
+          </Pressable>
+        )
+      })}
+    </>
   )
 }

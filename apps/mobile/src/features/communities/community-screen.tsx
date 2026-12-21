@@ -1,3 +1,4 @@
+import type { CommunityPage } from '@partiful-clone/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
@@ -90,6 +91,15 @@ export function CommunityScreen() {
         ))}
       </View>
 
+      <CommunityTabContent tab={tab} community={community} />
+    </ScrollView>
+  )
+}
+
+/** The selected tab of the Community: its welcome description on Home, then its Events and Photos tabs. */
+function CommunityTabContent({ tab, community }: { tab: CommunityTab, community: CommunityPage }) {
+  return (
+    <>
       {tab === 'Home' && (
         <Text testID="community-welcome-description" style={eventStyles.description}>
           {community.welcomeDescription ?? `Welcome to ${community.name}!`}
@@ -97,6 +107,6 @@ export function CommunityScreen() {
       )}
       {tab === 'Events' && <LinkedEventsTab communityId={community.id} />}
       {tab === 'Photos' && <CommunityPhotosTab communityId={community.id} />}
-    </ScrollView>
+    </>
   )
 }

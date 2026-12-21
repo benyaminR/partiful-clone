@@ -919,7 +919,8 @@ async function updateEvent(db: Database, eventId: string, editorId: string, requ
  * The Community's Linked Events `viewer` may see in its Events tab, never a Draft: every one for a Community Member,
  * only the Public ones for anyone else. Upcoming soonest first, Past most recent first.
  */
-export async function readLinkedEvents(db: Database, communityId: string, viewer: SessionUser, isCommunityMember: boolean, now: Date): Promise<LinkedEvents> {
+export async function readLinkedEvents(db: Database, communityId: string, viewer: SessionUser, now: Date): Promise<LinkedEvents> {
+  const isCommunityMember = await readCommunityRole(db, communityId, viewer.id) !== undefined
   const linked = await selectHomeEvents(db, viewer, visibleLinkedEvents(communityId, isCommunityMember))
   return {
     upcoming: linked.filter((event) => !isPast(event, now)),
