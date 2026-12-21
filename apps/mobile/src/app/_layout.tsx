@@ -59,6 +59,7 @@ function RootNavigator() {
         <Stack.Screen name="c/[id]/index" options={{ headerShown: true, title: 'Community', headerBackTitle: 'Back' }} />
         <Stack.Screen name="c/[id]/members" options={{ headerShown: true, title: 'Community Members', headerBackTitle: 'Back' }} />
         <Stack.Screen name="c/[id]/add-members" options={{ headerShown: true, title: 'Add members', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="c/[id]/rooms/[roomId]" options={{ headerShown: true, title: 'Room', headerBackTitle: 'Back' }} />
         <Stack.Screen name="edit-profile" options={{ headerShown: true, title: 'Edit profile' }} />
         <Stack.Screen name="settings/calendar-sync" options={{ headerShown: true, title: 'Calendar Sync', headerBackTitle: 'Back' }} />
         <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications', headerBackTitle: 'Back' }} />

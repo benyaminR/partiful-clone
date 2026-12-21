@@ -6,11 +6,12 @@ import { communityInviteLink, type AddableMutuals, communityLink, type Community
 import type { Database } from './database.ts'
 import { notify, type Transaction } from './notifications.ts'
 import { displayNameOf } from './guests.ts'
+import { createDefaultRooms } from './rooms.ts'
 import { communities, communityInvites, communityMembers, guests, users } from './schema.ts'
 
 type CommunityRow = typeof communities.$inferSelect
 
-/** Creates the Community with its Community Invite Link, its creator as its Owner. */
+/** Creates the Community with its Community Invite Link and its default Rooms, its creator as its Owner. */
 export async function createCommunity(db: Database, ownerId: string, request: z.output<typeof createCommunityRequestSchema>): Promise<string> {
   return db.transaction(async (tx) => {
     const [community] = await tx.insert(communities).values({
@@ -20,6 +21,7 @@ export async function createCommunity(db: Database, ownerId: string, request: z.
       location: request.location,
     }).returning({ id: communities.id })
     await addCommunityMember(tx, community!.id, ownerId, 'Owner')
+    await createDefaultRooms(tx, community!.id)
     await tx.insert(communityInvites).values({ communityId: community!.id, token: randomBytes(18).toString('base64url') })
     return community!.id
   })

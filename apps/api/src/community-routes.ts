@@ -165,7 +165,7 @@ const UNAUTHENTICATED: ApiError = { error: 'unauthenticated', message: 'Log in t
 
 const invalidRequest = (message = 'The request is invalid'): ApiError => ({ error: 'invalid_request', message })
 
-const COMMUNITY_NOT_FOUND: ApiError = { error: 'community_not_found', message: 'This Community does not exist' }
+export const COMMUNITY_NOT_FOUND: ApiError = { error: 'community_not_found', message: 'This Community does not exist' }
 
 const NOT_A_COMMUNITY_ADMIN: ApiError = { error: 'not_a_community_admin', message: 'Only the Owner and Admins can manage Community Members' }
 

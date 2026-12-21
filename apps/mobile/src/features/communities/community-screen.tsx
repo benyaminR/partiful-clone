@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { useSession } from '@/features/auth/session-provider'
 import { eventStyles } from '@/features/events/event-styles'
 import { API_URL } from '@/features/health/api-url'
+import { RoomsList } from '@/features/rooms/rooms-list'
 import { joinCommunity } from './community-api'
 import { CommunityAvatar } from './community-avatar'
 import { formatMemberCount } from './member-count'
@@ -90,9 +91,12 @@ export function CommunityScreen() {
       </View>
 
       {tab === 'Home' && (
-        <Text testID="community-welcome-description" style={eventStyles.description}>
-          {community.welcomeDescription ?? `Welcome to ${community.name}!`}
-        </Text>
+        <>
+          <Text testID="community-welcome-description" style={eventStyles.description}>
+            {community.welcomeDescription ?? `Welcome to ${community.name}!`}
+          </Text>
+          <RoomsList communityId={id} managesRooms={managesCommunityMembers} />
+        </>
       )}
       {tab === 'Events' && <Text testID="community-events-empty" style={eventStyles.hint}>No Linked Events yet.</Text>}
       {tab === 'Photos' && <Text testID="community-photos-empty" style={eventStyles.hint}>Photos from Linked Events show up here.</Text>}

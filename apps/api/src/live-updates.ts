@@ -1,4 +1,4 @@
-// Live updates over WebSocket (SPEC 1, Realtime): the open Event page's Activity Feed, and later Community Rooms.
+// Live updates over WebSocket (SPEC 1, Realtime): the open Event page's Activity Feed, and open Community Rooms.
 // A socket listens to one topic, e.g. `event:{id}`; whatever is published to the topic goes to every socket on it.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type { WebSocket } from '@fastify/websocket'

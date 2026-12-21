@@ -307,8 +307,16 @@ The Owner's and Admins' way to grow a Community: share its Community Invite Link
 _Avoid_: Invite (unqualified)
 
 **Room**:
-A topic-based chat channel inside a Community, e.g. Announcements (Admins post only) or General.
+A topic-based chat channel inside a Community, e.g. Announcements (Admins post only) or General. Every Community starts with those two; its Owner and Admins make more, each with its own name, where every Community Member posts. Anyone who can see the Community sees its Rooms; only Community Members read and post in them, and in Announcements only the Owner and Admins post.
 _Avoid_: Channel, thread, chat
+
+**Room Message**:
+A message a Community Member posts in a Room: text, a GIF, a Room Photo, or any of them, with Mentions of other Community Members in its text. It appears live to everyone with the Room open; older ones are read a page at a time, newest first.
+_Avoid_: Comment, chat message
+
+**Room Photo**:
+A photo from the author's library attached to a Room Message, kept in object storage. Uploaded to the Room before the Room Message is posted; only its uploader can attach it.
+_Avoid_: Attachment, Comment Photo
 
 **Linked Event**:
 An Event attached to exactly one Community, visible to its Community Members who may RSVP without a separate invite.
@@ -364,11 +372,11 @@ A photo from the author's library attached to a Comment, kept in object storage.
 _Avoid_: Attachment, image post
 
 **Mention**:
-An @name in a Comment's text naming one of the Event's Hosts or a Guest its Guest List shows the author, picked from the composer's suggestions as they type @. Each mentioned User gets a Notification, except the author of the Comment replied to, whom the reply's Notification already tells.
+An @name in a Comment's text naming one of the Event's Hosts or a Guest its Guest List shows the author, picked from the composer's suggestions as they type @. Each mentioned User gets a Notification, except the author of the Comment replied to, whom the reply's Notification already tells. In a Room Message, an @name names another Community Member of the Room's Community, who gets a Notification.
 _Avoid_: Tag, ping
 
 **GIF**:
-An animated image from Giphy, picked in the GIF picker for a Comment or a Cover. With no search the GIF picker shows popular GIFs (never "trending", which is Trending of Public Events). The GIF picker is hidden when the API has no Giphy key (`GIPHY_API_KEY`).
+An animated image from Giphy, picked in the GIF picker for a Comment, a Room Message or a Cover. With no search the GIF picker shows popular GIFs (never "trending", which is Trending of Public Events). The GIF picker is hidden when the API has no Giphy key (`GIPHY_API_KEY`).
 _Avoid_: Sticker, animation
 
 **Notification**:
