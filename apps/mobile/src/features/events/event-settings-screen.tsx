@@ -8,6 +8,7 @@ import { useEvent } from './use-event'
 const SECTION_PATHS: Partial<Record<EventSettingsSection, (eventId: string) => string>> = {
   'Manage Hosts': (eventId) => `/e/${eventId}/manage-hosts`,
   'RSVP Options': (eventId) => `/e/${eventId}/rsvp-options`,
+  'Chip In': (eventId) => `/e/${eventId}/chip-in`,
   // Visibility and Guest List Display are set together, on one screen (SPEC 3.3, "Audience/Privacy & Display").
   'Audience/Privacy': (eventId) => `/e/${eventId}/display-and-privacy`,
   'Display & Privacy': (eventId) => `/e/${eventId}/display-and-privacy`,

@@ -269,8 +269,16 @@ _Avoid_: Alert, push, message
 ## Money
 
 **Chip In**:
-A self-reported per-person cost on an Event, paid outside the app via the Host's payment handles. Never verified.
+A self-reported per-person cost on an Event, Optional or Required (its Chip In Requirement, shown to Guests but never enforced), with an amount and a currency, paid outside the app via the Host's Chip In Handles. Never verified.
 _Avoid_: Payment, fee, split
+
+**Chip In Handle**:
+The Host's username on Venmo, Cash App, PayPal or Revolut, shown on a Chip In; tapping it opens that app (or its website). At most one per app.
+_Avoid_: Payment handle, payment link, account
+
+**Paid Flag**:
+A Guest's own "I paid" mark on an Event's Chip In, which they can set or clear; Hosts and Cohosts see who set it. Turning the Chip In off clears every Paid Flag on it. Never verified.
+_Avoid_: Payment status, receipt, paid (unqualified)
 
 **Ticket**:
 A User's admission to a ticketed Event, obtained through a mock checkout against a Ticket Tier; grants Going.

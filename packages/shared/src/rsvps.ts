@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { chipInSchema } from './chip-in.ts'
 import { customFieldResponseSchema, eventSectionSchema } from './custom-fields.ts'
 import { eventSchema, instantSchema } from './events.ts'
 
@@ -112,6 +113,10 @@ export const eventPageSchema = eventSchema.extend({
   customFields: z.array(customFieldResponseSchema),
   /** In the order the Host put them. */
   sections: z.array(eventSectionSchema),
+  /** `null` when the Event has no Chip In. */
+  chipIn: chipInSchema.nullable(),
+  /** The viewer's Paid Flag: whether they say they paid the Chip In. Never verified. */
+  viewerHasPaid: z.boolean(),
 })
 
 export type EventPage = z.infer<typeof eventPageSchema>
