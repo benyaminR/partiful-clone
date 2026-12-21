@@ -56,8 +56,7 @@ const titlesOf = async (headers: AuthorizationHeaders, tab: string) => {
 
 describe('GET /home/all', () => {
   it('lists the Events of every tab except Past once each, soonest first, Drafts included', async () => {
-    const host = await createHostWithEvents()
-    const viewer = host.viewer
+    const viewer = await createViewerWithEventOnEveryTab()
 
     expect(await titlesOf(viewer.headers, 'all')).toEqual(['Earlier', 'Going', 'Invited', 'Interested', 'Following', 'Hosted', 'Draft'])
   })
@@ -65,9 +64,8 @@ describe('GET /home/all', () => {
   it('leaves out Past Events and Events of no tab', async () => {
     const host = await signUpUser()
     const viewer = await signUpUser()
-    const past = await createPublishedEvent(viewer.headers, { title: 'Past', startsAt: hoursFromNow(-30), endsAt: hoursFromNow(-28) })
-    const unrelated = await createPublishedEvent(host.headers, { title: 'Unrelated' }, 'Public')
-    expect(past.id).not.toBe(unrelated.id)
+    await createPublishedEvent(viewer.headers, { title: 'Past', startsAt: hoursFromNow(-30), endsAt: hoursFromNow(-28) })
+    await createPublishedEvent(host.headers, { title: 'Unrelated' }, 'Public')
 
     expect(await titlesOf(viewer.headers, 'all')).toEqual([])
   })
@@ -87,7 +85,8 @@ describe('GET /home/all', () => {
   })
 })
 
-async function createHostWithEvents() {
+/** A viewer with an Event on each tab but Past, and a Draft they host. */
+async function createViewerWithEventOnEveryTab() {
   const host = await signUpUser()
   const viewer = await signUpUser()
   const earlier = await createPublishedEvent((await signUpUser()).headers, { title: 'Earlier', startsAt: hoursFromNow(5) })
@@ -104,7 +103,7 @@ async function createHostWithEvents() {
   await createPublishedEvent(followed.headers, { title: 'Following', startsAt: hoursFromNow(40) }, 'Public')
   await createPublishedEvent(viewer.headers, { title: 'Hosted', startsAt: hoursFromNow(50) })
   await createEvent(viewer.headers, { title: 'Draft', startsAt: hoursFromNow(60) })
-  return { viewer }
+  return viewer
 }
 
 describe('GET /home/recently-viewed', () => {

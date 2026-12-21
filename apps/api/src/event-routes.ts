@@ -831,7 +831,7 @@ function registerCoverRoutes(app: FastifyInstance, db: Database, objectStorage: 
   })
 }
 
-/** How many Events Home's recently viewed list shows. */
+/** How many Events Home's Recently viewed row shows. */
 const RECENTLY_VIEWED_LIMIT = 10
 
 /** Note that `userId` just opened the Event's page. */

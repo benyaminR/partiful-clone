@@ -9,7 +9,7 @@ import { fetchHomeEvents } from './event-api'
 import { eventStyles } from './event-styles'
 
 /** Home's quick-access row of the upcoming Events the User opened most recently. Hidden until there is one. */
-export function RecentlyViewedList() {
+export function RecentlyViewedRow() {
   const { authorizedFetch } = useSession()
   const [viewed, setViewed] = useState<Event[]>([])
 

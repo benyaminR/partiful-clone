@@ -382,7 +382,7 @@ export const interests = pgTable('interests', {
   index('interests_event_id_idx').on(table.eventId),
 ])
 
-/** The last time a User opened an Event's page, for Home's recently viewed list. One row per User and Event. */
+/** The last time a User opened an Event's page, for Home's Recently viewed row. One row per User and Event. */
 export const eventViews = pgTable('event_views', {
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),

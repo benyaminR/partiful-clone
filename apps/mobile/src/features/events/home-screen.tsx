@@ -13,7 +13,7 @@ import { ExploreNearYouCard } from '@/features/explore/explore-near-you-card'
 import { eventTimeLabel } from './date-poll-input'
 import { fetchHomeEvents, type HomeTab } from './event-api'
 import { eventStyles } from './event-styles'
-import { RecentlyViewedList } from './recently-viewed-list'
+import { RecentlyViewedRow } from './recently-viewed-row'
 
 const HOME_TABS: { tab: Exclude<HomeTab, 'recently-viewed'>, title: string, empty: string }[] = [
   { tab: 'all', title: 'All', empty: 'Nothing coming up. Events from your other tabs show here by date.' },
@@ -66,7 +66,7 @@ export function HomeScreen() {
             <ApiHealthBadge />
             <NotificationsButton unreadCount={inbox?.unreadCount ?? 0} />
           </View>
-          <RecentlyViewedList />
+          <RecentlyViewedRow />
           <View style={eventStyles.tabs}>
             {HOME_TABS.map(({ tab, title }) => {
               const isSelected = tab === selectedTab

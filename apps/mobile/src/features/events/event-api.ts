@@ -291,7 +291,7 @@ export async function exportQuestionnaireResponses(apiUrl: string, eventId: stri
   return { isOk: false, message: error.success ? error.data.message : UNEXPECTED }
 }
 
-/** A Home tab the API lists: All, Next Up, Invites, Hosting, Interested, Following or Past, or the recently viewed list. */
+/** A Home tab the API lists: All, Next Up, Invites, Hosting, Interested, Following or Past, or the Recently viewed row. */
 export type HomeTab = 'all' | 'next-up' | 'invites' | 'hosting' | 'interested' | 'following' | 'past' | 'recently-viewed'
 
 /** The Events of a Home tab: soonest first, or most recent first for Past. */
