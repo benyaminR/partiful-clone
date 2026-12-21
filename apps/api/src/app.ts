@@ -5,6 +5,7 @@ import type { HealthResponse } from '@partiful-clone/shared'
 import { registerActivityFeedRoutes } from './activity-feed-routes.ts'
 import { sendDueAutoReminders } from './auto-reminders.ts'
 import { registerBlastRoutes } from './blast-routes.ts'
+import { registerCommunityRoutes } from './community-routes.ts'
 import { registerAuthRoutes } from './auth-routes.ts'
 import { createGiphyGifSearch, type GifSearch } from './gif-search.ts'
 import { registerGifRoutes } from './gif-routes.ts'
@@ -58,7 +59,7 @@ export function buildApp(
     database: (await isDatabaseReachable(sql)) ? 'ok' : 'unreachable',
   }))
 
-  // Images (profile photos, Covers, Photo Album photos, Blast images) arrive as their raw bytes, typed by their Content-Type.
+  // Images (profile photos, Community avatars, Covers, Photo Album photos, Blast images) arrive as their raw bytes, typed by their Content-Type.
   app.addContentTypeParser(IMAGE_CONTENT_TYPES, { parseAs: 'buffer', bodyLimit: MAX_IMAGE_BYTES }, (_request, body, done) => done(null, body))
 
   registerAuthRoutes(app, db, accessTokenSecret)
@@ -70,6 +71,7 @@ export function buildApp(
   registerLocationRoutes(app, accessTokenSecret, locationSearch)
   registerNotificationRoutes(app, db, accessTokenSecret)
   registerGifRoutes(app, accessTokenSecret, gifSearch)
+  registerCommunityRoutes(app, db, accessTokenSecret, objectStorage)
 
   // Live routes need the WebSocket plugin loaded first, so they are registered after it.
   const liveUpdates = createLiveUpdates()

@@ -1,11 +1,12 @@
 // The database schema (Drizzle). Tables are added by the tickets that need them;
 // run `pnpm db:generate` after a change to write the migration into ./drizzle.
 import {
-  DEFAULT_EFFECT, DEFAULT_RSVP_BUTTON_STYLE, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, NOTIFICATION_KINDS,
+  COMMUNITY_ROLES, DEFAULT_EFFECT, DEFAULT_RSVP_BUTTON_STYLE, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, NOTIFICATION_KINDS,
   type Answer, type Blast, type BlastRecipientChoice, type ChipInCurrency, type ChipInHandle, type ChipInRequirement, type CustomFieldIcon, type DatePollResultPost, type Effect, type EventChange, type EventChangePost, type GuestListDisplay, type PhotoPost, type QuestionKind, type Visibility,
   type RsvpButtonStyle, type TicketCurrency, type Theme, type TitleFont,
 } from '@partiful-clone/shared'
-import { type AnyPgColumn, boolean, date, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+import { type AnyPgColumn, boolean, date, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -113,6 +114,8 @@ export const notifications = pgTable('notifications', {
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   kind: notificationKind('kind').notNull(),
   eventId: uuid('event_id'),
+  /** The Community a Community invite is about; no foreign key, like `event_id`. */
+  communityId: uuid('community_id'),
   text: text('text').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   readAt: timestamp('read_at', { withTimezone: true }),
@@ -295,3 +298,36 @@ export const datePollVotes = pgTable('date_poll_votes', {
   optionId: uuid('option_id').notNull().references(() => datePollOptions.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
 }, (table) => [primaryKey({ columns: [table.optionId, table.userId] })])
+
+/** A Community: a standing group of Users. Private (join by its Community Invite Link or by being added) or Public (anyone can join). */
+export const communities = pgTable('communities', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull(),
+  /** Key of the Community's avatar in object storage, served like a User's avatar. */
+  avatarKey: text('avatar_key'),
+  welcomeDescription: text('welcome_description'),
+  visibility: text('visibility').$type<Visibility>().notNull().default('Private'),
+  /** Free text, shown as a badge on the Community's header. */
+  location: text('location'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+export const communityRole = pgEnum('community_role', COMMUNITY_ROLES)
+
+/** A Community Member and their role. Exactly one Owner per Community. */
+export const communityMembers = pgTable('community_members', {
+  communityId: uuid('community_id').notNull().references(() => communities.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  role: communityRole('role').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.communityId, table.userId] }),
+  index('community_members_user_id_idx').on(table.userId),
+  uniqueIndex('community_members_one_owner_idx').on(table.communityId).where(sql`${table.role} = 'Owner'`),
+])
+
+/** The token of a Community's Community Invite Link, made with the Community. */
+export const communityInvites = pgTable('community_invites', {
+  communityId: uuid('community_id').primaryKey().references(() => communities.id, { onDelete: 'cascade' }),
+  token: text('token').notNull().unique(),
+})

@@ -1,10 +1,17 @@
-// A link opened while signed out leads to Get Started first (ADR-0002). The Event Link, Cohost Link or Album Link
-// is kept here and opened once the User has signed up or logged in.
+// A link opened while signed out leads to Get Started first (ADR-0002). The Event Link, Cohost Link, Album Link or
+// Community link (with the token of a Community Invite Link) is kept here and opened once the User has signed up or logged in.
 
 /** The app path `/{segment}/{id}` a link opens, from a custom-scheme link, an Expo Go link or an app path. */
-function appPathOfLink(link: string, segment: 'e' | 'cohost' | 'album'): string | undefined {
+function appPathOfLink(link: string, segment: 'e' | 'cohost' | 'album' | 'c'): string | undefined {
   const match = new RegExp(`^(?:[a-z][a-z0-9+.-]*://)?(?:[^/]*/--/)?/?${segment}/([^/?#]+)`, 'i').exec(link)
   return match === null ? undefined : `/${segment}/${match[1]}`
+}
+
+/** The app path of the Community a link opens, keeping the invite token of a Community Invite Link. */
+function communityPathOfLink(link: string): string | undefined {
+  const path = appPathOfLink(link, 'c')
+  const inviteToken = /[?&]invite=([^&#]+)/.exec(link)?.[1]
+  return path === undefined || inviteToken === undefined ? path : `${path}?invite=${inviteToken}`
 }
 
 /** The app path of the Event a link opens, from a custom-scheme link, an Expo Go link or an app path. */
@@ -12,9 +19,9 @@ export const eventPathOfLink = (link: string): string | undefined => appPathOfLi
 
 let deferredPath: string | undefined
 
-/** Keeps the app path an Event Link, Cohost Link or Album Link opens, or forgets the kept one if `link` is none of them. */
+/** Keeps the app path an Event Link, Cohost Link, Album Link or Community link opens, or forgets the kept one if `link` is none of them. */
 export function rememberDeferredLink(link: string): void {
-  deferredPath = eventPathOfLink(link) ?? appPathOfLink(link, 'cohost') ?? appPathOfLink(link, 'album')
+  deferredPath = eventPathOfLink(link) ?? appPathOfLink(link, 'cohost') ?? appPathOfLink(link, 'album') ?? communityPathOfLink(link)
 }
 
 /** The kept path, which is then forgotten. */
