@@ -73,12 +73,9 @@ export function EventPageScreen() {
         <EventPageCover cover={event.cover} isHost={event.viewerRole === 'Host'} onPick={changeCover} />
         <EventDetails event={event} />
         <GuestListPreviewCard preview={event.guestListPreview} />
-        {event.acceptsRsvps && event.viewerGuestStatus !== 'Declined' && (
-          <RsvpBar viewerGuestStatus={event.viewerGuestStatus} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
-        )}
-        {rsvpStatusNote(event.viewerGuestStatus) !== undefined && (
-          <Text testID="event-page-rsvp-status" style={eventStyles.hint}>{rsvpStatusNote(event.viewerGuestStatus)}</Text>
-        )}
+        <EventPageRsvp
+          acceptsRsvps={event.acceptsRsvps} viewerGuestStatus={event.viewerGuestStatus} isRsvping={isRsvping} onChoose={chooseGuestStatus}
+        />
         {message !== undefined && <Text testID="event-page-message" style={eventStyles.error}>{message}</Text>}
         {event.viewerRole === 'Host' && event.status === 'Draft' && (
           <PublishButton isPublishing={isPublishing} onPress={publish} />
@@ -119,6 +116,25 @@ function EventDetails({ event }: { event: EventPage }) {
           locationText={event.locationText} hostLine={`Hosted by ${event.host.displayName}`} description={event.description}
           customFields={event.customFields} sections={event.sections}
         />
+    </>
+  )
+}
+
+/** The RSVP bar, hidden from a Declined Guest and when the Event accepts no RSVPs, and the note for a Pending or Declined Guest. */
+function EventPageRsvp({ acceptsRsvps, viewerGuestStatus, isRsvping, onChoose }: {
+  acceptsRsvps: boolean
+  viewerGuestStatus: EventPage['viewerGuestStatus']
+  isRsvping: boolean
+  onChoose: (guestStatus: RsvpRequest['guestStatus']) => void
+}) {
+  return (
+    <>
+      {acceptsRsvps && viewerGuestStatus !== 'Declined' && (
+        <RsvpBar viewerGuestStatus={viewerGuestStatus} isRsvping={isRsvping} onChoose={onChoose} />
+      )}
+      {rsvpStatusNote(viewerGuestStatus) !== undefined && (
+        <Text testID="event-page-rsvp-status" style={eventStyles.hint}>{rsvpStatusNote(viewerGuestStatus)}</Text>
+      )}
     </>
   )
 }
