@@ -1043,10 +1043,13 @@ const toLocationColumns = (coordinates: LocationCoordinates | undefined) => ({
   locationLongitude: coordinates?.longitude ?? null,
 })
 
-function toCover({ coverPosterId, coverUploadKey, coverGifId }: typeof events.$inferSelect): Cover | null {
+/** The Cover an Event's or a Card's cover columns hold, if any. */
+export function toCover(
+  { coverPosterId, coverUploadKey, coverGifId }: { coverPosterId: string | null, coverUploadKey: string | null, coverGifId: string | null },
+): Cover | null {
   if (coverUploadKey !== null) return { kind: 'Upload', url: `/covers/${coverUploadKey}` }
   if (coverGifId !== null) return { kind: 'Gif', gifId: coverGifId, url: giphyGifUrl(coverGifId) }
-  // Only ids from the library are ever stored: `PUT /events/:id/cover` rejects every other.
+  // Only ids from the library are ever stored: `PUT /events/:id/cover` and `PUT /cards/:id/cover` reject every other.
   if (coverPosterId !== null) return { kind: 'Poster', posterId: coverPosterId as Extract<Cover, { kind: 'Poster' }>['posterId'] }
   return null
 }

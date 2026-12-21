@@ -297,3 +297,18 @@ export const datePollVotes = pgTable('date_poll_votes', {
   optionId: uuid('option_id').notNull().references(() => datePollOptions.id, { onDelete: 'cascade' }),
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
 }, (table) => [primaryKey({ columns: [table.optionId, table.userId] })])
+
+/** A Card: a User's shareable page with a Cover, title and message, drawn on a Theme under an Effect, with no RSVP. */
+export const cards = pgTable('cards', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  authorId: uuid('author_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  title: text('title').notNull(),
+  message: text('message').notNull(),
+  theme: text('theme').$type<Theme>().notNull().default(DEFAULT_THEME),
+  effect: text('effect').$type<Effect>().notNull().default(DEFAULT_EFFECT),
+  /** The Card's Cover, set as an Event's is: a Poster from the library, an uploaded image or a GIF. */
+  coverPosterId: text('cover_poster_id'),
+  coverUploadKey: text('cover_upload_key'),
+  coverGifId: text('cover_gif_id'),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index('cards_author_id_idx').on(table.authorId)])

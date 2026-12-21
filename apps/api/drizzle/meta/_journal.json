@@ -183,6 +183,13 @@
       "when": 1797849613165,
       "tag": "0025_calendar_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797849770074,
+      "tag": "0026_cards",
+      "breakpoints": true
     }
   ]
 }

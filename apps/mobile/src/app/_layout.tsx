@@ -16,7 +16,7 @@ export default function RootLayout() {
 /**
  * Signed-out Users only reach Get Started, Sign up and Log in. Signed-in Users without a name only
  * reach profile setup and its prompts; everyone else reaches the tabs and Events.
- * An Event link, Cohost Link or Album Link opened while signed out opens once the User has signed up or logged in.
+ * An Event link, Cohost Link, Album Link or Card Link opened while signed out opens once the User has signed up or logged in.
  */
 function RootNavigator() {
   const { stage } = useSession()
@@ -45,6 +45,8 @@ function RootNavigator() {
         <Stack.Screen name="e/[id]/manage-hosts" options={{ headerShown: true, title: 'Manage Hosts', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/auto-reminders" options={{ headerShown: true, title: 'Auto-Reminders', headerBackTitle: 'Back' }} />
         <Stack.Screen name="album/[id]" options={{ headerShown: true, title: 'Photo Album', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="card/[id]" options={{ headerShown: true, title: 'Card', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="new-card" options={{ headerShown: true, title: 'New Card', headerBackTitle: 'Back' }} />
         <Stack.Screen name="cohost/[token]" options={{ headerShown: true, title: 'Cohost', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/display-and-privacy" options={{ headerShown: true, title: 'Display & Privacy', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/guests" options={{ headerShown: true, title: 'Guest List', headerBackTitle: 'Back' }} />

@@ -1,5 +1,5 @@
 import {
-  DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EFFECTS, MAX_DATE_POLL_OPTIONS, THEMES, TITLE_FONTS, customFieldSchema, formatEventTime, hostDisplayName,
+  DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, MAX_DATE_POLL_OPTIONS, TITLE_FONTS, customFieldSchema, formatEventTime, hostDisplayName,
   type CreateEventRequest, type DatePollRequest,
 } from '@partiful-clone/shared'
 import { router, useLocalSearchParams } from 'expo-router'
@@ -23,7 +23,7 @@ import { EventHeader } from './event-header'
 import { Stepper } from './stepper'
 import { eventStyles } from './event-styles'
 import { ThemeBackground } from './theme-background'
-import { pickRandomTheme, THEME_LOOKS } from './themes'
+import { Chip, EffectPicker, ThemePicker } from './theme-and-effect-pickers'
 import { titleFontFamily } from './title-fonts'
 import { useEvent } from './use-event'
 import { useLocationSuggestions } from './use-location-suggestions'
@@ -218,28 +218,8 @@ function EventEditorForm({ initialInput, initialDatePollOptions = null, canPollG
         ))}
       </View>
 
-      <View style={eventStyles.row}>
-        <Text style={[eventStyles.label, eventStyles.rowItem]}>Theme: {input.theme}</Text>
-        <Pressable testID="event-theme-randomize" accessibilityRole="button" onPress={() => pick({ theme: pickRandomTheme(input.theme) })}>
-          <Text style={eventStyles.hint}>🎲 Randomize</Text>
-        </Pressable>
-      </View>
-      <View style={eventStyles.chips}>
-        {THEMES.map(({ name }) => (
-          <Pressable
-            key={name} testID={`event-theme-${name}`} accessibilityRole="button" accessibilityLabel={name}
-            accessibilityState={{ selected: input.theme === name }} onPress={() => pick({ theme: name })}
-            style={[eventStyles.swatch, THEME_LOOKS[name].background, input.theme === name && eventStyles.swatchSelected]}
-          />
-        ))}
-      </View>
-
-      <Text style={eventStyles.label}>Effect</Text>
-      <View style={eventStyles.chips}>
-        {EFFECTS.map((effect) => (
-          <Chip key={effect} testID={`event-effect-${effect}`} label={effect} isSelected={input.effect === effect} onPress={() => pick({ effect })} />
-        ))}
-      </View>
+      <ThemePicker theme={input.theme} testIDPrefix="event" onPick={(theme) => pick({ theme })} />
+      <EffectPicker effect={input.effect} testIDPrefix="event" onPick={(effect) => pick({ effect })} />
 
       {canPollGuests && <PollGuestsSwitch isPolling={datePollOptions !== null} onChange={setDatePollOptions} />}
       {datePollOptions === null
@@ -442,22 +422,5 @@ function RequireGuestApprovalSwitch({ value, onChange }: { value: boolean, onCha
       </View>
       <Switch testID="event-requires-guest-approval" accessibilityLabel="Require Guest Approval" value={value} onValueChange={onChange} />
     </View>
-  )
-}
-
-function Chip({ label, testID, isSelected, fontFamily, onPress }: {
-  label: string
-  testID: string
-  isSelected: boolean
-  fontFamily?: string
-  onPress: () => void
-}) {
-  return (
-    <Pressable
-      testID={testID} accessibilityRole="button" accessibilityState={{ selected: isSelected }}
-      style={[eventStyles.tab, isSelected && eventStyles.tabSelected]} onPress={onPress}
-    >
-      <Text style={[eventStyles.tabText, isSelected && eventStyles.tabTextSelected, fontFamily !== undefined && { fontFamily }]}>{label}</Text>
-    </Pressable>
   )
 }
