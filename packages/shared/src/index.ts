@@ -229,18 +229,32 @@ export {
   type PhotoAlbum,
 } from './photo-album.ts'
 export {
+  BLAST_RECIPIENT_CHOICES,
   MAX_COMMENT_LENGTH,
   activityFeedSchema,
   activityFeedUpdateSchema,
+  blastRecipientChoiceSchema,
+  blastSchema,
   commentRequestSchema,
   commentSchema,
   commentWithRepliesSchema,
   photoPostSchema,
   type ActivityFeed,
   type ActivityFeedUpdate,
+  type Blast,
+  type BlastRecipientChoice,
   type Comment,
   type CommentRequest,
   type CommentWithReplies,
   type PhotoPost,
 } from './activity-feed.ts'
+export {
+  MAX_BLAST_LENGTH,
+  blastImageSchema,
+  blastReplyRequestSchema,
+  blastRequestSchema,
+  type BlastImage,
+  type BlastReplyRequest,
+  type BlastRequest,
+} from './blasts.ts'
 export { calendarFilePath, muteRequestSchema, type MuteRequest } from './more-menu.ts'

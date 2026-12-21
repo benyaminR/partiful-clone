@@ -14,6 +14,16 @@ export function addPostedComment(feed: ActivityFeed, posted: Comment): ActivityF
   }
 }
 
+/** The Activity Feed with a newly posted reply under the Blast it replies to, once only. */
+export function addBlastReply(feed: ActivityFeed, posted: Comment): ActivityFeed {
+  return {
+    ...feed,
+    blasts: feed.blasts.map((blast) => blast.id !== posted.parentId || blast.replies.some(({ id }) => id === posted.id)
+      ? blast
+      : { ...blast, replies: [...blast.replies, posted] }),
+  }
+}
+
 /** The WebSocket URL of the Event's live Activity Feed on the API at `apiUrl`. */
 export const liveActivityFeedUrl = (apiUrl: string, eventId: string): string =>
   `${apiUrl.replace(/^http/, 'ws')}/events/${eventId}/activity-feed/live`

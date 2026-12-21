@@ -275,8 +275,12 @@ Public Events ranked by recent RSVPs and Interested stars over the last 7 days.
 ## Communication
 
 **Blast**:
-A message a Host sends to all or a subset of an Event's Guests.
+A message (text and an optional image) a Host or Cohost sends from the Host Action Bar to the Guests its Blast Recipients pick out. Each recipient gets a Notification, unless they muted the Event, and sees the Blast pinned on top of their Activity Feed, where they can reply to it (one level deep; its author gets a Notification). Only its recipients and the Event's Hosts and Cohosts ever see it.
 _Avoid_: Broadcast, announcement
+
+**Blast Recipients**:
+Who a Blast goes to, picked by Guest Status: any of Going, Maybe, Invited and Waitlisted, or All (every Guest but the Pending and Declined ones). Fixed when it is sent: a Guest who reaches a picked Guest Status later does not get it. Its author never gets their own Blast.
+_Avoid_: Audience, segment, mailing list
 
 **Activity Feed**:
 The chronological stream of updates, Comments and Photo Posts on an Event.
