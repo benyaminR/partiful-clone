@@ -52,7 +52,7 @@ The Home tab shows "API connected · database ok" when the app reaches the API. 
 |---|---|
 | `pnpm services` / `pnpm services:down` | Start / stop Postgres and object storage |
 | `pnpm db:migrate` | Apply database migrations |
-| `pnpm seed` | Create demo data, including the test Users below (safe to run again) |
+| `pnpm seed` | Create demo data: the test Users below, Cities (New York, Hamm), ~40 Public Events, Collections and a week of RSVP and Interested activity for Trending (safe to run again) |
 | `pnpm --filter ./apps/api run db:generate` | Write a migration after changing `apps/api/src/schema.ts` |
 | `pnpm smoke` | Run the Maestro smoke flows in the iOS Simulator (see [Smoke tests](#smoke-tests)) |
 | `pnpm lint` / `pnpm typecheck` / `pnpm test` | Run a check across every package |

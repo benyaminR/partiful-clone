@@ -79,6 +79,8 @@ export const events = pgTable('events', {
   isAddressHiddenUntilGoing: boolean('address_hidden_until_going').notNull().default(false),
   /** The city of the Location Suggestion the Host picked; `null` for a free-text location. */
   locationCity: text('location_city'),
+  /** What the Event is about (e.g. `nye`, `show`), matched by a Collection's rule; none for most Events. */
+  tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
   /** Whether Guests answer the Event's Questionnaire when they RSVP. */
   isQuestionnaireEnabled: boolean('questionnaire_enabled').notNull().default(false),
   /** The Event this one is a Clone of; `null` for an Event made from scratch, or once the original is deleted. */
@@ -448,3 +450,25 @@ export const optOuts = pgTable('opt_outs', {
 }, (table) => [
   primaryKey({ columns: [table.userId, table.hostId] }),
 ])
+
+/** A City Explore can be switched to: a name and the coordinates of its centre. */
+export const cities = pgTable('cities', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  name: text('name').notNull().unique(),
+  latitude: doublePrecision('latitude').notNull(),
+  longitude: doublePrecision('longitude').notNull(),
+})
+
+/**
+ * A Collection, defined by seed rules: the Public Events of its city that carry all its `tags`,
+ * start within `starts_on`..`ends_on` and cost at most `max_price_cents`. A rule left `null` does not apply.
+ */
+export const collections = pgTable('collections', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  title: text('title').notNull().unique(),
+  cityId: uuid('city_id').notNull().references(() => cities.id, { onDelete: 'cascade' }),
+  tags: text('tags').array().notNull().default(sql`'{}'::text[]`),
+  startsOn: date('starts_on'),
+  endsOn: date('ends_on'),
+  maxPriceCents: integer('max_price_cents'),
+})

@@ -339,8 +339,16 @@ _Avoid_: Room Photo (for a Photos tab photo), community album
 ## Discovery
 
 **Collection**:
-A curated, rule-based carousel of Public Events in one city, e.g. "NYE under $50".
+A curated, rule-based carousel of Public Events in one City, e.g. "NYE under $50". Its seed rule is the Tags its Events carry, a date range and a maximum price, any of which may be left out.
 _Avoid_: Category, list, feed
+
+**City**:
+A place Explore can be switched to (seeded: New York, Hamm), with the coordinates of its centre. Always say "City" for the seeded place; an Event's `location_city` is only the name it shows.
+_Avoid_: Town, region
+
+**Tag**:
+A word on a Public Event (e.g. `nye`, `show`) that a Collection's rule matches. Never a Custom Field.
+_Avoid_: Label, category
 
 **Trending**:
 Public Events ranked by recent RSVPs and Interested stars over the last 7 days.

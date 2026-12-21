@@ -1,5 +1,6 @@
 import type { Database } from './database.ts'
 import { hashPassword } from './passwords.ts'
+import { seedDiscovery } from './seed-discovery.ts'
 import { users } from './schema.ts'
 
 /** Every seeded User logs in with this password. Documented in README.md and .env.example. */
@@ -32,16 +33,19 @@ const SEEDED_USERS: { name: string, lastName: string, phone?: string }[] = [
   { name: 'yukihiro', lastName: 'Matsumoto' },
 ]
 
+const emailOf = (name: string) => `${name}@partiful-clone.test`
+
 /** Fills the database with demo data. Safe to run again: existing rows are left alone. */
 export async function seedDatabase(db: Database): Promise<void> {
   const passwordHash = await hashPassword(SEEDED_USER_PASSWORD)
   await db.insert(users)
     .values(SEEDED_USERS.map(({ name, lastName, phone }) => ({
-      email: `${name}@partiful-clone.test`,
+      email: emailOf(name),
       passwordHash,
       firstName: name[0]?.toUpperCase() + name.slice(1),
       lastName,
       phoneE164: phone,
     })))
     .onConflictDoNothing({ target: users.email })
+  await seedDiscovery(db, SEEDED_USERS.map(({ name }) => emailOf(name)))
 }
