@@ -3,6 +3,7 @@ import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { FlatList, Pressable, Text, View } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
+import { CoverImage } from '@/features/covers/cover-image'
 import { ApiHealthBadge } from '@/features/health/api-health-badge'
 import { API_URL } from '@/features/health/api-url'
 import { fetchHostingEvents } from './event-api'
@@ -48,12 +49,18 @@ export function HomeScreen() {
           : events !== undefined ? <Text style={eventStyles.hint}>You aren't hosting any Events yet. Create one from the Create tab.</Text> : undefined
       }
       renderItem={({ item: event }) => (
-        <Pressable testID={`hosting-event-${event.id}`} accessibilityRole="button" style={eventStyles.card} onPress={() => router.push(`/e/${event.id}`)}>
-          {event.status !== 'Published' && (
-            <View style={eventStyles.badge}><Text style={eventStyles.badgeText}>{event.status}</Text></View>
-          )}
-          <Text style={eventStyles.cardTitle}>{event.title}</Text>
-          <Text style={eventStyles.hint}>{formatEventTime(event)}</Text>
+        <Pressable
+          testID={`hosting-event-${event.id}`} accessibilityRole="button" style={[eventStyles.card, eventStyles.cardRow]}
+          onPress={() => router.push(`/e/${event.id}`)}
+        >
+          <CoverImage testID={`hosting-event-cover-${event.id}`} cover={event.cover} style={eventStyles.cardCover} />
+          <View style={eventStyles.cardDetails}>
+            {event.status !== 'Published' && (
+              <View style={eventStyles.badge}><Text style={eventStyles.badgeText}>{event.status}</Text></View>
+            )}
+            <Text style={eventStyles.cardTitle}>{event.title}</Text>
+            <Text style={eventStyles.hint}>{formatEventTime(event)}</Text>
+          </View>
         </Pressable>
       )}
     />

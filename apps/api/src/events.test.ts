@@ -63,6 +63,7 @@ describe('POST /events', () => {
       locationText: 'Ada\'s place, Brooklyn',
       description: 'Bring snacks',
       host: { id: host.user.id, displayName: emailName },
+      cover: null,
     })
   })
 

@@ -24,6 +24,13 @@ export const eventStyles = StyleSheet.create({
   error: { color: '#cf222e', fontSize: 14 },
   card: { borderWidth: 1, borderColor: '#eee', borderRadius: 16, padding: 16, gap: 6 },
   cardTitle: { fontSize: 18, fontWeight: '600' },
+  coverPlaceholder: {
+    width: '100%', aspectRatio: 4 / 5, borderRadius: 16, borderWidth: 1, borderStyle: 'dashed', borderColor: '#bbb',
+    alignItems: 'center', justifyContent: 'center', backgroundColor: '#f6f6f6',
+  },
+  cardRow: { flexDirection: 'row', gap: 12, alignItems: 'center' },
+  cardCover: { width: 64, borderRadius: 8 },
+  cardDetails: { flex: 1, gap: 6 },
   tabs: { flexDirection: 'row', gap: 8 },
   tab: { borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: '#eee' },
   tabSelected: { backgroundColor: '#111' },

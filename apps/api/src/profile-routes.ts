@@ -4,6 +4,7 @@ import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { profileUpdateRequestSchema, type ApiError, type OwnProfile, type SessionUser, type UserProfile } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
+import { IMAGE_CONTENT_TYPES } from './images.ts'
 import type { ObjectStorage } from './object-storage.ts'
 import { users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
@@ -43,15 +44,12 @@ export function registerProfileRoutes(app: FastifyInstance, db: Database, access
     return user === undefined ? reply.code(401).send(unauthenticated) : toOwnProfile(user)
   })
 
-  // Photos arrive as the raw bytes of the image, typed by their Content-Type.
-  app.addContentTypeParser(PHOTO_CONTENT_TYPES, { parseAs: 'buffer', bodyLimit: MAX_PHOTO_BYTES }, (_request, body, done) => done(null, body))
-
   app.put('/me/profile/photo', async (request, reply) => {
     const signedIn = await requireSignedInUser(request, reply)
     if (signedIn === undefined) return reply
 
     const contentType = request.headers['content-type']?.split(';')[0]?.trim() ?? ''
-    if (!PHOTO_CONTENT_TYPES.includes(contentType) || !Buffer.isBuffer(request.body)) {
+    if (!IMAGE_CONTENT_TYPES.includes(contentType) || !Buffer.isBuffer(request.body)) {
       return reply.code(415).send({ error: 'unsupported_photo', message: 'Choose a JPEG, PNG, HEIC or WebP photo' } satisfies ApiError)
     }
 
@@ -81,11 +79,6 @@ export function registerProfileRoutes(app: FastifyInstance, db: Database, access
       : toUserProfile(user)
   })
 }
-
-/** The image types a profile photo may have: what the photo library and camera produce. */
-const PHOTO_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/heic', 'image/webp']
-
-const MAX_PHOTO_BYTES = 10 * 1024 * 1024
 
 /** Avatars live under their own prefix in object storage, keyed by a random id per upload. */
 const avatarStorageKey = (avatarKey: string) => `avatars/${avatarKey}`

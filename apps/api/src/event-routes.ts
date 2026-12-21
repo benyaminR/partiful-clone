@@ -1,14 +1,18 @@
+import { randomUUID } from 'node:crypto'
 import type { FastifyInstance, FastifyReply } from 'fastify'
 import { and, asc, eq } from 'drizzle-orm'
-import { createEventRequestSchema, type ApiError, type Event, type SessionUser } from '@partiful-clone/shared'
+import { z } from 'zod'
+import { choosePosterRequestSchema, createEventRequestSchema, type ApiError, type Cover, type Event, type SessionUser } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
+import { IMAGE_CONTENT_TYPES } from './images.ts'
+import type { ObjectStorage } from './object-storage.ts'
 import { events, users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-/** Create, publish and view Events, and show the Events a User hosts. */
-export function registerEventRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string): void {
+/** Create, publish and view Events, set their Covers, and show the Events a User hosts. */
+export function registerEventRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string, objectStorage: ObjectStorage): void {
   /** The signed-in User, or `undefined` after answering 401. */
   async function requireSignedInUser(authorization: string | undefined, reply: FastifyReply): Promise<SessionUser | undefined> {
     const user = await readSignedInUser(authorization, accessTokenSecret)
@@ -49,6 +53,60 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     return findEvent(db, event.id)
   })
 
+  /** The Event `id` if `user` hosts it, or `undefined` after answering 404. */
+  async function requireHostedEvent(id: string, user: SessionUser, reply: FastifyReply): Promise<Event | undefined> {
+    const event = await findVisibleEvent(db, id, user)
+    if (event === undefined || event.host.id !== user.id) {
+      await reply.code(404).send(EVENT_NOT_FOUND)
+      return undefined
+    }
+    return event
+  }
+
+  /** Makes `cover` the Event's Cover, deleting the image of an earlier uploaded Cover. */
+  async function replaceCover(eventId: string, cover: { coverPosterId: string | null, coverUploadKey: string | null }): Promise<Event | undefined> {
+    const [previous] = await db.select({ coverUploadKey: events.coverUploadKey }).from(events).where(eq(events.id, eventId))
+    await db.update(events).set(cover).where(eq(events.id, eventId))
+    if (previous?.coverUploadKey) await objectStorage.deleteObject(coverStorageKey(previous.coverUploadKey))
+    return findEvent(db, eventId)
+  }
+
+  app.put<{ Params: { id: string } }>('/events/:id/cover', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+    const event = await requireHostedEvent(request.params.id, user, reply)
+    if (event === undefined) return reply
+
+    const parsed = choosePosterRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+    return replaceCover(event.id, { coverPosterId: parsed.data.posterId, coverUploadKey: null })
+  })
+
+  app.put<{ Params: { id: string } }>('/events/:id/cover/upload', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+    const event = await requireHostedEvent(request.params.id, user, reply)
+    if (event === undefined) return reply
+
+    const contentType = request.headers['content-type']?.split(';')[0]?.trim() ?? ''
+    if (!IMAGE_CONTENT_TYPES.includes(contentType) || !Buffer.isBuffer(request.body)) {
+      return reply.code(415).send({ error: 'unsupported_image', message: 'Choose a JPEG, PNG, HEIC or WebP image' } satisfies ApiError)
+    }
+
+    const coverUploadKey = randomUUID()
+    await objectStorage.putObject(coverStorageKey(coverUploadKey), request.body, contentType)
+    return replaceCover(event.id, { coverPosterId: null, coverUploadKey })
+  })
+
+  app.get<{ Params: { key: string } }>('/covers/:key', async (request, reply) => {
+    const key = z.uuid().safeParse(request.params.key)
+    const image = key.success ? await objectStorage.readObject(coverStorageKey(key.data)) : undefined
+    if (image === undefined) return reply.code(404).send({ error: 'cover_not_found', message: 'This Cover does not exist' } satisfies ApiError)
+    return reply.type(image.contentType).header('cache-control', 'public, max-age=31536000, immutable').send(Buffer.from(image.body))
+  })
+
   app.get<{ Params: { id: string } }>('/events/:id', async (request, reply) => {
     const user = await requireSignedInUser(request.headers.authorization, reply)
     if (user === undefined) return reply
@@ -64,6 +122,9 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     return { events: await selectEvents(db).where(eq(events.hostId, user.id)).orderBy(asc(events.startsAt), asc(events.createdAt)).then((rows) => rows.map(toEvent)) }
   })
 }
+
+/** Uploaded Covers live under their own prefix in object storage, keyed by a random id per upload. */
+const coverStorageKey = (coverUploadKey: string) => `covers/${coverUploadKey}`
 
 const EVENT_NOT_FOUND: ApiError = { error: 'event_not_found', message: 'This Event does not exist' }
 
@@ -96,5 +157,13 @@ function toEvent({ event, hostEmail }: { event: typeof events.$inferSelect, host
     description: event.description,
     // Users have no names until profile setup; until then the Host shows as their email's name.
     host: { id: event.hostId, displayName: hostEmail.slice(0, hostEmail.indexOf('@')) },
+    cover: toCover(event),
   }
+}
+
+function toCover({ coverPosterId, coverUploadKey }: typeof events.$inferSelect): Cover | null {
+  if (coverUploadKey !== null) return { kind: 'Upload', url: `/covers/${coverUploadKey}` }
+  // Only ids from the library are ever stored: `PUT /events/:id/cover` rejects every other.
+  if (coverPosterId !== null) return { kind: 'Poster', posterId: coverPosterId as Extract<Cover, { kind: 'Poster' }>['posterId'] }
+  return null
 }

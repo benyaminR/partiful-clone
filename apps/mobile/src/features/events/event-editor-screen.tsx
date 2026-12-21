@@ -2,6 +2,9 @@ import { router } from 'expo-router'
 import { useState } from 'react'
 import { Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
+import { saveCoverChoice, type CoverChoice } from '@/features/covers/cover-choice'
+import { CoverImage } from '@/features/covers/cover-image'
+import { CoverPicker } from '@/features/covers/cover-picker'
 import { API_URL } from '@/features/health/api-url'
 import { createEvent, publishEvent } from './event-api'
 import { readEventEditorInput, type EventEditorInput } from './event-editor-input'
@@ -20,6 +23,8 @@ export function EventEditorScreen() {
   const [input, setInput] = useState(blankInput)
   const [message, setMessage] = useState<string>()
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [cover, setCover] = useState<CoverChoice>()
+  const [isPickingCover, setIsPickingCover] = useState(false)
 
   const field = (name: keyof EventEditorInput) => ({
     value: input[name],
@@ -32,6 +37,7 @@ export function EventEditorScreen() {
 
     setIsSubmitting(true)
     const created = await createEvent(API_URL, reading.request, authorizedFetch)
+    const covered = cover !== undefined && created.isOk ? await saveCoverChoice(API_URL, created.event.id, cover, authorizedFetch) : undefined
     const published = shouldPublish && created.isOk ? await publishEvent(API_URL, created.event.id, authorizedFetch) : undefined
     setIsSubmitting(false)
     if (!created.isOk) return setMessage(created.message)
@@ -39,13 +45,22 @@ export function EventEditorScreen() {
     // The Draft exists now, even if publishing it failed: open its Event page, where its Host can
     // Publish again, instead of keeping the editor, whose next submit would create a second Event.
     if (published?.isOk === false) Alert.alert('Saved as a Draft', published.message)
+    else if (covered?.isOk === false) Alert.alert('Your cover wasn\'t saved', covered.message)
     setMessage(undefined)
     setInput(blankInput())
+    setCover(undefined)
     router.push(`/e/${created.event.id}`)
   }
 
   return (
     <ScrollView contentContainerStyle={eventStyles.scroll} keyboardShouldPersistTaps="handled">
+      <Pressable testID="event-cover" accessibilityRole="button" accessibilityLabel="Choose a cover" onPress={() => setIsPickingCover(true)}>
+        {cover === undefined
+          ? <View style={eventStyles.coverPlaceholder}><Text style={eventStyles.secondaryButtonText}>Add a cover</Text></View>
+          : <CoverImage testID="event-cover-image" cover={cover} />}
+      </Pressable>
+      <CoverPicker isVisible={isPickingCover} onClose={() => setIsPickingCover(false)} onChoose={setCover} />
+
       <TextInput testID="event-title" style={[eventStyles.input, eventStyles.titleInput]} placeholder="Untitled Event" {...field('title')} />
 
       <Text style={eventStyles.label}>Starts</Text>

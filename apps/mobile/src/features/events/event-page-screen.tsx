@@ -3,6 +3,9 @@ import { Stack, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
+import { saveCoverChoice, type CoverChoice } from '@/features/covers/cover-choice'
+import { CoverImage } from '@/features/covers/cover-image'
+import { CoverPicker } from '@/features/covers/cover-picker'
 import { API_URL } from '@/features/health/api-url'
 import { fetchEvent, publishEvent } from './event-api'
 import { formatEventTime } from './format-event-time'
@@ -15,6 +18,7 @@ export function EventPageScreen() {
   const [event, setEvent] = useState<Event>()
   const [message, setMessage] = useState<string>()
   const [isPublishing, setIsPublishing] = useState(false)
+  const [isPickingCover, setIsPickingCover] = useState(false)
 
   useEffect(() => {
     let isMounted = true
@@ -34,6 +38,12 @@ export function EventPageScreen() {
     else setMessage(result.message)
   }
 
+  async function changeCover(choice: CoverChoice) {
+    const result = await saveCoverChoice(API_URL, id, choice, authorizedFetch)
+    if (result.isOk) setEvent(result.event)
+    else setMessage(result.message)
+  }
+
   if (event === undefined) {
     return (
       <View style={eventStyles.centered}>
@@ -46,6 +56,15 @@ export function EventPageScreen() {
   return (
     <ScrollView contentContainerStyle={eventStyles.scroll}>
       <Stack.Screen options={{ title: event.title }} />
+      <CoverImage testID="event-page-cover" cover={event.cover} />
+      {isHost && (
+        <>
+          <Pressable testID="event-page-change-cover" accessibilityRole="button" style={eventStyles.secondaryButton} onPress={() => setIsPickingCover(true)}>
+            <Text style={eventStyles.secondaryButtonText}>{event.cover === null ? 'Add a cover' : 'Change cover'}</Text>
+          </Pressable>
+          <CoverPicker isVisible={isPickingCover} onClose={() => setIsPickingCover(false)} onChoose={changeCover} />
+        </>
+      )}
       {event.status !== 'Published' && (
         <View testID="event-status" style={eventStyles.badge}><Text style={eventStyles.badgeText}>{event.status}</Text></View>
       )}

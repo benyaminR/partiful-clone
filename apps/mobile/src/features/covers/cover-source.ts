@@ -1,0 +1,11 @@
+import type { Cover } from '@partiful-clone/shared'
+import type { ImageSourcePropType } from 'react-native'
+import type { CoverChoice } from './cover-choice'
+import { POSTER_IMAGES } from './poster-images'
+
+/** Where to load the image of an Event's Cover, or of one a Host just chose, from; `undefined` when there is none. */
+export function coverSource(cover: Cover | CoverChoice | null, apiUrl: string): ImageSourcePropType | undefined {
+  if (cover === null) return undefined
+  if (cover.kind === 'Poster') return POSTER_IMAGES[cover.posterId]
+  return 'url' in cover ? { uri: `${apiUrl}${cover.url}` } : { uri: cover.image.uri }
+}

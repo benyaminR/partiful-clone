@@ -4,7 +4,9 @@ import {
   hostingEventsResponseSchema,
   type CreateEventRequest,
   type Event,
+  type PosterId,
 } from '@partiful-clone/shared'
+import type { PickedPhoto } from '@/features/profile/profile-api'
 
 /** What the API made of a request: the answer, or a message to show. */
 export type EventApiResult<Answer> = ({ isOk: true } & Answer) | { isOk: false, message: string }
@@ -19,6 +21,27 @@ export const createEvent = (apiUrl: string, request: CreateEventRequest, fetcher
 /** Moves a Draft to Published. */
 export const publishEvent = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
   requestEvent(fetcher, `${apiUrl}/events/${eventId}/publish`, { method: 'POST' })
+
+/** Makes a Poster from the bundled library the Event's Cover. */
+export const choosePoster = (apiUrl: string, eventId: string, posterId: PosterId, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
+  requestEvent(fetcher, `${apiUrl}/events/${eventId}/cover`, {
+    method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ posterId }),
+  })
+
+/** Uploads an image as the Event's Cover. `readFile` reads the picked image's local file. */
+export async function uploadCover(
+  apiUrl: string, eventId: string, image: PickedPhoto, fetcher: typeof fetch, readFile: typeof fetch = fetch,
+): Promise<EventApiResult<{ event: Event }>> {
+  let bytes: Blob
+  try {
+    bytes = await (await readFile(image.uri)).blob()
+  } catch {
+    return { isOk: false, message: UNEXPECTED }
+  }
+  return requestEvent(fetcher, `${apiUrl}/events/${eventId}/cover/upload`, {
+    method: 'PUT', headers: { 'content-type': image.mimeType ?? 'image/jpeg' }, body: bytes,
+  })
+}
 
 export const fetchEvent = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
   requestEvent(fetcher, `${apiUrl}/events/${eventId}`, { method: 'GET' })

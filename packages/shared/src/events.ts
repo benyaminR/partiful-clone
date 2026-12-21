@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { coverSchema } from './covers.ts'
 
 /** Where an Event is in its lifecycle. Drafts are visible only to their Host and Cohosts. */
 export const EVENT_STATUSES = ['Draft', 'Published', 'Cancelled'] as const
@@ -59,6 +60,8 @@ export const eventSchema = z.object({
   locationText: z.string().nullable(),
   description: z.string().nullable(),
   host: eventHostSchema,
+  /** `null` until the Host picks a Poster or uploads an image. */
+  cover: coverSchema.nullable(),
 })
 
 export type Event = z.infer<typeof eventSchema>
