@@ -6,13 +6,13 @@ const cohost = { id: '7f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'grace
 const guest = { id: '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'linus' }
 
 describe('manageHostsSchema', () => {
-  it('accepts the Host, the Cohosts, the Guests who could become Cohosts and the Cohost link', () => {
+  it('accepts the Host, the Cohosts, the Guests who could become Cohosts and the Cohost Link', () => {
     const manageHosts = { host, cohosts: [cohost], guests: [guest], cohostLink: 'partiful-clone://cohost/abc' }
 
     expect(manageHostsSchema.parse(manageHosts)).toEqual(manageHosts)
   })
 
-  it('accepts no Cohost link while Add Cohost Via Link is off', () => {
+  it('accepts no Cohost Link while Add Cohost Via Link is off', () => {
     expect(manageHostsSchema.safeParse({ host, cohosts: [], guests: [], cohostLink: null }).success).toBe(true)
   })
 })

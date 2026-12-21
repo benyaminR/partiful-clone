@@ -252,6 +252,41 @@ describe('Permissions (SPEC 2.3)', () => {
     }
     const deleted = await app.inject({ method: 'DELETE', url: `/events/${event.id}`, headers: guest.headers })
     expect(deleted.statusCode).toBe(403)
+    const cover = await app.inject({ method: 'PUT', url: `/events/${event.id}/cover`, headers: guest.headers, payload: { posterId: 'birthday-balloons' } })
+    expect(cover.statusCode).toBe(404)
+  })
+
+  it('gives a User who is not a Guest none of the host powers', async () => {
+    const { cohost, event } = await createEventWithCohost()
+    const viewer = await signUpUser()
+
+    const answers = [
+      await app.inject({ method: 'PUT', url: `/events/${event.id}`, headers: viewer.headers, payload: rooftop }),
+      await app.inject({ method: 'POST', url: `/events/${event.id}/cancel`, headers: viewer.headers }),
+      await manageHosts(viewer.headers, event.id),
+      await addCohost(viewer.headers, event.id, viewer.user.id),
+      await removeCohost(viewer.headers, event.id, cohost.user.id),
+      await setCohostLink(viewer.headers, event.id, true),
+    ]
+
+    for (const answer of answers) {
+      expect(answer.statusCode).toBe(403)
+      expect(answer.json()).toEqual(NOT_A_HOST)
+    }
+    expect((await app.inject({ method: 'DELETE', url: `/events/${event.id}`, headers: viewer.headers })).statusCode).toBe(403)
+    expect((await app.inject({ method: 'PUT', url: `/events/${event.id}/cover`, headers: viewer.headers, payload: { posterId: 'birthday-balloons' } })).statusCode).toBe(404)
+  })
+
+  it('shows a Draft to its Cohost but to no Guest or other User', async () => {
+    const host = await signUpUser()
+    const cohost = await signUpUser()
+    const viewer = await signUpUser()
+    const draft = await createEvent(host.headers)
+    await openCohostLink(cohost.headers, await enableCohostLink(host.headers, draft.id))
+
+    expect((await viewEvent(cohost.headers, draft.id)).json()).toMatchObject({ status: 'Draft', viewerRole: 'Cohost' })
+    expect((await viewEvent(viewer.headers, draft.id)).statusCode).toBe(404)
+    expect((await app.inject({ method: 'POST', url: `/events/${draft.id}/publish`, headers: viewer.headers })).statusCode).toBe(404)
   })
 })
 
