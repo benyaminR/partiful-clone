@@ -23,7 +23,7 @@ export function UserProfileScreen() {
   const [profile, setProfile] = useState<UserProfile>()
   const [events, setEvents] = useState<Event[]>()
   const [message, setMessage] = useState<string>()
-  const [isFollowing, setIsFollowing] = useState(false)
+  const [isUpdatingFollow, setIsUpdatingFollow] = useState(false)
   const isOwnProfile = ownProfile?.id === id
 
   useEffect(() => {
@@ -51,9 +51,9 @@ export function UserProfileScreen() {
   }
 
   async function toggleFollow() {
-    setIsFollowing(true)
+    setIsUpdatingFollow(true)
     const result = await (profile!.viewerFollows ? unfollowUser : followUser)(API_URL, profile!.id, authorizedFetch)
-    setIsFollowing(false)
+    setIsUpdatingFollow(false)
     if (result.isOk) setProfile(result.profile)
     else Alert.alert('Couldn\'t update Follow', result.message)
   }
@@ -84,8 +84,8 @@ export function UserProfileScreen() {
       </View>
       <View style={eventStyles.row}>
         <Pressable
-          testID="user-profile-follow" accessibilityRole="button" accessibilityState={{ selected: profile.viewerFollows, busy: isFollowing }}
-          disabled={isFollowing} style={[profile.viewerFollows ? eventStyles.secondaryButton : eventStyles.primaryButton, eventStyles.shareButton]}
+          testID="user-profile-follow" accessibilityRole="button" accessibilityState={{ selected: profile.viewerFollows, busy: isUpdatingFollow }}
+          disabled={isUpdatingFollow} style={[profile.viewerFollows ? eventStyles.secondaryButton : eventStyles.primaryButton, eventStyles.shareButton]}
           onPress={toggleFollow}
         >
           <Text style={profile.viewerFollows ? eventStyles.secondaryButtonText : eventStyles.primaryButtonText}>

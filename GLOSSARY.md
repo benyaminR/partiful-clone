@@ -47,7 +47,7 @@ A User's subscription to another User's upcoming Public Events, shown in the Fol
 _Avoid_: Subscribe, friend, Org, Organization
 
 **Follower**:
-A User who Follows another User. A User's profile counts their Followers and the Users they Follow. Never a Community Member.
+A User who Follows another User; in code, the User they Follow is the followee. A User's profile counts their Followers and the Users they Follow (the Following count). Never a Community Member.
 _Avoid_: Subscriber, fan
 
 **Profile Link**:
@@ -288,7 +288,7 @@ _Avoid_: Group, club, hub
 
 **Community Member**:
 A User who belongs to a Community, with a role of Owner, Admin, or Member.
-_Avoid_: Follower, subscriber
+_Avoid_: Follower (for a Community Member), subscriber
 
 **Room**:
 A topic-based chat channel inside a Community, e.g. Announcements (Admins post only) or General.
