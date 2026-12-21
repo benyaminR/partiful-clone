@@ -42,6 +42,16 @@ export const createEventRequestSchema = z.object({
 
 export type CreateEventRequest = z.input<typeof createEventRequestSchema>
 
+/** `PUT /events/:id`: a Host's edit of the Event's details. A field left out is cleared. */
+export const updateEventRequestSchema = createEventRequestSchema
+
+export type UpdateEventRequest = z.input<typeof updateEventRequestSchema>
+
+/** The roles that hold host powers on an Event. */
+export const EVENT_HOST_ROLES = ['Host', 'Cohost'] as const
+
+export type EventHostRole = (typeof EVENT_HOST_ROLES)[number]
+
 /** The Host as an Event shows them. */
 export const eventHostSchema = z.object({
   id: z.uuid(),
@@ -59,6 +69,8 @@ export const eventSchema = z.object({
   locationText: z.string().nullable(),
   description: z.string().nullable(),
   host: eventHostSchema,
+  /** The signed-in viewer's host role on the Event; `null` for Guests and every other viewer. */
+  viewerRole: z.enum(EVENT_HOST_ROLES).nullable(),
 })
 
 export type Event = z.infer<typeof eventSchema>

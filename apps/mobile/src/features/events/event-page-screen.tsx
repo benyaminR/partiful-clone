@@ -1,30 +1,23 @@
-import type { Event } from '@partiful-clone/shared'
 import { Stack, useLocalSearchParams } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSession } from '@/features/auth/session-provider'
 import { API_URL } from '@/features/health/api-url'
-import { fetchEvent, publishEvent } from './event-api'
+import { publishEvent } from './event-api'
 import { formatEventTime } from './format-event-time'
 import { eventStyles } from './event-styles'
+import { HostActionBar } from './host-action-bar'
+import { useEvent } from './use-event'
 
-/** The Event page: title, date/time with timezone, location, description and Host. A Host can publish a Draft here. */
+/**
+ * The Event page: title, date/time with timezone, location, description and Host. Its Host and
+ * Cohosts get the Host Action Bar; the Host can publish a Draft here.
+ */
 export function EventPageScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
-  const { stage, authorizedFetch } = useSession()
-  const [event, setEvent] = useState<Event>()
-  const [message, setMessage] = useState<string>()
+  const { authorizedFetch } = useSession()
+  const { event, setEvent, message, setMessage } = useEvent(id)
   const [isPublishing, setIsPublishing] = useState(false)
-
-  useEffect(() => {
-    let isMounted = true
-    fetchEvent(API_URL, id, authorizedFetch).then((result) => {
-      if (!isMounted) return
-      if (result.isOk) setEvent(result.event)
-      else setMessage(result.message)
-    })
-    return () => { isMounted = false }
-  }, [id, authorizedFetch])
 
   async function publish() {
     setIsPublishing(true)
@@ -42,23 +35,25 @@ export function EventPageScreen() {
     )
   }
 
-  const isHost = stage.status === 'signed-in' && stage.session.user.id === event.host.id
   return (
-    <ScrollView contentContainerStyle={eventStyles.scroll}>
-      <Stack.Screen options={{ title: event.title }} />
-      {event.status !== 'Published' && (
-        <View testID="event-status" style={eventStyles.badge}><Text style={eventStyles.badgeText}>{event.status}</Text></View>
-      )}
-      <Text testID="event-page-title" style={eventStyles.title}>{event.title}</Text>
-      <Text testID="event-page-time" style={eventStyles.detail}>{formatEventTime(event)}</Text>
-      {event.locationText !== null && <Text testID="event-page-location" style={eventStyles.detail}>{event.locationText}</Text>}
-      <Text testID="event-page-host" style={eventStyles.hint}>Hosted by {event.host.displayName}</Text>
-      {event.description !== null && <Text testID="event-page-description" style={eventStyles.description}>{event.description}</Text>}
-      {message !== undefined && <Text style={eventStyles.error}>{message}</Text>}
-      {isHost && event.status === 'Draft' && (
-        <PublishButton isPublishing={isPublishing} onPress={publish} />
-      )}
-    </ScrollView>
+    <View style={eventStyles.screen}>
+      <ScrollView contentContainerStyle={[eventStyles.scroll, event.viewerRole !== null && eventStyles.scrollAboveActionBar]}>
+        <Stack.Screen options={{ title: event.title }} />
+        {event.status !== 'Published' && (
+          <View testID="event-status" style={eventStyles.badge}><Text style={eventStyles.badgeText}>{event.status}</Text></View>
+        )}
+        <Text testID="event-page-title" style={eventStyles.title}>{event.title}</Text>
+        <Text testID="event-page-time" style={eventStyles.detail}>{formatEventTime(event)}</Text>
+        {event.locationText !== null && <Text testID="event-page-location" style={eventStyles.detail}>{event.locationText}</Text>}
+        <Text testID="event-page-host" style={eventStyles.hint}>Hosted by {event.host.displayName}</Text>
+        {event.description !== null && <Text testID="event-page-description" style={eventStyles.description}>{event.description}</Text>}
+        {message !== undefined && <Text style={eventStyles.error}>{message}</Text>}
+        {event.viewerRole === 'Host' && event.status === 'Draft' && (
+          <PublishButton isPublishing={isPublishing} onPress={publish} />
+        )}
+      </ScrollView>
+      <HostActionBar event={event} />
+    </View>
   )
 }
 

@@ -4,6 +4,7 @@ import {
   hostingEventsResponseSchema,
   type CreateEventRequest,
   type Event,
+  type UpdateEventRequest,
 } from '@partiful-clone/shared'
 
 /** What the API made of a request: the answer, or a message to show. */
@@ -19,6 +20,10 @@ export const createEvent = (apiUrl: string, request: CreateEventRequest, fetcher
 /** Moves a Draft to Published. */
 export const publishEvent = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
   requestEvent(fetcher, `${apiUrl}/events/${eventId}/publish`, { method: 'POST' })
+
+/** Replaces the Event's details with a Host's edit. */
+export const updateEvent = (apiUrl: string, eventId: string, request: UpdateEventRequest, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
+  requestEvent(fetcher, `${apiUrl}/events/${eventId}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(request) })
 
 export const fetchEvent = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: Event }>> =>
   requestEvent(fetcher, `${apiUrl}/events/${eventId}`, { method: 'GET' })

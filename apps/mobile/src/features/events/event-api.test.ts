@@ -1,4 +1,4 @@
-import { createEvent, fetchEvent, fetchHostingEvents, publishEvent } from './event-api'
+import { createEvent, fetchEvent, fetchHostingEvents, publishEvent, updateEvent } from './event-api'
 
 const event = {
   id: '6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
@@ -10,6 +10,7 @@ const event = {
   locationText: 'Ada\'s place, Brooklyn',
   description: null,
   host: { id: '7f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'ada' },
+  viewerRole: 'Host',
 }
 
 /** A fetch that answers `status` with `body`, and records each request. */
@@ -52,6 +53,25 @@ describe('publishEvent', () => {
 
     await expect(publishEvent('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true, event: { ...event, status: 'Published' } })
     expect(api.requests).toEqual([{ url: `http://api/events/${event.id}/publish`, method: 'POST', body: undefined }])
+  })
+})
+
+describe('updateEvent', () => {
+  it('puts the edited details to the Event and gives the edited Event', async () => {
+    const edited = { ...event, title: 'Ada\'s 30th birthday' }
+    const api = respondWith(200, edited)
+    const request = { title: 'Ada\'s 30th birthday', startsAt: '2027-01-16T00:00:00.000Z', timezone: 'America/New_York' }
+
+    await expect(updateEvent('http://api', event.id, request, api.fetcher)).resolves.toEqual({ isOk: true, event: edited })
+    expect(api.requests).toEqual([{ url: `http://api/events/${event.id}`, method: 'PUT', body: request }])
+  })
+
+  it('gives the API\'s message when the viewer is not a Host', async () => {
+    const api = respondWith(403, { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' })
+    const request = { title: 'x', startsAt: '2027-01-16T00:00:00.000Z', timezone: 'UTC' }
+
+    await expect(updateEvent('http://api', event.id, request, api.fetcher))
+      .resolves.toEqual({ isOk: false, message: 'Only the Event\'s Hosts can do this' })
   })
 })
 

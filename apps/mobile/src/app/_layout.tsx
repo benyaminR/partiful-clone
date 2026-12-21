@@ -28,7 +28,10 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={isSignedIn && !isSettingUpProfile} redirectTo={isSignedIn ? 'profile-setup' : 'get-started'}>
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="e/[id]" options={{ headerShown: true, title: 'Event', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="e/[id]/index" options={{ headerShown: true, title: 'Event', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="e/[id]/edit" options={{ headerShown: true, title: 'Edit Event', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="e/[id]/settings" options={{ headerShown: true, title: 'Event Settings', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="e/[id]/help-support" options={{ headerShown: true, title: 'Help/Support', headerBackTitle: 'Back' }} />
         <Stack.Screen name="edit-profile" options={{ headerShown: true, title: 'Edit profile' }} />
       </Stack.Protected>
       <Stack.Protected guard={!isSignedIn} redirectTo="(tabs)">

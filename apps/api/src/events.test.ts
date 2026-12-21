@@ -63,6 +63,7 @@ describe('POST /events', () => {
       locationText: 'Ada\'s place, Brooklyn',
       description: 'Bring snacks',
       host: { id: host.user.id, displayName: emailName },
+      viewerRole: 'Host',
     })
   })
 
@@ -135,6 +136,88 @@ describe('POST /events/:id/publish', () => {
   })
 })
 
+const editEvent = (headers: AuthorizationHeaders, id: string, payload: object) =>
+  app.inject({ method: 'PUT', url: `/events/${id}`, headers, payload })
+
+const editedBirthday = {
+  title: 'Ada\'s 30th birthday',
+  startsAt: '2027-01-15T20:00:00-05:00',
+  timezone: 'America/New_York',
+  locationText: 'The Roof, Brooklyn',
+}
+
+describe('PUT /events/:id', () => {
+  it('lets the Host edit the Event\'s details, clearing the ones left out', async () => {
+    const host = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers)).json())
+    await publishEvent(host.headers, id)
+
+    const answer = await editEvent(host.headers, id, editedBirthday)
+
+    expect(answer.statusCode).toBe(200)
+    const expected = {
+      id,
+      status: 'Published',
+      title: 'Ada\'s 30th birthday',
+      startsAt: '2027-01-16T01:00:00.000Z',
+      endsAt: null,
+      locationText: 'The Roof, Brooklyn',
+      description: null,
+      viewerRole: 'Host',
+    }
+    expect(answer.json()).toMatchObject(expected)
+    expect((await viewEvent(host.headers, id)).json()).toMatchObject(expected)
+  })
+
+  it('lets the Host edit a Draft without publishing it', async () => {
+    const host = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers)).json())
+
+    const answer = await editEvent(host.headers, id, editedBirthday)
+
+    expect(answer.statusCode).toBe(200)
+    expect(answer.json()).toMatchObject({ status: 'Draft', title: 'Ada\'s 30th birthday' })
+  })
+
+  it('forbids a User who is not a Host from editing a Published Event', async () => {
+    const host = await signUpUser()
+    const other = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers)).json())
+    await publishEvent(host.headers, id)
+
+    const answer = await editEvent(other.headers, id, editedBirthday)
+
+    expect(answer.statusCode).toBe(403)
+    expect(answer.json()).toEqual({ error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' })
+    expect((await viewEvent(host.headers, id)).json()).toMatchObject({ title: 'Ada\'s birthday' })
+  })
+
+  it('answers 404 to another User editing a Draft they cannot see', async () => {
+    const host = await signUpUser()
+    const other = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers)).json())
+
+    expect((await editEvent(other.headers, id, editedBirthday)).statusCode).toBe(404)
+  })
+
+  it('rejects an edit that removes the title', async () => {
+    const host = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers)).json())
+
+    const answer = await editEvent(host.headers, id, { ...editedBirthday, title: ' ' })
+
+    expect(answer.statusCode).toBe(400)
+    expect(answer.json()).toEqual({ error: 'invalid_request', message: 'Give your Event a title' })
+  })
+
+  it('rejects a signed-out request', async () => {
+    const host = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers)).json())
+
+    expect((await editEvent({}, id, editedBirthday)).statusCode).toBe(401)
+  })
+})
+
 describe('GET /events/:id', () => {
   it('shows a Draft to its Host', async () => {
     const host = await signUpUser()
@@ -168,6 +251,23 @@ describe('GET /events/:id', () => {
 
     expect(answer.statusCode).toBe(200)
     expect(answer.json()).toMatchObject({ id, status: 'Published', host: { id: host.user.id, displayName: emailName } })
+  })
+
+  it('tells its Host that they are the Host', async () => {
+    const host = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers)).json())
+    await publishEvent(host.headers, id)
+
+    expect((await viewEvent(host.headers, id)).json()).toMatchObject({ viewerRole: 'Host' })
+  })
+
+  it('gives every other User no host role, so they see no host controls', async () => {
+    const host = await signUpUser()
+    const other = await signUpUser()
+    const { id } = eventSchema.parse((await createEvent(host.headers)).json())
+    await publishEvent(host.headers, id)
+
+    expect((await viewEvent(other.headers, id)).json()).toMatchObject({ viewerRole: null })
   })
 
   it('rejects a signed-out request', async () => {
