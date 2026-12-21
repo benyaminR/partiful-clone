@@ -32,6 +32,12 @@ Start Postgres and object storage, apply migrations and run the API on http://lo
 pnpm dev
 ```
 
+Optionally, create demo data and the [test Users](#test-users):
+
+```bash
+pnpm seed
+```
+
 In a second terminal, start the app and press `i` to open it in the iOS Simulator:
 
 ```bash
@@ -46,10 +52,19 @@ The Home tab shows "API connected · database ok" when the app reaches the API. 
 |---|---|
 | `pnpm services` / `pnpm services:down` | Start / stop Postgres and object storage |
 | `pnpm db:migrate` | Apply database migrations |
+| `pnpm seed` | Create demo data, including the test Users below (safe to run again) |
 | `pnpm --filter ./apps/api run db:generate` | Write a migration after changing `apps/api/src/schema.ts` |
 | `pnpm lint` / `pnpm typecheck` / `pnpm test` | Run a check across every package |
 
 The API's tests need `pnpm services` running. Each test run creates its own database and drops it afterwards.
+
+## Test Users
+
+`pnpm seed` creates 20 Users. Each logs in with password **`partiful-test`** as `<name>@partiful-clone.test`:
+
+`ada`, `grace`, `alan`, `linus`, `margaret`, `dennis`, `barbara`, `ken`, `radia`, `tim`, `hedy`, `edsger`, `frances`, `donald`, `katherine`, `john`, `annie`, `guido`, `sophie`, `yukihiro`
+
+For example: `ada@partiful-clone.test` / `partiful-test`.
 
 ## Scope notes
 
