@@ -2,6 +2,7 @@ import { formatEventTime, type Cover, type EventPage, type GuestListPreview, typ
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
+import { ActivityFeedSection } from '@/features/activity-feed/activity-feed-section'
 import { useSession } from '@/features/auth/session-provider'
 import { savePickedCover, type PickedCover } from '@/features/covers/picked-cover'
 import { CoverImage } from '@/features/covers/cover-image'
@@ -29,7 +30,7 @@ import { useEvent } from './use-event'
  * The Event page: title, date/time with timezone, location, description, Custom Fields, Event Sections, Host, Guest List Preview
  * and the Event's link with Copy link and Share, drawn in the Event's Title Font and Theme under its
  * Effect, the same for every viewer. Its Host and Cohosts get the Host Action Bar; the Host can
- * publish a Draft here; anyone can RSVP to a Published Event. An Event with a Chip In shows its Chip In card. A Cancelled Event shows a Cancelled banner.
+ * publish a Draft here; anyone can RSVP to a Published Event. An Event with a Chip In shows its Chip In card, and every Event its live Activity Feed. A Cancelled Event shows a Cancelled banner.
  */
 export function EventPageScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -99,6 +100,8 @@ export function EventPageScreen() {
         {event.viewerRole !== null && event.status === 'Draft' && (
           <PublishButton isPublishing={isPublishing} onPress={publish} />
         )}
+        {/* Keyed on the viewer's Guest Status, which decides whether they may comment, so an RSVP reads the feed again. */}
+        <ActivityFeedSection key={event.viewerGuestStatus ?? 'none'} eventId={event.id} />
         {event.status === 'Published' && (
           <View style={eventStyles.linkBox}>
             <Text style={eventStyles.label}>Event link</Text>

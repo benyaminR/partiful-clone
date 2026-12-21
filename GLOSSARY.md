@@ -270,6 +270,10 @@ _Avoid_: Broadcast, announcement
 The chronological stream of updates, Comments and photo posts on an Event.
 _Avoid_: Wall, timeline
 
+**Comment**:
+A text post on an Event's Activity Feed by its Host, a Cohost or a Going or Maybe Guest, or a reply to one. Replies are one level deep: a reply can't be replied to, and the Comment's author gets a Notification. Everyone else who can see the Event reads Comments only. New Comments appear live while the Event page is open. A reply to a Comment is never an RSVP.
+_Avoid_: Message, wall post
+
 **Notification**:
 An entry in a User's in-app inbox (the Notification inbox), unread until the User opens it or marks all read; Home's unread badge counts the unread ones. Delivery is mocked; there is no push or email.
 _Avoid_: Alert, push, message

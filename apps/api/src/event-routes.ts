@@ -690,14 +690,14 @@ async function toEventPage(db: Database, event: Event, viewer: SessionUser, now:
 /** Uploaded Covers live under their own prefix in object storage, keyed by a random id per upload. */
 const coverStorageKey = (coverUploadKey: string) => `covers/${coverUploadKey}`
 
-const EVENT_NOT_FOUND: ApiError = { error: 'event_not_found', message: 'This Event does not exist' }
+export const EVENT_NOT_FOUND: ApiError = { error: 'event_not_found', message: 'This Event does not exist' }
 
 const QUESTIONNAIRE_INCOMPLETE: ApiError = { error: 'questionnaire_incomplete', message: 'Answer every required question' }
 
 const NOT_A_HOST: ApiError = { error: 'not_a_host', message: 'Only the Event\'s Hosts can do this' }
 
 /** The Event with `id` if `viewer` may see it: Drafts are visible only to their Host and Cohosts. */
-async function findVisibleEvent(db: Database, id: string, viewer: SessionUser): Promise<Event | undefined> {
+export async function findVisibleEvent(db: Database, id: string, viewer: SessionUser): Promise<Event | undefined> {
   if (!UUID.test(id)) return undefined
   const event = await findEvent(db, id, viewer)
   if (event === undefined || (event.status === 'Draft' && event.viewerRole === null)) return undefined

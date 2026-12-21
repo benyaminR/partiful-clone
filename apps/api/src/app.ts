@@ -1,6 +1,8 @@
 import Fastify, { type FastifyInstance } from 'fastify'
+import websocket from '@fastify/websocket'
 import { drizzle } from 'drizzle-orm/postgres-js'
 import type { HealthResponse } from '@partiful-clone/shared'
+import { registerActivityFeedRoutes } from './activity-feed-routes.ts'
 import { registerAuthRoutes } from './auth-routes.ts'
 import { createNominatimLocationSearch, type LocationSearch } from './location-search.ts'
 import { registerLocationRoutes } from './location-routes.ts'
@@ -9,6 +11,7 @@ import { registerProfileRoutes } from './profile-routes.ts'
 import { closeRsvpsPastDeadline } from './rsvp-options.ts'
 import { createScheduler } from './scheduler.ts'
 import { readConfig } from './config.ts'
+import { createLiveUpdates } from './live-updates.ts'
 import { registerEventRoutes } from './event-routes.ts'
 import { registerEventPreviewRoutes } from './event-preview-routes.ts'
 import { registerNotificationRoutes } from './notification-routes.ts'
@@ -56,6 +59,11 @@ export function buildApp(
   registerProfileRoutes(app, db, accessTokenSecret, objectStorage)
   registerLocationRoutes(app, accessTokenSecret, locationSearch)
   registerNotificationRoutes(app, db, accessTokenSecret)
+
+  // Live routes need the WebSocket plugin loaded first, so they are registered after it.
+  const liveUpdates = createLiveUpdates()
+  app.register(websocket)
+  app.register(async (scope) => registerActivityFeedRoutes(scope, db, accessTokenSecret, liveUpdates))
 
   // The scheduler runs while the app is ready, and stops with it.
   const scheduler = createScheduler({

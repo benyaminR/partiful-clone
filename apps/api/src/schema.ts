@@ -5,7 +5,7 @@ import {
   type Answer, type ChipInCurrency, type ChipInHandle, type ChipInRequirement, type CustomFieldIcon, type Effect, type GuestListDisplay, type QuestionKind, type Visibility,
   type RsvpButtonStyle, type Theme, type TitleFont,
 } from '@partiful-clone/shared'
-import { boolean, date, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
+import { type AnyPgColumn, boolean, date, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
 
 export const users = pgTable('users', {
   id: uuid('id').primaryKey().defaultRandom(),
@@ -172,3 +172,17 @@ export const questionnaireAnswers = pgTable('questionnaire_answers', {
   questionId: uuid('question_id').notNull().references(() => questionnaireQuestions.id, { onDelete: 'cascade' }),
   answer: jsonb('answer').$type<Answer['answer']>().notNull(),
 }, (table) => [primaryKey({ columns: [table.guestId, table.questionId] })])
+
+/**
+ * A post on an Event's Activity Feed. Comments are the only kind so far; a reply's `parent_id` is the Comment it
+ * replies to, and replies are one level deep.
+ */
+export const feedPosts = pgTable('feed_posts', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  kind: text('kind').$type<'Comment'>().notNull().default('Comment'),
+  authorId: uuid('author_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  parentId: uuid('parent_id').references((): AnyPgColumn => feedPosts.id, { onDelete: 'cascade' }),
+  text: text('text').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index('feed_posts_event_id_created_at_idx').on(table.eventId, table.createdAt)])

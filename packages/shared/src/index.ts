@@ -199,3 +199,16 @@ export {
   type QuestionnaireResponse,
   type QuestionnaireResponses,
 } from './questionnaire-responses.ts'
+export {
+  MAX_COMMENT_LENGTH,
+  activityFeedSchema,
+  activityFeedUpdateSchema,
+  commentRequestSchema,
+  commentSchema,
+  commentThreadSchema,
+  type ActivityFeed,
+  type ActivityFeedUpdate,
+  type Comment,
+  type CommentRequest,
+  type CommentThread,
+} from './activity-feed.ts'
