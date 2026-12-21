@@ -10,6 +10,8 @@ export interface Config {
   objectStorage: ObjectStorageSettings
   /** Where Location Suggestions come from (OpenStreetMap). */
   nominatim: NominatimSettings
+  /** Giphy's API key, for the GIF picker; without one, the GIF picker is hidden. */
+  giphyApiKey: string | null
 }
 
 export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -24,6 +26,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): Config {
       bucket: env.S3_BUCKET ?? 'partiful',
     },
     nominatim: readNominatimSettings(env),
+    giphyApiKey: env.GIPHY_API_KEY || null,
   }
 }
 

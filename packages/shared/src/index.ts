@@ -18,8 +18,10 @@ export {
 export {
   POSTERS,
   POSTER_CATEGORIES,
+  pickGifCoverRequestSchema,
   pickPosterRequestSchema,
   coverSchema,
+  type PickGifCoverRequest,
   type PickPosterRequest,
   type Cover,
   type Poster,
@@ -223,14 +225,32 @@ export {
 } from './auto-reminders.ts'
 export {
   MAX_COMMENT_LENGTH,
+  MAX_MENTIONS,
   activityFeedSchema,
   activityFeedUpdateSchema,
+  commentPhotoSchema,
   commentRequestSchema,
   commentSchema,
   commentWithRepliesSchema,
+  mentionableUsersSchema,
   type ActivityFeed,
   type ActivityFeedUpdate,
   type Comment,
+  type CommentPhoto,
   type CommentRequest,
   type CommentWithReplies,
+  type MentionableUsers,
 } from './activity-feed.ts'
+export {
+  MAX_GIF_SEARCH_LENGTH,
+  gifIdSchema,
+  gifPickerSchema,
+  gifSchema,
+  gifSearchQuerySchema,
+  gifSearchResponseSchema,
+  giphyGifUrl,
+  type Gif,
+  type GifPicker,
+  type GifSearchQuery,
+  type GifSearchResponse,
+} from './gifs.ts'

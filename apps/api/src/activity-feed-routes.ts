@@ -1,14 +1,24 @@
 import type { FastifyInstance } from 'fastify'
-import { commentRequestSchema, type ActivityFeed, type ActivityFeedUpdate, type ApiError, type Comment, type Event } from '@partiful-clone/shared'
-import { canComment, findComment, postComment, readComments } from './activity-feed.ts'
+import { z } from 'zod'
+import { commentRequestSchema, type ActivityFeed, type ActivityFeedUpdate, type ApiError, type Comment, type CommentPhoto, type Event } from '@partiful-clone/shared'
+import {
+  addCommentPhoto, canComment, commentPhotoStorageKey, commentPhotoUrl, findComment, isOwnCommentPhoto, postComment, readComments, readMentionableUsers,
+} from './activity-feed.ts'
 import type { Database } from './database.ts'
 import { EVENT_NOT_FOUND, findVisibleEvent } from './event-routes.ts'
+import { IMAGE_CONTENT_TYPES } from './images.ts'
 import { registerLiveRoute, type LiveUpdates } from './live-updates.ts'
 import { notify } from './notifications.ts'
+import type { ObjectStorage } from './object-storage.ts'
 import { readSignedInUser } from './sessions.ts'
 
-/** An Event's Activity Feed: read it, post Comments and replies to it, and get them live while the Event page is open. */
-export function registerActivityFeedRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string, liveUpdates: LiveUpdates): void {
+/**
+ * An Event's Activity Feed: read it, post Comments and replies to it with their GIFs and Comment Photos, and get them live
+ * while the Event page is open.
+ */
+export function registerActivityFeedRoutes(
+  app: FastifyInstance, db: Database, accessTokenSecret: string, liveUpdates: LiveUpdates, objectStorage: ObjectStorage,
+): void {
   // Whoever can see the Event may listen, as they may read its Activity Feed.
   registerLiveRoute<{ id: string }>(app, {
     path: '/events/:id/activity-feed/live',
@@ -47,10 +57,58 @@ export function registerActivityFeedRoutes(app: FastifyInstance, db: Database, a
     if ('error' in repliedTo) return reply.code(repliedTo.statusCode).send(repliedTo.error)
     const { parent } = repliedTo
 
-    const comment = await postComment(db, { eventId: event.id, authorId: user.id, ...parsed.data })
+    const { photoId } = parsed.data
+    if (photoId !== undefined && !await isOwnCommentPhoto(db, { eventId: event.id, uploaderId: user.id, id: photoId })) {
+      return reply.code(404).send(COMMENT_PHOTO_NOT_FOUND)
+    }
+
+    const mentionedUserIds = [...new Set(parsed.data.mentionedUserIds)]
+    const mentionable = new Set((await readMentionableUsers(db, event, user.id)).users.map(({ id }) => id))
+    if (!mentionedUserIds.every((id) => mentionable.has(id))) return reply.code(400).send(CANNOT_MENTION)
+
+    const comment = await postComment(db, { eventId: event.id, authorId: user.id, ...parsed.data, mentionedUserIds })
     if (parent !== undefined) await notifyRepliedTo(db, parent.authorId, comment, event)
+    await notifyMentioned(db, comment, event, parent?.authorId)
     liveUpdates.publish(activityFeedTopic(event.id), { kind: 'Comment posted', comment } satisfies ActivityFeedUpdate)
     return reply.code(201).send(comment)
+  })
+
+  app.get<{ Params: { id: string } }>('/events/:id/mentionable-users', async (request, reply) => {
+    const user = await readSignedInUser(request.headers.authorization, accessTokenSecret)
+    if (user === undefined) return reply.code(401).send(UNAUTHENTICATED)
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+
+    if (!await canComment(db, event, user.id)) return reply.code(403).send(CANNOT_COMMENT)
+    return readMentionableUsers(db, event, user.id)
+  })
+
+  // A Comment Photo arrives as its raw bytes, before the Comment that shows it is posted.
+  app.post<{ Params: { id: string } }>('/events/:id/comment-photos', async (request, reply) => {
+    const user = await readSignedInUser(request.headers.authorization, accessTokenSecret)
+    if (user === undefined) return reply.code(401).send(UNAUTHENTICATED)
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+
+    if (!await canComment(db, event, user.id)) return reply.code(403).send(CANNOT_COMMENT)
+
+    const contentType = request.headers['content-type']?.split(';')[0]?.trim() ?? ''
+    if (!IMAGE_CONTENT_TYPES.includes(contentType) || !Buffer.isBuffer(request.body)) {
+      return reply.code(415).send({ error: 'unsupported_image', message: 'Choose a JPEG, PNG, HEIC or WebP image' } satisfies ApiError)
+    }
+
+    const id = await addCommentPhoto(db, event.id, user.id)
+    await objectStorage.putObject(commentPhotoStorageKey(id), request.body, contentType)
+    return reply.code(201).send({ id, url: commentPhotoUrl(id) } satisfies CommentPhoto)
+  })
+
+  app.get<{ Params: { id: string } }>('/comment-photos/:id', async (request, reply) => {
+    const id = z.uuid().safeParse(request.params.id)
+    const image = id.success ? await objectStorage.readObject(commentPhotoStorageKey(id.data)) : undefined
+    if (image === undefined) return reply.code(404).send(COMMENT_PHOTO_NOT_FOUND)
+    return reply.type(image.contentType).header('cache-control', 'public, max-age=31536000, immutable').send(Buffer.from(image.body))
   })
 }
 
@@ -71,6 +129,12 @@ async function notifyRepliedTo(db: Database, parentAuthorId: string, reply: Comm
   await notify(db, [parentAuthorId], { kind: 'Comment reply', eventId: event.id, text: `${reply.author.displayName} replied to your Comment on ${event.title}` })
 }
 
+/** Tells each User the Comment mentions, except the author of the Comment it replies to, whom the reply Notification tells. */
+async function notifyMentioned(db: Database, comment: Comment, event: Event, repliedToAuthorId: string | undefined): Promise<void> {
+  const mentionedIds = comment.mentions.map(({ id }) => id).filter((id) => id !== repliedToAuthorId)
+  await notify(db, mentionedIds, { kind: 'Mention', eventId: event.id, text: `${comment.author.displayName} mentioned you in a Comment on ${event.title}` })
+}
+
 /** The live topic of an Event's Activity Feed. */
 const activityFeedTopic = (eventId: string) => `event:${eventId}`
 
@@ -79,5 +143,9 @@ const UNAUTHENTICATED: ApiError = { error: 'unauthenticated', message: 'Log in t
 const CANNOT_COMMENT: ApiError = { error: 'cannot_comment', message: 'Only Hosts and Going or Maybe Guests can comment' }
 
 const COMMENT_NOT_FOUND: ApiError = { error: 'comment_not_found', message: 'This Comment does not exist' }
+
+const COMMENT_PHOTO_NOT_FOUND: ApiError = { error: 'comment_photo_not_found', message: 'This Comment Photo does not exist' }
+
+const CANNOT_MENTION: ApiError = { error: 'cannot_mention', message: 'Mention only the Event\'s Hosts and the Guests you can see' }
 
 const REPLY_TO_REPLY: ApiError = { error: 'reply_to_reply', message: 'Replies are one level deep: reply to the Comment instead' }

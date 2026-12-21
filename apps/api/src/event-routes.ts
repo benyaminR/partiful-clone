@@ -11,7 +11,9 @@ import {
   displayAndPrivacyRequestSchema,
   eventLink,
   paidFlagRequestSchema,
+  pickGifCoverRequestSchema,
   pickPosterRequestSchema,
+  giphyGifUrl,
   questionnaireRequestSchema,
   rsvpOptionsRequestSchema,
   rsvpRequestSchema,
@@ -27,6 +29,7 @@ import {
   type LocationCoordinates,
   type SessionUser,
 } from '@partiful-clone/shared'
+import { commentPhotoStorageKey, readCommentPhotoIds } from './activity-feed.ts'
 import { readAutoReminders, saveAutoReminders } from './auto-reminders.ts'
 import { readChipIn, readPaidGuests, saveChipIn, setPaidFlag } from './chip-in.ts'
 import { addCohost, findEventOfCohostLink, joinAsCohost, readManageHosts, removeCohost, setCohostLink } from './cohosts.ts'
@@ -180,9 +183,11 @@ function registerCancelAndDeleteRoutes(app: FastifyInstance, db: Database, objec
       return reply.code(403).send({ error: 'not_the_host', message: 'Only the Event\'s Host can delete it' } satisfies ApiError)
     }
 
-    // Guests and every other row that references the Event go with it (`on delete cascade`).
+    // Guests and every other row that references the Event go with it (`on delete cascade`); their images are deleted after.
+    const commentPhotoIds = await readCommentPhotoIds(db, event.id)
     const [deleted] = await db.delete(events).where(eq(events.id, event.id)).returning({ coverUploadKey: events.coverUploadKey })
     if (deleted?.coverUploadKey) await objectStorage.deleteObject(coverStorageKey(deleted.coverUploadKey))
+    for (const id of commentPhotoIds) await objectStorage.deleteObject(commentPhotoStorageKey(id))
     return reply.code(204).send()
   })
 }
@@ -599,10 +604,12 @@ function registerGuestApprovalRoutes(app: FastifyInstance, db: Database, require
   }
 }
 
-/** Set an Event's Cover to a Poster or an uploaded image, and serve uploaded Covers. */
+/** Set an Event's Cover to a Poster, an uploaded image or a GIF, and serve uploaded Covers. */
 function registerCoverRoutes(app: FastifyInstance, db: Database, objectStorage: ObjectStorage, requireSignedInUser: RequireSignedInUser): void {
   /** Makes `cover` the Event's Cover, deleting the image of an earlier uploaded Cover. */
-  async function replaceCover(eventId: string, cover: { coverPosterId: string | null, coverUploadKey: string | null }, viewer: SessionUser): Promise<Event | undefined> {
+  async function replaceCover(
+    eventId: string, cover: { coverPosterId: string | null, coverUploadKey: string | null, coverGifId: string | null }, viewer: SessionUser,
+  ): Promise<Event | undefined> {
     const [previous] = await db.select({ coverUploadKey: events.coverUploadKey }).from(events).where(eq(events.id, eventId))
     await db.update(events).set(cover).where(eq(events.id, eventId))
     if (previous?.coverUploadKey) await objectStorage.deleteObject(coverStorageKey(previous.coverUploadKey))
@@ -619,7 +626,20 @@ function registerCoverRoutes(app: FastifyInstance, db: Database, objectStorage: 
     if (!parsed.success) {
       return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
     }
-    return replaceCover(event.id, { coverPosterId: parsed.data.posterId, coverUploadKey: null }, user)
+    return replaceCover(event.id, { coverPosterId: parsed.data.posterId, coverUploadKey: null, coverGifId: null }, user)
+  })
+
+  app.put<{ Params: { id: string } }>('/events/:id/cover/gif', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+    const event = await requireHostedEvent(db, request.params.id, user, reply)
+    if (event === undefined) return reply
+
+    const parsed = pickGifCoverRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+    return replaceCover(event.id, { coverPosterId: null, coverUploadKey: null, coverGifId: parsed.data.gifId }, user)
   })
 
   app.put<{ Params: { id: string } }>('/events/:id/cover/upload', async (request, reply) => {
@@ -635,7 +655,7 @@ function registerCoverRoutes(app: FastifyInstance, db: Database, objectStorage: 
 
     const coverUploadKey = randomUUID()
     await objectStorage.putObject(coverStorageKey(coverUploadKey), request.body, contentType)
-    return replaceCover(event.id, { coverPosterId: null, coverUploadKey }, user)
+    return replaceCover(event.id, { coverPosterId: null, coverUploadKey, coverGifId: null }, user)
   })
 
   app.get<{ Params: { key: string } }>('/covers/:key', async (request, reply) => {
@@ -889,8 +909,9 @@ const toLocationColumns = (coordinates: LocationCoordinates | undefined) => ({
   locationLongitude: coordinates?.longitude ?? null,
 })
 
-function toCover({ coverPosterId, coverUploadKey }: typeof events.$inferSelect): Cover | null {
+function toCover({ coverPosterId, coverUploadKey, coverGifId }: typeof events.$inferSelect): Cover | null {
   if (coverUploadKey !== null) return { kind: 'Upload', url: `/covers/${coverUploadKey}` }
+  if (coverGifId !== null) return { kind: 'Gif', gifId: coverGifId, url: giphyGifUrl(coverGifId) }
   // Only ids from the library are ever stored: `PUT /events/:id/cover` rejects every other.
   if (coverPosterId !== null) return { kind: 'Poster', posterId: coverPosterId as Extract<Cover, { kind: 'Poster' }>['posterId'] }
   return null

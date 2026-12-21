@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { POSTERS, POSTER_CATEGORIES, pickPosterRequestSchema, coverSchema } from './covers.ts'
+import { POSTERS, POSTER_CATEGORIES, pickGifCoverRequestSchema, pickPosterRequestSchema, coverSchema } from './covers.ts'
 
 describe('the Poster library', () => {
   it('has about 40 Posters', () => {
@@ -32,6 +32,16 @@ describe('pickPosterRequestSchema', () => {
   })
 })
 
+describe('pickGifCoverRequestSchema', () => {
+  it('accepts a GIF from the GIF picker', () => {
+    expect(pickGifCoverRequestSchema.parse({ gifId: 'l0MYt5jPR6QX5pnqM' })).toEqual({ gifId: 'l0MYt5jPR6QX5pnqM' })
+  })
+
+  it('rejects a GIF that is not a Giphy id', () => {
+    expect(pickGifCoverRequestSchema.safeParse({ gifId: 'https://example.com/a.gif' }).error?.issues[0]?.message).toBe('Pick a GIF from the GIF picker')
+  })
+})
+
 describe('coverSchema', () => {
   it('describes a Poster Cover', () => {
     expect(coverSchema.parse({ kind: 'Poster', posterId: 'birthday-balloons' })).toEqual({ kind: 'Poster', posterId: 'birthday-balloons' })
@@ -39,6 +49,11 @@ describe('coverSchema', () => {
 
   it('describes an uploaded Cover by the URL it is served at', () => {
     const cover = { kind: 'Upload', url: '/covers/0b1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10' }
+    expect(coverSchema.parse(cover)).toEqual(cover)
+  })
+
+  it('describes a GIF Cover by its Giphy id and image', () => {
+    const cover = { kind: 'Gif', gifId: 'l0MYt5jPR6QX5pnqM', url: 'https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif' }
     expect(coverSchema.parse(cover)).toEqual(cover)
   })
 

@@ -170,6 +170,52 @@ describe('PUT /events/:id/cover/upload', () => {
   })
 })
 
+const pickGifCover = (headers: AuthorizationHeaders, eventId: string, gifId: string) =>
+  app.inject({ method: 'PUT', url: `/events/${eventId}/cover/gif`, headers, payload: { gifId } })
+
+describe('PUT /events/:id/cover/gif', () => {
+  it('makes a GIF from the GIF picker the Event\'s Cover', async () => {
+    const host = await signUpUser()
+    const event = await createDraft(host.headers)
+
+    const answer = await pickGifCover(host.headers, event.id, 'l0MYt5jPR6QX5pnqM')
+
+    expect(answer.statusCode).toBe(200)
+    const gifCover = { kind: 'Gif', gifId: 'l0MYt5jPR6QX5pnqM', url: 'https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif' }
+    expect(answer.json()).toMatchObject({ cover: gifCover })
+    expect((await app.inject({ method: 'GET', url: `/events/${event.id}`, headers: host.headers })).json()).toMatchObject({ cover: gifCover })
+  })
+
+  it('replaces an uploaded Cover with a GIF, and a GIF with a Poster', async () => {
+    const host = await signUpUser()
+    const event = await createDraft(host.headers)
+    const { cover } = (await uploadCover(host.headers, event.id, PNG_BYTES)).json<{ cover: { url: string } }>()
+
+    await pickGifCover(host.headers, event.id, 'l0MYt5jPR6QX5pnqM')
+
+    expect((await app.inject({ method: 'GET', url: cover.url })).statusCode).toBe(404)
+    expect((await pickPoster(host.headers, event.id, 'outdoors-sunset')).json()).toMatchObject({ cover: { kind: 'Poster', posterId: 'outdoors-sunset' } })
+  })
+
+  it('rejects a GIF that is not a Giphy id', async () => {
+    const host = await signUpUser()
+    const event = await createDraft(host.headers)
+
+    const answer = await pickGifCover(host.headers, event.id, '../secret')
+
+    expect(answer.statusCode).toBe(400)
+    expect(answer.json()).toEqual({ error: 'invalid_request', message: 'Pick a GIF from the GIF picker' })
+  })
+
+  it('does not let another User change the Cover', async () => {
+    const host = await signUpUser()
+    const event = await createDraft(host.headers)
+    const stranger = await signUpUser()
+
+    expect((await pickGifCover(stranger.headers, event.id, 'l0MYt5jPR6QX5pnqM')).statusCode).toBe(404)
+  })
+})
+
 describe('GET /covers/:key', () => {
   it('answers 404 for a Cover that does not exist', async () => {
     const answer = await app.inject({ method: 'GET', url: `/covers/${randomUUID()}` })

@@ -1,9 +1,11 @@
-import { activityFeedUpdateSchema, type ActivityFeed, type Comment, type CommentRequest } from '@partiful-clone/shared'
+import { activityFeedUpdateSchema, type ActivityFeed, type Comment, type CommentPhoto, type CommentRequest } from '@partiful-clone/shared'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import { useSession } from '@/features/auth/session-provider'
 import { API_URL } from '@/features/health/api-url'
-import { fetchActivityFeed, postComment } from './activity-feed-api'
+import type { PickedPhoto } from '@/features/profile/profile-api'
+import type { MentionableUser } from './mentions'
+import { fetchActivityFeed, fetchMentionableUsers, postComment, uploadCommentPhoto } from './activity-feed-api'
 import { addPostedComment, liveActivityFeedUrl } from './activity-feed-state'
 
 /** React Native's WebSocket, which also takes the headers of its upgrade request. */
@@ -60,7 +62,28 @@ export function useActivityFeed(eventId: string) {
     return undefined
   }, [eventId, authorizedFetch])
 
-  return { feed, message, post }
+  /** Uploads a photo as a Comment Photo for the viewer's next Comment; gives it, or the message to show if the API refused it. */
+  const uploadPhoto = useCallback(async (photo: PickedPhoto): Promise<{ photo: CommentPhoto } | { message: string }> => {
+    const result = await uploadCommentPhoto(API_URL, eventId, photo, authorizedFetch)
+    return result.isOk ? { photo: result.photo } : { message: result.message }
+  }, [eventId, authorizedFetch])
+
+  return { feed, message, post, uploadPhoto }
+}
+
+/** Whom the viewer may @mention in a Comment on the Event, read once they may comment; none if the API can't say. */
+export function useMentionableUsers(eventId: string, canComment: boolean): MentionableUser[] {
+  const { authorizedFetch } = useSession()
+  const [users, setUsers] = useState<MentionableUser[]>([])
+
+  useFocusEffect(useCallback(() => {
+    if (!canComment) return undefined
+    let isFocused = true
+    void fetchMentionableUsers(API_URL, eventId, authorizedFetch).then((result) => { if (isFocused && result.isOk) setUsers(result.users) })
+    return () => { isFocused = false }
+  }, [eventId, canComment, authorizedFetch]))
+
+  return users
 }
 
 function parseJson(data: unknown): unknown {

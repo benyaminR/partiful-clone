@@ -287,3 +287,31 @@ describe('GET /events/:id/activity-feed/live', () => {
     await expect(openLiveActivityFeed(viewer.headers, randomUUID())).rejects.toThrow('Unexpected server response: 404')
   })
 })
+
+describe('Comments with a GIF', () => {
+  it('posts a GIF from the GIF picker, with or without text, and shows it on the Activity Feed', async () => {
+    const host = await signUpUser()
+    const event = await createPublishedEvent(host.headers)
+    const guest = await signUpGuest(event.id, 'Going')
+
+    const answer = await postComment(guest.headers, event.id, { gifId: 'l0MYt5jPR6QX5pnqM' })
+
+    expect(answer.statusCode).toBe(201)
+    const comment = commentSchema.parse(answer.json())
+    expect(comment).toMatchObject({ text: '', gif: { id: 'l0MYt5jPR6QX5pnqM', url: 'https://media.giphy.com/media/l0MYt5jPR6QX5pnqM/giphy.gif' }, photo: null })
+    const reply = commentSchema.parse((await postComment(host.headers, event.id, { text: 'Ha!', gifId: 'xT9IgG50Fb7Mi0prBC', parentId: comment.id })).json())
+    expect(reply.gif).toEqual({ id: 'xT9IgG50Fb7Mi0prBC', url: 'https://media.giphy.com/media/xT9IgG50Fb7Mi0prBC/giphy.gif' })
+    const feed = activityFeedSchema.parse((await viewActivityFeed(host.headers, event.id)).json())
+    expect(feed.comments).toEqual([{ ...comment, replies: [reply] }])
+  })
+
+  it('refuses a GIF that is not a Giphy id', async () => {
+    const host = await signUpUser()
+    const event = await createPublishedEvent(host.headers)
+
+    const answer = await postComment(host.headers, event.id, { gifId: 'https://example.com/a.gif' })
+
+    expect(answer.statusCode).toBe(400)
+    expect(answer.json()).toEqual({ error: 'invalid_request', message: 'Pick a GIF from the GIF picker' })
+  })
+})

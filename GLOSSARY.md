@@ -57,7 +57,7 @@ A gathering with a title, date, location and Guests, created by a Host.
 _Avoid_: Party, invite, listing
 
 **Cover**:
-The image at the top of an Event, shown on its Event page and Home cards: a Poster from the library or an image the Host uploaded.
+The image at the top of an Event, shown on its Event page and Home cards: a Poster from the library, a GIF, or an image the Host uploaded.
 _Avoid_: Banner, header image, hero
 
 **Poster**:
@@ -271,8 +271,20 @@ The chronological stream of updates, Comments and photo posts on an Event.
 _Avoid_: Wall, timeline
 
 **Comment**:
-A text post on an Event's Activity Feed by its Host, a Cohost or a Going or Maybe Guest, or a reply to one. Replies are one level deep: a reply can't be replied to, and the Comment's author gets a Notification. Everyone else who can see the Event reads Comments only. New Comments appear live while the Event page is open.
+A post on an Event's Activity Feed by its Host, a Cohost or a Going or Maybe Guest, or a reply to one: text, a GIF, a Comment Photo, or any of them, with Mentions in its text. Replies are one level deep: a reply can't be replied to, and the Comment's author gets a Notification. Everyone else who can see the Event reads Comments only. New Comments appear live while the Event page is open.
 _Avoid_: Message, wall post
+
+**Comment Photo**:
+A photo from the author's library attached to a Comment, kept in object storage. Uploaded to the Event before the Comment is posted; only its uploader can attach it. Distinct from the Photo Album.
+_Avoid_: Attachment, image post
+
+**Mention**:
+An @name in a Comment's text naming one of the Event's Hosts or a Guest its Guest List shows the author, picked from the composer's suggestions as they type @. Each mentioned User gets a Notification, except the author of the Comment replied to, whom the reply's Notification already tells.
+_Avoid_: Tag, ping
+
+**GIF**:
+An animated image from Giphy, picked in the GIF picker for a Comment or a Cover. The GIF picker is hidden when the API has no Giphy key (`GIPHY_API_KEY`).
+_Avoid_: Sticker, animation
 
 **Notification**:
 An entry in a User's in-app inbox (the Notification inbox), unread until the User opens it or marks all read; Home's unread badge counts the unread ones. Delivery is mocked; there is no push or email.

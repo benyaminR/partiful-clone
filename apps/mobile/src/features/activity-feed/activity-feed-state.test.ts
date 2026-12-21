@@ -7,6 +7,9 @@ const comment: Comment = {
   parentId: null,
   author: { id: '8f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', displayName: 'ada' },
   text: 'Doors at 7',
+  gif: null,
+  photo: null,
+  mentions: [],
   createdAt: '2027-01-16T00:00:00.000Z',
 }
 const later: Comment = { ...comment, id: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', text: 'Bring snacks?', createdAt: '2027-01-16T01:00:00.000Z' }
