@@ -75,7 +75,8 @@ export function EventPageScreen() {
         <EventDetails event={event} />
         <GuestListPreviewCard preview={event.guestListPreview} />
         {event.acceptsRsvps && (
-          <RsvpBar event={event} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
+          // Keyed on the viewer's Plus Ones so the stepper starts over from what the API recorded after each RSVP.
+          <RsvpBar key={event.viewerPlusOnes} event={event} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
         )}
         {message !== undefined && <Text testID="event-page-message" style={eventStyles.error}>{message}</Text>}
         {event.viewerRole === 'Host' && event.status === 'Draft' && (

@@ -17,7 +17,7 @@ import {
   type SessionUser,
 } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
-import { countSpotsLeft, displayNameOf, lockEvent, promoteWaitlist, readGuest, readGuestListPreview, rsvp } from './guests.ts'
+import { countSpotsLeft, countSpotsTaken, displayNameOf, lockEvent, promoteWaitlist, readGuest, readGuestListPreview, rsvp } from './guests.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
 import { notify } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
@@ -83,8 +83,11 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     }
 
     const { title, startsAt, endsAt, timezone, locationText, locationCoordinates, description, titleFont, theme, effect, capacity, waitlistEnabled, plusOneLimit } = parsed.data
-    await db.transaction(async (tx) => {
+    const spotsTaken = await db.transaction(async (tx) => {
       await lockEvent(tx, event.id)
+      // Going Guests are never moved to the Waitlist, so Capacity can't drop below the spots they already take.
+      const spotsTaken = await countSpotsTaken(tx, event.id)
+      if (capacity !== null && capacity < spotsTaken) return spotsTaken
       const [edited] = await tx.update(events).set({
         title,
         startsAt: new Date(startsAt),
@@ -102,7 +105,14 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
       }).where(eq(events.id, event.id)).returning()
       // A raised (or Unlimited) Capacity frees spots for the Waitlist.
       await promoteWaitlist(tx, edited!)
+      return null
     })
+    if (spotsTaken !== null) {
+      return reply.code(409).send({
+        error: 'capacity_below_going',
+        message: `Capacity can't be below the ${spotsTaken} spots Going Guests and their Plus Ones already take`,
+      } satisfies ApiError)
+    }
     return findEvent(db, event.id, user)
   })
 
@@ -128,15 +138,13 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
       return reply.code(409).send({ error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' } satisfies ApiError)
     }
 
-    if (parsed.data.plusOnes > event.plusOneLimit) {
-      const message = event.plusOneLimit === 0
-        ? 'This Event allows no Plus Ones'
-        : `You can bring up to ${event.plusOneLimit} Plus ${event.plusOneLimit === 1 ? 'One' : 'Ones'}`
+    const outcome = await rsvp(db, { eventId: event.id, userId: user.id, ...parsed.data })
+    if (outcome.kind === 'Too many Plus Ones') {
+      const { plusOneLimit } = outcome
+      const message = plusOneLimit === 0 ? 'This Event allows no Plus Ones' : `You can bring up to ${plusOneLimit} Plus ${plusOneLimit === 1 ? 'One' : 'Ones'}`
       return reply.code(400).send({ error: 'too_many_plus_ones', message } satisfies ApiError)
     }
-
-    const outcome = await rsvp(db, { eventId: event.id, userId: user.id, ...parsed.data })
-    if (outcome === 'Event is full') return reply.code(409).send({ error: 'event_full', message: 'Event is full' } satisfies ApiError)
+    if (outcome.kind === 'Event is full') return reply.code(409).send({ error: 'event_full', message: 'Event is full' } satisfies ApiError)
     return toEventPage(db, event, user)
   })
 

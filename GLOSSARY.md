@@ -124,7 +124,7 @@ The Event page's summary of its Guests: a count per Guest Status and a stack of 
 Who may see an Event's guest list: all Guests, Going Guests only, or Hosts only.
 
 **Capacity**:
-The maximum number of Going spots on an Event, Plus Ones included. Unlimited by default.
+The maximum number of Going spots on an Event, Plus Ones included. Unlimited by default. A Host can't lower it below the spots Going Guests already take.
 _Avoid_: Limit, max guests
 
 **Date Poll**:
@@ -149,18 +149,21 @@ _Avoid_: Requested, awaiting
 A Guest Status for Users whose Pending request a Host rejected. Distinct from Can't Go, which the Guest chooses.
 
 **Waitlisted**:
-A Guest Status for Users who RSVP'd Going while the Event was at Capacity; the first Waitlisted Guest is promoted to Going when a spot opens.
+A Guest Status for Users who RSVP'd Going while the Event was at Capacity; see **Waitlist promotion** for how they become Going.
 
 **Waitlist**:
-An Event's queue of Waitlisted Guests, earliest first, and the Host's toggle that turns it on. With it off, a Going RSVP beyond Capacity is turned away ("Event is full").
+An Event's line of Waitlisted Guests, earliest first, and the Host's toggle that turns it on. With it off, a Going RSVP beyond Capacity is turned away ("Event is full").
 _Avoid_: Queue, backlog
 
 **Waitlist promotion**:
 Moving the earliest Waitlisted Guest who fits the free Going spots, Plus Ones included, to Going, with a Notification. Happens whenever spots free up: a Going Guest drops out or brings fewer Plus Ones, or the Host raises the Capacity.
 
 **Plus One**:
-An unnamed extra person a Guest brings; counts toward Capacity. Each Event has a Plus One limit (0 turns Plus Ones off).
+An unnamed extra person a Guest brings; counts toward Capacity.
 _Avoid_: Guest of guest, +1 guest
+
+**Plus One limit**:
+How many Plus Ones each Guest of an Event may bring, set by the Host; 0 turns Plus Ones off. Always say "Plus One limit", never bare "limit", which is an *Avoid* word for Capacity.
 
 **Interested**:
 A User's star on a Public Event. Not a Guest Status; it does not make the User a Guest.

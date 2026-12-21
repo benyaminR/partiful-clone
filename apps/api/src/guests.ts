@@ -7,8 +7,11 @@ import { events, guests, users } from './schema.ts'
 /** The most avatars the guest list preview stacks. */
 const AVATAR_STACK_SIZE = 5
 
-/** What became of an RSVP: recorded, or turned away because the Guest and their Plus Ones do not fit the Event's Capacity. */
-export type RsvpOutcome = 'Recorded' | 'Event is full'
+/**
+ * What became of an RSVP: recorded, turned away because the Guest and their Plus Ones do not fit the Event's
+ * Capacity, or turned away because they bring more Plus Ones than the Event's Plus One limit.
+ */
+export type RsvpOutcome = { kind: 'Recorded' } | { kind: 'Event is full' } | { kind: 'Too many Plus Ones', plusOneLimit: number }
 
 /**
  * Records the User's RSVP: makes them a Guest of the Event, or changes their Guest Status and Plus Ones.
@@ -19,21 +22,22 @@ export type RsvpOutcome = 'Recorded' | 'Event is full'
 export async function rsvp(db: Database, { eventId, userId, guestStatus, plusOnes }: { eventId: string, userId: string } & Required<RsvpRequest>): Promise<RsvpOutcome> {
   return db.transaction(async (tx) => {
     const event = await lockEvent(tx, eventId)
+    if (plusOnes > event.plusOneLimit) return { kind: 'Too many Plus Ones', plusOneLimit: event.plusOneLimit }
     const keptPlusOnes = guestStatus === 'Can\'t Go' ? 0 : plusOnes
     let status: GuestStatus = guestStatus
-    if (guestStatus === 'Going' && !fits(1 + keptPlusOnes, await countSpotsLeft(tx, event, userId))) {
-      if (!event.waitlistEnabled || (await readGuest(tx, eventId, userId))?.status === 'Going') return 'Event is full'
+    if (guestStatus === 'Going' && !fits(spotsTakenBy(keptPlusOnes), await countSpotsLeft(tx, event, userId))) {
+      if (!event.waitlistEnabled || (await readGuest(tx, eventId, userId))?.status === 'Going') return { kind: 'Event is full' }
       status = 'Waitlisted'
     }
 
     await tx.insert(guests).values({ eventId, userId, status, plusOnes: keptPlusOnes })
       .onConflictDoUpdate({
         target: [guests.eventId, guests.userId],
-        // A Waitlisted Guest who RSVPs Going again keeps their place in line.
+        // A Waitlisted Guest who RSVPs Going again keeps their place on the Waitlist.
         set: { status, plusOnes: keptPlusOnes, statusChangedAt: sql`case when ${guests.status} = excluded.status then ${guests.statusChangedAt} else now() end` },
       })
     await promoteWaitlist(tx, event)
-    return 'Recorded'
+    return { kind: 'Recorded' }
   })
 }
 
@@ -42,7 +46,7 @@ export async function rsvp(db: Database, { eventId, userId, guestStatus, plusOne
  * a time and Going Guests and their Plus Ones never exceed its Capacity.
  */
 export async function lockEvent(tx: Transaction, eventId: string) {
-  const [event] = await tx.select({ id: events.id, title: events.title, capacity: events.capacity, waitlistEnabled: events.waitlistEnabled })
+  const [event] = await tx.select({ id: events.id, title: events.title, capacity: events.capacity, waitlistEnabled: events.waitlistEnabled, plusOneLimit: events.plusOneLimit })
     .from(events).where(eq(events.id, eventId)).for('update')
   if (event === undefined) throw new Error(`No Event ${eventId}`)
   return event
@@ -58,9 +62,9 @@ export async function promoteWaitlist(tx: Transaction, event: LockedEvent): Prom
   let spotsLeft = await countSpotsLeft(tx, event)
   const promoted = []
   for (const guest of waitlisted) {
-    if (!fits(1 + guest.plusOnes, spotsLeft)) continue
+    if (!fits(spotsTakenBy(guest.plusOnes), spotsLeft)) continue
     promoted.push(guest)
-    if (spotsLeft !== null) spotsLeft -= 1 + guest.plusOnes
+    if (spotsLeft !== null) spotsLeft -= spotsTakenBy(guest.plusOnes)
   }
   if (promoted.length === 0) return
 
@@ -73,10 +77,18 @@ export async function promoteWaitlist(tx: Transaction, event: LockedEvent): Prom
 /** Going spots the Event has left, Plus Ones counted, leaving out those `exceptUserId` and their Plus Ones take; `null` for Unlimited Capacity. */
 export async function countSpotsLeft(db: Database | Transaction, event: { id: string, capacity: number | null }, exceptUserId?: string): Promise<number | null> {
   if (event.capacity === null) return null
-  const [taken] = await db.select({ spots: sql<number>`coalesce(sum(1 + ${guests.plusOnes}), 0)::int` }).from(guests)
-    .where(and(eq(guests.eventId, event.id), eq(guests.status, 'Going'), exceptUserId === undefined ? undefined : ne(guests.userId, exceptUserId)))
-  return Math.max(0, event.capacity - (taken?.spots ?? 0))
+  return Math.max(0, event.capacity - await countSpotsTaken(db, event.id, exceptUserId))
 }
+
+/** Going spots the Event's Going Guests and their Plus Ones take, leaving out those `exceptUserId` and their Plus Ones take. */
+export async function countSpotsTaken(db: Database | Transaction, eventId: string, exceptUserId?: string): Promise<number> {
+  const [taken] = await db.select({ spots: sql<number>`coalesce(sum(1 + ${guests.plusOnes}), 0)::int` }).from(guests)
+    .where(and(eq(guests.eventId, eventId), eq(guests.status, 'Going'), exceptUserId === undefined ? undefined : ne(guests.userId, exceptUserId)))
+  return taken?.spots ?? 0
+}
+
+/** A Guest takes one Going spot, and one more for each Plus One. */
+const spotsTakenBy = (plusOnes: number) => 1 + plusOnes
 
 const fits = (spots: number, spotsLeft: number | null) => spotsLeft === null || spots <= spotsLeft
 

@@ -95,7 +95,7 @@ describe('Capacity, Waitlist and Plus One limit settings', () => {
 })
 
 describe('Plus Ones', () => {
-  it('records the Plus Ones a Going Guest brings, within the limit', async () => {
+  it('records the Plus Ones a Going Guest brings, within the Plus One limit', async () => {
     const host = await signUpUser()
     const guest = await signUpUser()
     const event = await createPublishedEvent(host.headers, { plusOneLimit: 2 })
@@ -106,7 +106,7 @@ describe('Plus Ones', () => {
     expect(answer.json()).toMatchObject({ viewerGuestStatus: 'Going', viewerPlusOnes: 2 })
   })
 
-  it('rejects more Plus Ones than the Event\'s limit', async () => {
+  it('rejects more Plus Ones than the Event\'s Plus One limit', async () => {
     const host = await signUpUser()
     const guest = await signUpUser()
     const event = await createPublishedEvent(host.headers, { plusOneLimit: 1 })
@@ -303,7 +303,7 @@ describe('Waitlist promotion', () => {
     expect((await viewEventPage(host.headers, event.id)).spotsLeft).toBe(0)
   })
 
-  it('keeps a Waitlisted Guest\'s place in line when they RSVP Going again', async () => {
+  it('keeps a Waitlisted Guest\'s place on the Waitlist when they RSVP Going again', async () => {
     const host = await signUpUser()
     const event = await createPublishedEvent(host.headers, { capacity: 1, waitlistEnabled: true })
     const [going] = await goingGuests(event.id, 1)
@@ -333,14 +333,49 @@ describe('Waitlist promotion', () => {
     expect(await Promise.all(waitlisted.map((guest) => guestStatusOf(guest, event.id)))).toEqual(['Going', 'Going', 'Going'])
   })
 
-  it('moves no Going Guest to the Waitlist when the Host lowers the Capacity', async () => {
+  it('promotes no one when a Waitlisted Guest says they Can\'t Go', async () => {
     const host = await signUpUser()
-    const event = await createPublishedEvent(host.headers, { capacity: 3 })
+    const event = await createPublishedEvent(host.headers, { capacity: 1, waitlistEnabled: true })
+    await goingGuests(event.id, 1)
+    const leaving = await signUpUser()
+    const staying = await signUpUser()
+    await rsvp(leaving.headers, event.id, 'Going')
+    await rsvp(staying.headers, event.id, 'Going')
+
+    await rsvp(leaving.headers, event.id, 'Can\'t Go')
+
+    expect(await guestStatusOf(leaving, event.id)).toBe('Can\'t Go')
+    expect(await guestStatusOf(staying, event.id)).toBe('Waitlisted')
+    expect(await inbox(staying.headers)).toEqual([])
+  })
+})
+
+describe('Lowering Capacity', () => {
+  it('lets the Host lower the Capacity to exactly the spots Going Guests and their Plus Ones take', async () => {
+    const host = await signUpUser()
+    const event = await createPublishedEvent(host.headers, { capacity: 5, plusOneLimit: 1 })
+    const guest = await signUpUser()
+    await rsvp(guest.headers, event.id, 'Going', 1)
+
+    const answer = await editEvent(host.headers, event.id, { capacity: 2, plusOneLimit: 1 })
+
+    expect(answer.statusCode).toBe(200)
+    expect((await viewEventPage(host.headers, event.id)).spotsLeft).toBe(0)
+  })
+
+  it('rejects a Capacity below the spots Going Guests and their Plus Ones take, and moves no one to the Waitlist', async () => {
+    const host = await signUpUser()
+    const event = await createPublishedEvent(host.headers, { capacity: 3, waitlistEnabled: true })
     const guests = await goingGuests(event.id, 3)
 
-    await editEvent(host.headers, event.id, { capacity: 1 })
+    const answer = await editEvent(host.headers, event.id, { capacity: 1, waitlistEnabled: true })
 
+    expect(answer.statusCode).toBe(409)
+    expect(answer.json()).toEqual({
+      error: 'capacity_below_going',
+      message: 'Capacity can\'t be below the 3 spots Going Guests and their Plus Ones already take',
+    })
     expect(await Promise.all(guests.map((guest) => guestStatusOf(guest, event.id)))).toEqual(['Going', 'Going', 'Going'])
-    expect((await viewEventPage(host.headers, event.id)).spotsLeft).toBe(0)
+    expect(await viewEventPage(host.headers, event.id)).toMatchObject({ capacity: 3, spotsLeft: 0 })
   })
 })
