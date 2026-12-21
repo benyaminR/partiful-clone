@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm'
+import { and, inArray } from 'drizzle-orm'
 import type { ChipInCurrency } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
 import { chipIns, cities, collections, events, guests, interests, ticketTiers, users } from './schema.ts'
@@ -49,7 +49,7 @@ const SEED_EVENTS: SeedEvent[] = [
   { title: 'Vintage Market Sunday', city: 'New York', when: 17, tags: ['market', 'art'], offset: [3, -4] },
   { title: 'Yoga in the Park', city: 'New York', when: 19, tags: ['wellness', 'outdoors'], offset: [-3, 5] },
   { title: 'Indie Showcase at Bowery', city: 'New York', when: 22, tags: ['show', 'music'], offset: [0, -3], ticketCents: 2800 },
-  { title: 'Sylvester im Zentrum', city: 'Hamm', when: 'nye', tags: ['nye', 'party', 'open-bar'], offset: [1, 1], ticketCents: 7500 },
+  { title: 'Silvester im Zentrum', city: 'Hamm', when: 'nye', tags: ['nye', 'party', 'open-bar'], offset: [1, 1], ticketCents: 7500 },
   { title: 'Silvesterparty im Kurpark', city: 'Hamm', when: 'nye', tags: ['nye', 'party', 'outdoors'], offset: [-2, 2], ticketCents: 2500 },
   { title: 'Feuerwerk am Datteln-Hamm-Kanal', city: 'Hamm', when: 'nye', tags: ['nye', 'outdoors'], offset: [3, -1] },
   { title: 'Silvester-Raclette bei Freunden', city: 'Hamm', when: 'nye', tags: ['nye', 'food'], offset: [0, 3], chipIn: '12' },
@@ -88,6 +88,20 @@ const SEED_COLLECTIONS = [
 
 const isoDate = (date: Date) => date.toISOString().slice(0, 10)
 
+/** The wall-clock date and time in `timezone` at `instant`, read as if it were UTC. */
+function wallClockAsUtc(instant: number, timezone: string): number {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: timezone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
+  }).formatToParts(instant).map((part) => [part.type, Number(part.value)]))
+  return Date.UTC(parts.year!, parts.month! - 1, parts.day!, parts.hour!, parts.minute!, parts.second!)
+}
+
+/** The instant `hour`:00 falls in `timezone` on the given local date (`month` counts from 0 and `day` may overflow). */
+function atLocalTime(year: number, month: number, day: number, hour: number, timezone: string): Date {
+  const asUtc = Date.UTC(year, month, day, hour)
+  return new Date(asUtc - (wallClockAsUtc(asUtc, timezone) - asUtc))
+}
+
 /** Adds the Cities, Public Events, Collections and the last week's RSVP and Interested activity. Safe to run again. */
 export async function seedDiscovery(db: Database, seededUserEmails: string[]): Promise<void> {
   const now = Date.now()
@@ -100,19 +114,22 @@ export async function seedDiscovery(db: Database, seededUserEmails: string[]): P
     .onConflictDoNothing({ target: cities.name })
   const cityRows = await db.select().from(cities)
 
-  const hosts = await db.select({ id: users.id }).from(users)
+  const seededUsers = await db.select({ id: users.id }).from(users)
     .where(inArray(users.email, seededUserEmails)).orderBy(users.email)
+  const seededUserIds = seededUsers.map((user) => user.id)
 
   const existingTitles = new Set((await db.select({ title: events.title }).from(events)
-    .where(inArray(events.hostId, hosts.map((user) => user.id)))).map((event) => event.title))
+    .where(inArray(events.hostId, seededUserIds))).map((event) => event.title))
 
   for (const [index, seed] of SEED_EVENTS.entries()) {
     if (existingTitles.has(seed.title)) continue
     const city = CITIES.find((candidate) => candidate.name === seed.city)!
-    const day = seed.when === 'nye' ? Date.UTC(nyeYear, 11, 31, 21) : Math.floor(now / DAY_MS) * DAY_MS + seed.when * DAY_MS + 19 * HOUR_MS
-    const startsAt = new Date(day)
+    const today = new Date(wallClockAsUtc(now, city.timezone))
+    const startsAt = seed.when === 'nye'
+      ? atLocalTime(nyeYear, 11, 31, 21, city.timezone)
+      : atLocalTime(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() + seed.when, 19, city.timezone)
     const [event] = await db.insert(events).values({
-      hostId: hosts[index % hosts.length]!.id,
+      hostId: seededUsers[index % seededUsers.length]!.id,
       status: 'Published',
       title: seed.title,
       startsAt,
@@ -144,20 +161,20 @@ export async function seedDiscovery(db: Database, seededUserEmails: string[]): P
   }))).onConflictDoNothing({ target: collections.title })
 
   const seededEvents = await db.select({ id: events.id, title: events.title, hostId: events.hostId, visibility: events.visibility }).from(events)
-    .where(inArray(events.title, SEED_EVENTS.map((seed) => seed.title)))
+    .where(and(inArray(events.hostId, seededUserIds), inArray(events.title, SEED_EVENTS.map((seed) => seed.title))))
   const publicEvents = seededEvents.filter((event) => event.visibility === 'Public')
   const activityAt = (day: number, hour: number) => new Date(now - day * DAY_MS - hour * HOUR_MS)
   const rsvpRows: (typeof guests.$inferInsert)[] = []
   const interestRows: (typeof interests.$inferInsert)[] = []
   for (const [index, event] of publicEvents.entries()) {
     for (let k = 0; k < (index % 4) + 2; k++) {
-      const user = hosts[(index * 3 + k + 1) % hosts.length]!
+      const user = seededUsers[(index * 3 + k + 1) % seededUsers.length]!
       if (user.id === event.hostId) continue
       const at = activityAt((index + k) % 7, 1 + ((index * 5 + k * 7) % 20))
       rsvpRows.push({ eventId: event.id, userId: user.id, status: k % 3 === 2 ? 'Maybe' : 'Going', createdAt: at, statusChangedAt: at })
     }
     for (let k = 0; k < index % 3 + 1; k++) {
-      const user = hosts[(index * 7 + k + 2) % hosts.length]!
+      const user = seededUsers[(index * 7 + k + 2) % seededUsers.length]!
       if (user.id === event.hostId) continue
       interestRows.push({ eventId: event.id, userId: user.id, createdAt: activityAt((index + 2 * k + 1) % 7, 1 + ((index * 3 + k * 5) % 20)) })
     }

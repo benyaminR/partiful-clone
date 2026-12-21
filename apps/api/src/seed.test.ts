@@ -75,6 +75,19 @@ describe('seedDatabase discovery data', () => {
     }
   })
 
+  it('starts each Event at a local evening time in its City\'s timezone', async () => {
+    await seedDatabase(db)
+
+    const rows = await db.select({ title: events.title, startsAt: events.startsAt, timezone: events.timezone }).from(events)
+      .where(and(inArray(events.id, seededEventIds()), inArray(events.title, ['Rooftop NYE Countdown', 'Silvester im Zentrum', 'Sunday Run Club'])))
+    const localTime = (row: (typeof rows)[number]) => new Intl.DateTimeFormat('en-US', { timeZone: row.timezone, month: 'numeric', day: 'numeric', hour: 'numeric', hourCycle: 'h23' }).format(row.startsAt)
+
+    expect(rows.find((row) => row.title === 'Rooftop NYE Countdown')).toMatchObject({ timezone: 'America/New_York' })
+    expect(localTime(rows.find((row) => row.title === 'Rooftop NYE Countdown')!)).toBe('12/31, 21')
+    expect(localTime(rows.find((row) => row.title === 'Silvester im Zentrum')!)).toBe('12/31, 21')
+    expect(localTime(rows.find((row) => row.title === 'Sunday Run Club')!)).toMatch(/, 19$/)
+  })
+
   it('makes some Public Events ticketed and some Chip In, and a few Private', async () => {
     await seedDatabase(db)
 
