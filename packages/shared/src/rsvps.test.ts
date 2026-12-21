@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { GUEST_STATUSES, eventPageSchema, rsvpRequestSchema } from './rsvps.ts'
+import { GUEST_STATUSES, RSVP_BUTTON_STYLES, eventPageSchema, rsvpOptionsRequestSchema, rsvpRequestSchema } from './rsvps.ts'
 
 describe('GUEST_STATUSES', () => {
   it('lists every Guest Status', () => {
@@ -36,6 +36,7 @@ describe('eventPageSchema', () => {
     cover: null,
     link: 'partiful-clone://e/6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
     acceptsRsvps: true,
+    rsvpOptions: { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null },
     viewerGuestStatus: 'Going',
     guestListPreview: {
       counts: { Invited: 0, Going: 1, Maybe: 0, 'Can\'t Go': 0, Pending: 0, Declined: 0, Waitlisted: 0 },
@@ -59,8 +60,40 @@ describe('eventPageSchema', () => {
     expect(eventPageSchema.parse({ ...page, viewerGuestStatus: null }).viewerGuestStatus).toBeNull()
   })
 
+  it('accepts RSVP Options with an RSVP Deadline', () => {
+    const rsvpOptions = { isMaybeEnabled: false, rsvpButtonStyle: 'Hearts', rsvpDeadline: '2027-01-15T12:00:00.000Z' }
+    expect(eventPageSchema.parse({ ...page, rsvpOptions }).rsvpOptions).toEqual(rsvpOptions)
+  })
+
   it('rejects counts that miss a Guest Status', () => {
     const { Waitlisted: _, ...counts } = page.guestListPreview.counts
     expect(eventPageSchema.safeParse({ ...page, guestListPreview: { ...page.guestListPreview, counts } }).success).toBe(false)
+  })
+})
+
+describe('RSVP_BUTTON_STYLES', () => {
+  it('lists every RSVP Button Style', () => {
+    expect(RSVP_BUTTON_STYLES).toEqual(['Classic', 'Hearts', 'Emojis'])
+  })
+})
+
+describe('rsvpOptionsRequestSchema', () => {
+  it('accepts RSVP Options with an RSVP Deadline, normalised to UTC', () => {
+    expect(rsvpOptionsRequestSchema.parse({ isMaybeEnabled: false, rsvpButtonStyle: 'Emojis', rsvpDeadline: '2027-01-15T07:00:00-05:00' }))
+      .toEqual({ isMaybeEnabled: false, rsvpButtonStyle: 'Emojis', rsvpDeadline: '2027-01-15T12:00:00.000Z' })
+  })
+
+  it('accepts no RSVP Deadline', () => {
+    expect(rsvpOptionsRequestSchema.parse({ isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null }).rsvpDeadline).toBeNull()
+  })
+
+  it('rejects an RSVP Button Style that is not one of the styles', () => {
+    expect(rsvpOptionsRequestSchema.safeParse({ isMaybeEnabled: true, rsvpButtonStyle: 'Stars', rsvpDeadline: null }).error?.issues[0]?.message)
+      .toBe('Pick one of the RSVP Button Styles')
+  })
+
+  it('rejects an RSVP Deadline that is not a date and time', () => {
+    expect(rsvpOptionsRequestSchema.safeParse({ isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: 'tomorrow' }).error?.issues[0]?.message)
+      .toBe('Pick a date and time')
   })
 })

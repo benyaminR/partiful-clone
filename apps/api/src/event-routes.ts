@@ -6,6 +6,7 @@ import {
   createEventRequestSchema,
   eventLink,
   pickPosterRequestSchema,
+  rsvpOptionsRequestSchema,
   rsvpRequestSchema,
   updateEventRequestSchema,
   type ApiError,
@@ -22,13 +23,14 @@ import { displayNameOf, readGuestListPreview, readGuestStatus, rsvp } from './gu
 import { IMAGE_CONTENT_TYPES } from './images.ts'
 import { notify } from './notifications.ts'
 import type { ObjectStorage } from './object-storage.ts'
+import { haveRsvpsClosed, type RsvpSettings, readRsvpSettings, saveRsvpOptions } from './rsvp-options.ts'
 import { events, guests, users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /** Create, edit, publish, cancel, delete, view and RSVP to Events, set their Covers, and show the Events of each Home tab. */
-export function registerEventRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string, objectStorage: ObjectStorage): void {
+export function registerEventRoutes(app: FastifyInstance, db: Database, accessTokenSecret: string, objectStorage: ObjectStorage, clock: () => Date): void {
   /** The signed-in User, or `undefined` after answering 401. */
   async function requireSignedInUser(authorization: string | undefined, reply: FastifyReply): Promise<SessionUser | undefined> {
     const user = await readSignedInUser(authorization, accessTokenSecret)
@@ -85,26 +87,10 @@ export function registerEventRoutes(app: FastifyInstance, db: Database, accessTo
     if (user === undefined) return reply
 
     const event = await findVisibleEvent(db, request.params.id, user)
-    return event === undefined ? reply.code(404).send(EVENT_NOT_FOUND) : toEventPage(db, event, user)
+    return event === undefined ? reply.code(404).send(EVENT_NOT_FOUND) : toEventPage(db, event, user, clock())
   })
 
-  app.post<{ Params: { id: string } }>('/events/:id/rsvp', async (request, reply) => {
-    const user = await requireSignedInUser(request.headers.authorization, reply)
-    if (user === undefined) return reply
-
-    const event = await findVisibleEvent(db, request.params.id, user)
-    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
-    const parsed = rsvpRequestSchema.safeParse(request.body)
-    if (!parsed.success) {
-      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
-    }
-    if (!acceptsRsvps(event, new Date())) {
-      return reply.code(409).send({ error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' } satisfies ApiError)
-    }
-
-    await rsvp(db, { eventId: event.id, userId: user.id, guestStatus: parsed.data.guestStatus })
-    return toEventPage(db, event, user)
-  })
+  registerRsvpRoutes(app, db, clock, requireSignedInUser)
 
   registerCancelAndDeleteRoutes(app, db, objectStorage, requireSignedInUser)
   registerCoverRoutes(app, db, objectStorage, requireSignedInUser)
@@ -156,6 +142,54 @@ function registerCancelAndDeleteRoutes(app: FastifyInstance, db: Database, objec
     const [deleted] = await db.delete(events).where(eq(events.id, event.id)).returning({ coverUploadKey: events.coverUploadKey })
     if (deleted?.coverUploadKey) await objectStorage.deleteObject(coverStorageKey(deleted.coverUploadKey))
     return reply.code(204).send()
+  })
+}
+
+/** Save an Event's RSVP Options and RSVP to it, enforcing its RSVP Deadline and whether Maybe is enabled. */
+function registerRsvpRoutes(
+  app: FastifyInstance,
+  db: Database,
+  clock: () => Date,
+  requireSignedInUser: RequireSignedInUser,
+): void {
+  app.put<{ Params: { id: string } }>('/events/:id/rsvp-options', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    if (event.viewerRole === null) return reply.code(403).send(NOT_A_HOST)
+
+    const parsed = rsvpOptionsRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+
+    await saveRsvpOptions(db, event.id, parsed.data, clock())
+    return toEventPage(db, event, user, clock())
+  })
+
+  app.post<{ Params: { id: string } }>('/events/:id/rsvp', async (request, reply) => {
+    const user = await requireSignedInUser(request.headers.authorization, reply)
+    if (user === undefined) return reply
+
+    const event = await findVisibleEvent(db, request.params.id, user)
+    if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND)
+    const parsed = rsvpRequestSchema.safeParse(request.body)
+    if (!parsed.success) {
+      return reply.code(400).send({ error: 'invalid_request', message: parsed.error.issues[0]?.message ?? 'The request is invalid' } satisfies ApiError)
+    }
+    const now = clock()
+    const rsvpSettings = await readRsvpSettings(db, event.id)
+    if (!acceptsRsvps(event, rsvpSettings, now)) {
+      return reply.code(409).send({ error: 'rsvps_closed', message: 'This Event isn\'t accepting RSVPs' } satisfies ApiError)
+    }
+    if (parsed.data.guestStatus === 'Maybe' && !rsvpSettings.rsvpOptions.isMaybeEnabled) {
+      return reply.code(409).send({ error: 'maybe_disabled', message: 'This Event offers only Going and Can\'t Go' } satisfies ApiError)
+    }
+
+    await rsvp(db, { eventId: event.id, userId: user.id, guestStatus: parsed.data.guestStatus })
+    return toEventPage(db, event, user, now)
   })
 }
 
@@ -294,8 +328,9 @@ function isPast(event: Event, now: Date): boolean {
   return end <= now
 }
 
-/** Only Published, non-Past Events accept RSVPs. */
-const acceptsRsvps = (event: Event, now: Date): boolean => event.status === 'Published' && !isPast(event, now)
+/** Only Published, non-Past Events whose RSVP Deadline has not passed accept RSVPs. */
+const acceptsRsvps = (event: Event, rsvpSettings: RsvpSettings, now: Date): boolean =>
+  event.status === 'Published' && !isPast(event, now) && !haveRsvpsClosed(rsvpSettings, now)
 
 /** The SQL twin of `!isPast(event, now())`. */
 const isNotPast = gt(sql`coalesce(${events.endsAt}, ${events.startsAt} + make_interval(hours => ${DEFAULT_EVENT_HOURS}))`, sql`now()`)
@@ -309,11 +344,13 @@ const isGuestOf = (db: Database, user: SessionUser, statuses: GuestStatus[]) => 
 const selectHomeEvents = (db: Database, viewer: SessionUser, where: SQL | undefined) =>
   selectEvents(db).where(where).orderBy(asc(events.startsAt), asc(events.createdAt)).then((rows) => rows.map((row) => toEvent(row, viewer)))
 
-async function toEventPage(db: Database, event: Event, viewer: SessionUser): Promise<EventPage> {
+async function toEventPage(db: Database, event: Event, viewer: SessionUser, now: Date): Promise<EventPage> {
+  const rsvpSettings = await readRsvpSettings(db, event.id)
   return {
     ...event,
     link: eventLink(event.id),
-    acceptsRsvps: acceptsRsvps(event, new Date()),
+    acceptsRsvps: acceptsRsvps(event, rsvpSettings, now),
+    rsvpOptions: rsvpSettings.rsvpOptions,
     viewerGuestStatus: await readGuestStatus(db, event.id, viewer.id),
     guestListPreview: await readGuestListPreview(db, event.id),
     ...await readCustomFieldsAndSections(db, event.id),

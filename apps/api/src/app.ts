@@ -6,6 +6,8 @@ import { createNominatimLocationSearch, type LocationSearch } from './location-s
 import { registerLocationRoutes } from './location-routes.ts'
 import { createObjectStorage, type ObjectStorage } from './object-storage.ts'
 import { registerProfileRoutes } from './profile-routes.ts'
+import { closeRsvpsPastDeadline } from './rsvp-options.ts'
+import { createScheduler } from './scheduler.ts'
 import { readConfig } from './config.ts'
 import { registerEventRoutes } from './event-routes.ts'
 import { registerEventPreviewRoutes } from './event-preview-routes.ts'
@@ -19,17 +21,23 @@ export interface AppDependencies {
   accessTokenSecret?: string
   objectStorage?: ObjectStorage
   locationSearch?: LocationSearch
+  /** The time the API runs at: when RSVP Deadlines pass. */
+  clock?: () => Date
 }
 
-/** The Fastify app with every route, built over its dependencies so tests can inject their own. */
+/** How often the scheduler runs its jobs by default. */
+const SCHEDULER_INTERVAL_MS = 30_000
+
+/** The Fastify app with every route and the scheduler's jobs, built over its dependencies so tests can inject their own. */
 export function buildApp(
   {
     sql,
     accessTokenSecret = readConfig().accessTokenSecret,
     objectStorage = createObjectStorage(readConfig().objectStorage),
     locationSearch = createNominatimLocationSearch(readConfig().nominatim),
+    clock = () => new Date(),
   }: AppDependencies,
-  { logger = false } = {},
+  { logger = false, schedulerIntervalMs = SCHEDULER_INTERVAL_MS } = {},
 ): FastifyInstance {
   const app = Fastify({ logger })
   const db = drizzle(sql, { schema })
@@ -43,11 +51,21 @@ export function buildApp(
   app.addContentTypeParser(IMAGE_CONTENT_TYPES, { parseAs: 'buffer', bodyLimit: MAX_IMAGE_BYTES }, (_request, body, done) => done(null, body))
 
   registerAuthRoutes(app, db, accessTokenSecret)
-  registerEventRoutes(app, db, accessTokenSecret, objectStorage)
+  registerEventRoutes(app, db, accessTokenSecret, objectStorage, clock)
   registerEventPreviewRoutes(app, db)
   registerProfileRoutes(app, db, accessTokenSecret, objectStorage)
   registerLocationRoutes(app, accessTokenSecret, locationSearch)
   registerNotificationRoutes(app, db, accessTokenSecret)
+
+  // The scheduler runs while the app is ready, and stops with it.
+  const scheduler = createScheduler({
+    jobs: [closeRsvpsPastDeadline(db)],
+    intervalMs: schedulerIntervalMs,
+    clock,
+    onError: (job, error) => app.log.error({ err: error }, `Job failed: ${job.name}`),
+  })
+  app.addHook('onReady', async () => { scheduler.start() })
+  app.addHook('onClose', async () => { await scheduler.stop() })
 
   return app
 }

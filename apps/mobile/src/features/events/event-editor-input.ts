@@ -107,7 +107,7 @@ export const typeLocation = (input: EventEditorInput, locationText: string): Eve
   ({ ...input, locationText, locationCoordinates: null })
 
 /** The `YYYY-MM-DD` date and `HH:MM` time `timezone`'s wall clock shows at the UTC instant `instant`. */
-function toWallClock(instant: string, timezone: string): { date: string, time: string } {
+export function toWallClock(instant: string, timezone: string): { date: string, time: string } {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone: timezone, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
   }).formatToParts(new Date(instant))
@@ -115,7 +115,7 @@ function toWallClock(instant: string, timezone: string): { date: string, time: s
   return { date: `${part('year')}-${part('month')}-${part('day')}`, time: `${part('hour')}:${part('minute')}` }
 }
 
-function readDate(text: string): { year: number, month: number, day: number } | undefined {
+export function readDate(text: string): { year: number, month: number, day: number } | undefined {
   const match = text.trim().match(/^(\d{4})-(\d{2})-(\d{2})$/)
   if (match === null) return undefined
   const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
@@ -123,7 +123,7 @@ function readDate(text: string): { year: number, month: number, day: number } | 
   return date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? { year, month, day } : undefined
 }
 
-function readTime(text: string): { hour: number, minute: number } | undefined {
+export function readTime(text: string): { hour: number, minute: number } | undefined {
   const match = text.trim().match(/^(\d{1,2}):(\d{2})$/)
   if (match === null) return undefined
   const [hour, minute] = [Number(match[1]), Number(match[2])]

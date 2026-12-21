@@ -82,17 +82,25 @@ export {
   type UserProfile,
 } from './profile.ts'
 export {
+  DEFAULT_RSVP_BUTTON_STYLE,
   GUEST_STATUSES,
+  RSVP_BUTTON_STYLES,
   RSVP_GUEST_STATUSES,
   eventPageSchema,
   guestListPreviewSchema,
   guestSchema,
   guestStatusSchema,
+  rsvpButtonStyleSchema,
+  rsvpOptionsRequestSchema,
+  rsvpOptionsSchema,
   rsvpRequestSchema,
   type EventPage,
   type Guest,
   type GuestListPreview,
   type GuestStatus,
+  type RsvpButtonStyle,
+  type RsvpOptions,
+  type RsvpOptionsRequest,
   type RsvpRequest,
 } from './rsvps.ts'
 export {
