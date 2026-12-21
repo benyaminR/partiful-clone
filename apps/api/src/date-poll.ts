@@ -1,4 +1,4 @@
-import { and, asc, count, eq, inArray, ne, sql } from 'drizzle-orm'
+import { and, asc, count, eq, exists, inArray, isNotNull, ne, not, sql, type SQL } from 'drizzle-orm'
 import type { z } from 'zod'
 import { formatEventTime, type DatePoll, type datePollRequestSchema, type Event } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
@@ -14,7 +14,7 @@ export async function saveDatePoll(db: Database, eventId: string, { options }: z
     .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
   return db.transaction(async (tx) => {
     const current = await lockDatePollOptions(tx, eventId)
-    if (current.some(({ pickedAt }) => pickedAt !== null)) return { kind: 'Winner picked' }
+    if (hasWinner(current)) return { kind: 'Winner picked' }
     await tx.delete(datePollOptions).where(eq(datePollOptions.eventId, eventId))
     await tx.insert(datePollOptions).values(soonestFirst.map((option) => ({ eventId, ...option })))
     await tx.update(events).set(soonestFirst[0]!).where(eq(events.id, eventId))
@@ -26,7 +26,7 @@ export async function saveDatePoll(db: Database, eventId: string, { options }: z
 export async function removeDatePoll(db: Database, eventId: string): Promise<{ kind: 'Removed' } | { kind: 'Winner picked' }> {
   return db.transaction(async (tx) => {
     const current = await lockDatePollOptions(tx, eventId)
-    if (current.some(({ pickedAt }) => pickedAt !== null)) return { kind: 'Winner picked' }
+    if (hasWinner(current)) return { kind: 'Winner picked' }
     await tx.delete(datePollOptions).where(eq(datePollOptions.eventId, eventId))
     return { kind: 'Removed' }
   })
@@ -35,6 +35,9 @@ export async function removeDatePoll(db: Database, eventId: string): Promise<{ k
 /** The Event's Date Poll Options, locked until the transaction ends. */
 const lockDatePollOptions = (tx: Transaction, eventId: string) =>
   tx.select().from(datePollOptions).where(eq(datePollOptions.eventId, eventId)).for('update')
+
+/** Whether the Host picked one of the Date Poll Options as the winner. */
+const hasWinner = (options: { pickedAt: Date | null }[]): boolean => options.some(({ pickedAt }) => pickedAt !== null)
 
 /** The Event's Date Poll as `viewerId` sees it, or `null` when the Event has a fixed date. */
 export async function readDatePoll(db: Database, eventId: string, viewerId: string): Promise<DatePoll | null> {
@@ -64,8 +67,14 @@ export async function readDatePoll(db: Database, eventId: string, viewerId: stri
 /** Whether the Event shows "Date TBD": it has a Date Poll without a picked Date Poll Option. */
 export async function isDateTbd(db: Database, eventId: string): Promise<boolean> {
   const options = await db.select({ pickedAt: datePollOptions.pickedAt }).from(datePollOptions).where(eq(datePollOptions.eventId, eventId))
-  return options.length > 0 && options.every(({ pickedAt }) => pickedAt === null)
+  return options.length > 0 && !hasWinner(options)
 }
+
+/** The SQL twin of `isDateTbd` for the `events` row a query selects: it has Date Poll Options and none is picked. */
+export const isEventDateTbd = (db: Database): SQL<boolean> => and(
+  exists(db.select({ id: datePollOptions.id }).from(datePollOptions).where(eq(datePollOptions.eventId, events.id))),
+  not(exists(db.select({ id: datePollOptions.id }).from(datePollOptions).where(and(eq(datePollOptions.eventId, events.id), isNotNull(datePollOptions.pickedAt))))),
+)!.mapWith(Boolean)
 
 /** What became of a User's Date Poll Votes. */
 export type VoteOutcome = { kind: 'Saved' } | { kind: 'No Date Poll' } | { kind: 'Date Poll Option not found' } | { kind: 'Winner picked' }
@@ -75,7 +84,7 @@ export async function saveDatePollVotes(db: Database, eventId: string, userId: s
   return db.transaction(async (tx) => {
     const options = await lockDatePollOptions(tx, eventId)
     if (options.length === 0) return { kind: 'No Date Poll' }
-    if (options.some(({ pickedAt }) => pickedAt !== null)) return { kind: 'Winner picked' }
+    if (hasWinner(options)) return { kind: 'Winner picked' }
     const pollOptionIds = options.map(({ id }) => id)
     if (optionIds.some((id) => !pollOptionIds.includes(id))) return { kind: 'Date Poll Option not found' }
 
@@ -99,7 +108,7 @@ export async function pickDatePollWinner(db: Database, event: Pick<Event, 'id' |
     const options = await lockDatePollOptions(tx, eventId)
     const winner = options.find(({ id }) => id === optionId)
     if (winner === undefined) return { kind: 'Date Poll Option not found' }
-    if (options.some(({ pickedAt }) => pickedAt !== null)) return { kind: 'Winner picked' }
+    if (hasWinner(options)) return { kind: 'Winner picked' }
 
     await tx.update(datePollOptions).set({ pickedAt: sql`now()` }).where(eq(datePollOptions.id, winner.id))
     await tx.update(events).set({ startsAt: winner.startsAt, endsAt: winner.endsAt }).where(eq(events.id, eventId))

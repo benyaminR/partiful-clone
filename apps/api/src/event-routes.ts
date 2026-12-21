@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { FastifyInstance, FastifyReply } from 'fastify'
-import { and, asc, desc, eq, exists, gt, inArray, isNotNull, ne, not, or, sql, type SQL } from 'drizzle-orm'
+import { and, asc, desc, eq, exists, gt, inArray, ne, not, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import {
   addCohostRequestSchema,
@@ -38,7 +38,7 @@ import { cloneEvent } from './clone.ts'
 import { addCohost, findEventOfCohostLink, joinAsCohost, readManageHosts, removeCohost, setCohostLink } from './cohosts.ts'
 import { readCustomFieldsAndSections, replaceCustomFieldsAndSections } from './custom-fields.ts'
 import type { Database } from './database.ts'
-import { pickDatePollWinner, readDatePoll, removeDatePoll, saveDatePoll, saveDatePollVotes } from './date-poll.ts'
+import { isEventDateTbd, pickDatePollWinner, readDatePoll, removeDatePoll, saveDatePoll, saveDatePollVotes } from './date-poll.ts'
 import {
   countSpotsLeft, countSpotsTaken, decidePendingGuest, displayNameOf, guestStatusesShownTo, lockEvent, promoteWaitlist, readApprovalQueue, readGuest, readGuestList,
   readGuestListPreview, rsvp, type RsvpOutcome,
@@ -49,7 +49,7 @@ import type { ObjectStorage } from './object-storage.ts'
 import { photoStorageKey } from './photo-album.ts'
 import { checkAnswers, readQuestionnaire, readQuestionnaireResponses, readViewerAnswers, saveQuestionnaire, toQuestionnaireCsv } from './questionnaire.ts'
 import { haveRsvpsClosed, type RsvpSettings, readRsvpSettings, saveRsvpOptions } from './rsvp-options.ts'
-import { datePollOptions, eventCohosts, events, guests, photos, users } from './schema.ts'
+import { eventCohosts, events, guests, photos, users } from './schema.ts'
 import { readSignedInUser } from './sessions.ts'
 import { type CheckoutOutcome, checkOutTickets, countTicketsOf, readTicketTiers, type SaveTicketTiersOutcome, saveTicketTiers } from './tickets.ts'
 
@@ -963,7 +963,7 @@ async function findEvent(db: Database, id: string, viewer: SessionUser): Promise
 
 /** Events with their Host's email, whether `viewer` is a Cohost of each, `viewer`'s Guest Status on each, and whether each shows "Date TBD". */
 const selectEvents = (db: Database, viewer: SessionUser) => db.select({
-  event: events, hostEmail: users.email, isViewerCohost: isCohostOf(db, viewer), viewerGuestStatus: guests.status, isDateTbd: isDateTbd(db),
+  event: events, hostEmail: users.email, isViewerCohost: isCohostOf(db, viewer), viewerGuestStatus: guests.status, isDateTbd: isEventDateTbd(db),
 })
   .from(events)
   .innerJoin(users, eq(users.id, events.hostId))
@@ -974,12 +974,6 @@ const isCohostOf = (db: Database, user: SessionUser) => exists(
   db.select({ userId: eventCohosts.userId }).from(eventCohosts)
     .where(and(eq(eventCohosts.eventId, events.id), eq(eventCohosts.userId, user.id))),
 ).mapWith(Boolean)
-
-/** Whether the Event has a Date Poll and no picked Date Poll Option. */
-const isDateTbd = (db: Database) => and(
-  exists(db.select({ id: datePollOptions.id }).from(datePollOptions).where(eq(datePollOptions.eventId, events.id))),
-  not(exists(db.select({ id: datePollOptions.id }).from(datePollOptions).where(and(eq(datePollOptions.eventId, events.id), isNotNull(datePollOptions.pickedAt))))),
-)!.mapWith(Boolean)
 
 type EventRow = { event: typeof events.$inferSelect, hostEmail: string, isViewerCohost: boolean, viewerGuestStatus: GuestStatus | null, isDateTbd: boolean }
 

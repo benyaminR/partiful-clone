@@ -278,4 +278,30 @@ describe('the scheduler', () => {
 
     expect(await autoRemindersReceived(guest.headers)).toEqual([{ eventId: due.id, text: RSVP_REMINDER_TEXT }])
   })
+
+  it('sends no Auto-Reminder while the Event shows Date TBD, and sends it once the Host picks the date', async () => {
+    const host = await signUpUser()
+    const guest = await signUpUser()
+    const event = await createPublishedEvent(host.headers, fromNow(5 * HOUR + MINUTE))
+    await rsvp(guest.headers, event.id, 'Going')
+    const options = [{ startsAt: fromNow(5 * HOUR + MINUTE) }, { startsAt: fromNow(5 * HOUR + 2 * MINUTE) }]
+    await app.inject({ method: 'PUT', url: `/events/${event.id}/date-poll`, headers: host.headers, payload: { options } })
+    await setAutoReminders(host.headers, event.id, startReminderOnly(5))
+
+    // An Auto-Reminder due alongside it: once it arrives, the scheduler has passed over the Date TBD Event.
+    const due = await createPublishedEvent(host.headers, fromNow(5 * HOUR + MINUTE))
+    await rsvp(guest.headers, due.id, 'Going')
+    await setAutoReminders(host.headers, due.id, startReminderOnly(5))
+    await runSchedulerTwoMinutesLater(async () => expect(await autoRemindersReceived(guest.headers)).toHaveLength(1))
+    expect(await autoRemindersReceived(guest.headers)).toEqual([{ eventId: due.id, text: START_REMINDER_TEXT }])
+
+    const page = (await app.inject({ method: 'GET', url: `/events/${event.id}`, headers: host.headers })).json()
+    await app.inject({ method: 'POST', url: `/events/${event.id}/date-poll/winner`, headers: host.headers, payload: { optionId: page.datePoll.options[0].id } })
+    await runSchedulerTwoMinutesLater(async () => expect(await autoRemindersReceived(guest.headers)).toHaveLength(2))
+
+    expect(await autoRemindersReceived(guest.headers)).toEqual([
+      { eventId: due.id, text: START_REMINDER_TEXT },
+      { eventId: event.id, text: START_REMINDER_TEXT },
+    ])
+  })
 })

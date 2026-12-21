@@ -331,4 +331,16 @@ describe('Date Poll', () => {
     expect(page.body).toContain('Date TBD')
     expect(page.body).not.toContain('Jan 22')
   })
+
+  it('serves no Calendar File while the Event shows Date TBD, and one with the date the Host picks', async () => {
+    const host = await signUpUser()
+    const { event, fridayId } = await createPolledEvent(host.headers)
+
+    expect((await app.inject({ method: 'GET', url: `/e/${event.id}/calendar.ics` })).statusCode).toBe(404)
+    await pickWinner(host.headers, event.id, fridayId)
+    const calendarFile = await app.inject({ method: 'GET', url: `/e/${event.id}/calendar.ics` })
+
+    expect(calendarFile.statusCode).toBe(200)
+    expect(calendarFile.body).toContain('DTSTART:20270123T000000Z')
+  })
 })

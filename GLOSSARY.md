@@ -174,11 +174,11 @@ The maximum number of Going spots on an Event, Plus Ones included. Unlimited by 
 _Avoid_: Limit, max guests
 
 **Date Poll**:
-A set of candidate dates Guests vote on before the Host picks one; the Event shows "Date TBD" until then. A Host or Cohost chooses "Poll your guests" instead of a fixed date and adds 2 to 10 Date Poll Options; picking the winner sets the Event's date, posts a Date Poll Result Post and closes the Date Poll for good.
+The dates, its Date Poll Options, that Guests vote on before the Host picks one; the Event shows "Date TBD" until then. A Host or Cohost chooses "Poll your guests" instead of a fixed date and adds 2 to 10 Date Poll Options; picking the winner sets the Event's date, posts a Date Poll Result Post and closes the Date Poll for good.
 _Avoid_: Vote (as a name for the Date Poll itself), survey
 
 **Date Poll Option**:
-One candidate date of a Date Poll: a start and an optional end. Until the winner is picked the Event takes its soonest Date Poll Option's date, so it sorts and turns Past by it.
+One date a Date Poll offers: a start and an optional end. Until the winner is picked the Event takes its soonest Date Poll Option's date, so it sorts and turns Past by it.
 _Avoid_: Choice, candidate, slot
 
 **Date Poll Vote**:
@@ -186,7 +186,7 @@ A User's mark on a Date Poll Option that works for them. Anyone who can see a Pu
 _Avoid_: Ballot, response
 
 **Date TBD**:
-What an Event shows in place of its date and time while its Date Poll has no winner.
+What an Event shows in place of its date and time while its Date Poll has no winner. It has no Calendar File and sends no Auto-Reminders until then.
 
 ## RSVPs
 

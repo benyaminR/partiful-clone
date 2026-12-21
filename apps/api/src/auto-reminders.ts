@@ -1,6 +1,7 @@
-import { and, eq, gt, inArray, isNull, lte, or, sql } from 'drizzle-orm'
+import { and, eq, gt, inArray, isNull, lte, not, or, sql } from 'drizzle-orm'
 import { DEFAULT_AUTO_REMINDERS, type AutoReminders, type AutoRemindersRequest, type GuestStatus } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
+import { isEventDateTbd } from './date-poll.ts'
 import { notify, type Transaction } from './notifications.ts'
 import type { Job } from './scheduler.ts'
 import { autoReminders, events, guests } from './schema.ts'
@@ -28,7 +29,8 @@ export async function saveAutoReminders(db: Database, eventId: string, { rsvpRem
 }
 
 /**
- * The scheduler's job that sends every Auto-Reminder due at `now` on a Published Event that has not started: the RSVP
+ * The scheduler's job that sends every Auto-Reminder due at `now` on a Published Event that has not started and does not
+ * show "Date TBD" (its date is only its soonest Date Poll Option's until the Host picks one): the RSVP
  * Reminder (unless RSVPs are closed) to the Invited and Maybe Guests, the Start Reminder to the Going Guests.
  * Marking an Auto-Reminder sent and notifying its Guests happen together, and a reminder already marked sent is passed
  * over, so each is sent once even when several APIs run the scheduler at the same time.
@@ -37,7 +39,7 @@ export const sendDueAutoReminders = (db: Database): Job => ({
   name: 'Send due Auto-Reminders',
   async run(now) {
     await db.transaction(async (tx) => {
-      const isUpcoming = and(eq(autoReminders.eventId, events.id), eq(events.status, 'Published'), gt(events.startsAt, now))
+      const isUpcoming = and(eq(autoReminders.eventId, events.id), eq(events.status, 'Published'), gt(events.startsAt, now), not(isEventDateTbd(db)))
 
       const dueRsvpReminders = await tx.update(autoReminders).set({ rsvpReminderSentAt: now }).from(events).where(and(
         isUpcoming,

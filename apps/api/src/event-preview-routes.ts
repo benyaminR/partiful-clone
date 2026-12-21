@@ -33,6 +33,8 @@ export function registerEventPreviewRoutes(app: FastifyInstance, db: Database): 
   app.get<{ Params: { id: string } }>(calendarFilePath(':id'), async (request, reply) => {
     const event = await findPreviewedEvent(db, request.params.id)
     if (event === undefined) return reply.code(404).type('text/plain; charset=utf-8').send('This Event does not exist')
+    // Until the Host picks the Date Poll's winner the Event's date is only a placeholder, so there is nothing to add yet.
+    if (await isDateTbd(db, event.id)) return reply.code(404).type('text/plain; charset=utf-8').send('This Event\'s date is TBD')
     return reply.type('text/calendar; charset=utf-8')
       .header('content-disposition', 'inline; filename="event.ics"')
       .send(renderCalendarFile(event, new Date()))

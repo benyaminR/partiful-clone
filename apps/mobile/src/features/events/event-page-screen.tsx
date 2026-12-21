@@ -21,6 +21,7 @@ import { GetTicketsModal } from './get-tickets-modal'
 import { formatGuestCounts, initialsOf } from './guest-list-preview'
 import { EventShareButtons } from './event-share-buttons'
 import { HostActionBar, MoreMenu } from './host-action-bar'
+import { moreMenuEntries } from './more-menu-entries'
 import { formatSpotsLeft, stepPlusOnes } from './plus-ones'
 import { asksQuestionnaire } from './questionnaire-answers'
 import { QuestionnaireSheet } from './questionnaire-sheet'
@@ -110,7 +111,7 @@ export function EventPageScreen() {
         )}
         {/* Keyed on the viewer's Guest Status, which decides whether they may comment, so an RSVP reads the feed again; and on the Date Poll's winner, whose pick posts to it. */}
         <ActivityFeedSection key={`${event.viewerGuestStatus ?? 'none'}-${event.datePoll?.winningOptionId ?? 'none'}`} eventId={event.id} />
-        {event.viewerRole === null && <GuestMoreButton event={event} onChange={setEvent} />}
+        {event.viewerRole === null && moreMenuEntries(event).length > 0 && <GuestMoreButton event={event} onChange={setEvent} />}
         {event.status === 'Published' && (
           <View style={eventStyles.linkBox}>
             <Text style={eventStyles.label}>Event link</Text>
@@ -128,7 +129,7 @@ export function EventPageScreen() {
   )
 }
 
-/** For a viewer without the Host Action Bar: the More button that opens their More menu (Add to calendar, Mute Event). */
+/** For a viewer without the Host Action Bar: the More button that opens their More menu (Add to calendar, Mute Event), unless it has no entries. */
 function GuestMoreButton({ event, onChange }: { event: EventPage, onChange: (event: EventPage) => void }) {
   const [isOpen, setIsOpen] = useState(false)
   return (
