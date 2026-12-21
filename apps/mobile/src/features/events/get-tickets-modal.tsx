@@ -60,7 +60,7 @@ export function GetTicketsModal({ event, isVisible, isBuying, message, onClose, 
               <Text testID="get-tickets-total" style={eventStyles.detail}>Total: {formatTicketPrice(tier.priceCents * shownQuantity, tier.currency)}</Text>
             </>
           )}
-          <Text style={eventStyles.hint}>Demo checkout: no payment is taken. Your Tickets make you Going.</Text>
+          <Text style={eventStyles.hint}>Mock checkout: no money changes hands. Your Tickets make you Going.</Text>
           {message !== undefined && <Text testID="get-tickets-message" style={eventStyles.error}>{message}</Text>}
           <Pressable
             testID="get-tickets-buy" accessibilityRole="button" disabled={tier === undefined || isBuying}

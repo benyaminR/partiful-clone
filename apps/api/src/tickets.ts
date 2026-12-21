@@ -79,7 +79,7 @@ export type CheckoutOutcome =
   | { kind: 'Event is full' }
 
 /**
- * The mock checkout (ADR-0003): payment always succeeds, so it issues `quantity` Tickets of the Ticket Tier to the User
+ * The mock checkout (ADR-0003): it always succeeds, so it issues `quantity` Tickets of the Ticket Tier to the User
  * and makes them Going (SPEC 2.2), with no Host's approval, as long as the Ticket Tier has the Tickets left and the
  * buyer, with their Plus Ones, fits the Event's Capacity.
  */
