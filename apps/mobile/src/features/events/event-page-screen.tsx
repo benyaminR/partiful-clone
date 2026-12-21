@@ -63,14 +63,7 @@ export function EventPageScreen() {
   return (
     <ScrollView contentContainerStyle={eventStyles.scroll}>
       <Stack.Screen options={{ title: event.title }} />
-      {event.status !== 'Published' && (
-        <View testID="event-status" style={eventStyles.badge}><Text style={eventStyles.badgeText}>{event.status}</Text></View>
-      )}
-      <Text testID="event-page-title" style={eventStyles.title}>{event.title}</Text>
-      <Text testID="event-page-time" style={eventStyles.detail}>{formatEventTime(event)}</Text>
-      {event.locationText !== null && <Text testID="event-page-location" style={eventStyles.detail}>{event.locationText}</Text>}
-      <Text testID="event-page-host" style={eventStyles.hint}>Hosted by {event.host.displayName}</Text>
-      {event.description !== null && <Text testID="event-page-description" style={eventStyles.description}>{event.description}</Text>}
+      <EventDetails event={event} />
       <GuestListPreviewCard preview={event.guestListPreview} />
       {event.acceptsRsvps && (
         <RsvpBar viewerGuestStatus={event.viewerGuestStatus} isRsvping={isRsvping} onChoose={chooseGuestStatus} />
@@ -86,6 +79,22 @@ export function EventPageScreen() {
         </View>
       )}
     </ScrollView>
+  )
+}
+
+/** The Event's status badge (unless Published), title, date/time, location, Host and description. */
+function EventDetails({ event }: { event: EventPage }) {
+  return (
+    <>
+        {event.status !== 'Published' && (
+          <View testID="event-status" style={eventStyles.badge}><Text style={eventStyles.badgeText}>{event.status}</Text></View>
+        )}
+        <Text testID="event-page-title" style={eventStyles.title}>{event.title}</Text>
+        <Text testID="event-page-time" style={eventStyles.detail}>{formatEventTime(event)}</Text>
+        {event.locationText !== null && <Text testID="event-page-location" style={eventStyles.detail}>{event.locationText}</Text>}
+        <Text testID="event-page-host" style={eventStyles.hint}>Hosted by {event.host.displayName}</Text>
+        {event.description !== null && <Text testID="event-page-description" style={eventStyles.description}>{event.description}</Text>}
+    </>
   )
 }
 
