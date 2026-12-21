@@ -1,4 +1,5 @@
-import { formatEventTime } from './format-event-time'
+import { describe, expect, it } from 'vitest'
+import { formatEventTime } from './format-event-time.ts'
 
 describe('formatEventTime', () => {
   it('shows the start in the Event timezone, with the zone', () => {

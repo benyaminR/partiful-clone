@@ -1,4 +1,4 @@
-import type { Event } from '@partiful-clone/shared'
+import { formatEventTime, type Event } from '@partiful-clone/shared'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { FlatList, Pressable, Text, View } from 'react-native'
@@ -6,7 +6,6 @@ import { useSession } from '@/features/auth/session-provider'
 import { ApiHealthBadge } from '@/features/health/api-health-badge'
 import { API_URL } from '@/features/health/api-url'
 import { fetchHomeEvents, type HomeTab } from './event-api'
-import { formatEventTime } from './format-event-time'
 import { eventStyles } from './event-styles'
 
 const HOME_TABS: { tab: HomeTab, title: string, empty: string }[] = [

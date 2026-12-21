@@ -58,3 +58,4 @@ export {
   type GuestStatus,
   type RsvpRequest,
 } from './rsvps.ts'
+export { formatEventTime, type EventTime } from './format-event-time.ts'

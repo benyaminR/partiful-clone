@@ -1,6 +1,6 @@
 import type { FastifyInstance, FastifyRequest } from 'fastify'
 import { eq } from 'drizzle-orm'
-import { eventLink } from '@partiful-clone/shared'
+import { eventLink, formatEventTime } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
 import { events } from './schema.ts'
 
@@ -97,28 +97,3 @@ const EVENT_NOT_FOUND_PAGE = `<!doctype html>
 const HTML_ESCAPES: Record<string, string> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', '\'': '&#39;' }
 
 const escapeHtml = (text: string): string => text.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character]!)
-
-/**
- * The Event's date and time in its timezone with the zone named, e.g.
- * `Fri, Jan 15, 2027 · 7:00 PM – 11:30 PM EST`, the way the app's Event page shows them.
- */
-function formatEventTime({ startsAt, endsAt, timezone }: Pick<PreviewedEvent, 'startsAt' | 'endsAt' | 'timezone'>): string {
-  const startText = `${formatDate(startsAt, timezone)} · ${formatTime(startsAt, timezone)}`
-  const zone = zoneName(startsAt, timezone)
-  if (endsAt === null) return `${startText} ${zone}`
-
-  const endDate = formatDate(endsAt, timezone)
-  const endText = endDate === formatDate(startsAt, timezone) ? formatTime(endsAt, timezone) : `${endDate} · ${formatTime(endsAt, timezone)}`
-  return `${startText} – ${endText} ${zone}`
-}
-
-const formatDate = (date: Date, timeZone: string) =>
-  new Intl.DateTimeFormat('en-US', { timeZone, weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' }).format(date)
-
-// Newer ICU puts a narrow no-break space before AM/PM; a plain space reads the same everywhere.
-const formatTime = (date: Date, timeZone: string) =>
-  new Intl.DateTimeFormat('en-US', { timeZone, hour: 'numeric', minute: '2-digit' }).format(date).replace(/\s/g, ' ')
-
-const zoneName = (date: Date, timeZone: string) =>
-  new Intl.DateTimeFormat('en-US', { timeZone, timeZoneName: 'short' }).formatToParts(date)
-    .find((part) => part.type === 'timeZoneName')?.value ?? timeZone
