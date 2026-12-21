@@ -45,7 +45,7 @@ describe('commentRequestSchema', () => {
 
 describe('activityFeedSchema', () => {
   it('accepts Comments with their replies, and whether the viewer may comment', () => {
-    const feed = { comments: [{ ...comment, replies: [reply] }], viewerCanComment: false, photoPosts: [], eventChangePosts: [] }
+    const feed = { comments: [{ ...comment, replies: [reply] }], viewerCanComment: false, photoPosts: [], eventChangePosts: [], datePollResultPosts: [] }
 
     expect(activityFeedSchema.parse(feed)).toEqual(feed)
   })
@@ -59,14 +59,14 @@ describe('activityFeedSchema', () => {
   }
 
   it('accepts a Photo Post', () => {
-    const feed = { comments: [], viewerCanComment: true, photoPosts: [photoPost], eventChangePosts: [] }
+    const feed = { comments: [], viewerCanComment: true, photoPosts: [photoPost], eventChangePosts: [], datePollResultPosts: [] }
 
     expect(activityFeedSchema.parse(feed)).toEqual(feed)
   })
 
   it('rejects a Photo Post without its photo', () => {
     const { photo: _photo, ...post } = photoPost
-    expect(activityFeedSchema.safeParse({ comments: [], viewerCanComment: true, photoPosts: [post], eventChangePosts: [] }).success).toBe(false)
+    expect(activityFeedSchema.safeParse({ comments: [], viewerCanComment: true, photoPosts: [post], eventChangePosts: [], datePollResultPosts: [] }).success).toBe(false)
   })
 
   const eventChangePost = {
@@ -78,15 +78,33 @@ describe('activityFeedSchema', () => {
   }
 
   it('accepts an Event Change Post', () => {
-    const feed = { comments: [], viewerCanComment: true, photoPosts: [], eventChangePosts: [eventChangePost] }
+    const feed = { comments: [], viewerCanComment: true, photoPosts: [], eventChangePosts: [eventChangePost], datePollResultPosts: [] }
 
     expect(activityFeedSchema.parse(feed)).toEqual(feed)
   })
 
   it('rejects an Event Change Post that names no change, or something other than the date, time or location', () => {
     for (const changes of [[], ['Title']]) {
-      expect(activityFeedSchema.safeParse({ comments: [], viewerCanComment: true, photoPosts: [], eventChangePosts: [{ ...eventChangePost, changes }] }).success, String(changes)).toBe(false)
+      expect(activityFeedSchema.safeParse({ comments: [], viewerCanComment: true, photoPosts: [], eventChangePosts: [{ ...eventChangePost, changes }], datePollResultPosts: [] }).success, String(changes)).toBe(false)
     }
+  })
+})
+
+describe('Date Poll Result Posts', () => {
+  const datePollResultPost = {
+    id: '3c3d4e5f-6a7b-4c8d-9e0f-1a2b3c4d5e6f',
+    kind: 'Date Poll result',
+    author: { id: '1a2b3c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d', displayName: 'ada' },
+    postedAt: '2027-01-10T12:00:00.000Z',
+    startsAt: '2027-01-24T01:00:00.000Z',
+    endsAt: null,
+    timezone: 'America/New_York',
+  }
+
+  it('accepts a Date Poll Result Post with the date the Host picked', () => {
+    const feed = { comments: [], viewerCanComment: true, photoPosts: [], eventChangePosts: [], datePollResultPosts: [datePollResultPost] }
+
+    expect(activityFeedSchema.parse(feed)).toEqual(feed)
   })
 })
 

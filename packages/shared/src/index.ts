@@ -236,6 +236,7 @@ export {
   commentRequestSchema,
   commentSchema,
   commentWithRepliesSchema,
+  datePollResultPostSchema,
   describeEventChanges,
   eventChangePostSchema,
   eventChangeSchema,
@@ -245,8 +246,25 @@ export {
   type Comment,
   type CommentRequest,
   type CommentWithReplies,
+  type DatePollResultPost,
   type EventChange,
   type EventChangePost,
   type PhotoPost,
 } from './activity-feed.ts'
 export { calendarFilePath, muteRequestSchema, type MuteRequest } from './more-menu.ts'
+export {
+  MAX_DATE_POLL_OPTIONS,
+  MIN_DATE_POLL_OPTIONS,
+  datePollOptionRequestSchema,
+  datePollOptionSchema,
+  datePollRequestSchema,
+  datePollSchema,
+  datePollVotesRequestSchema,
+  datePollWinnerRequestSchema,
+  type DatePoll,
+  type DatePollOption,
+  type DatePollOptionRequest,
+  type DatePollRequest,
+  type DatePollVotesRequest,
+  type DatePollWinnerRequest,
+} from './date-poll.ts'

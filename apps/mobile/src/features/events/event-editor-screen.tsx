@@ -1,5 +1,6 @@
 import {
-  DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EFFECTS, THEMES, TITLE_FONTS, customFieldSchema, formatEventTime, hostDisplayName, type CreateEventRequest,
+  DEFAULT_EFFECT, DEFAULT_THEME, DEFAULT_TITLE_FONT, EFFECTS, MAX_DATE_POLL_OPTIONS, THEMES, TITLE_FONTS, customFieldSchema, formatEventTime, hostDisplayName,
+  type CreateEventRequest, type DatePollRequest,
 } from '@partiful-clone/shared'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
@@ -11,7 +12,10 @@ import { CoverPicker } from '@/features/covers/cover-picker'
 import { API_URL } from '@/features/health/api-url'
 import { CustomFieldsBuilder, EventSectionsBuilder } from './custom-fields-builder'
 import { EffectOverlay } from './effect-overlay'
-import { createEvent, publishEvent, updateEvent } from './event-api'
+import {
+  blankDatePollOption, isSameDatePoll, readPolledEventEditorInput, toDatePollOptionInputs, type DatePollOptionInput,
+} from './date-poll-input'
+import { createEvent, publishEvent, removeDatePoll, saveDatePoll, updateEvent } from './event-api'
 import {
   pickLocationSuggestion, readEventEditorInput, readEventEditorTime, toEventEditorInput, typeLocation, type EventEditorInput,
 } from './event-editor-input'
@@ -34,12 +38,15 @@ const blankInput = (): EventEditorInput => ({
   requiresGuestApproval: false,
 })
 
-/** A button under the editor's fields: it submits the checked request, and gives a message to show if that fails. */
+/**
+ * A button under the editor's fields: it submits the checked request, with the Date Poll when the Host polls the Guests
+ * instead of setting a date, and gives a message to show if that fails.
+ */
 interface EditorAction {
   label: string
   testID: string
   isPrimary: boolean
-  submit(request: CreateEventRequest): Promise<string | undefined>
+  submit(request: CreateEventRequest, datePoll: DatePollRequest | null): Promise<string | undefined>
 }
 
 /** Gives a just-created Event the Cover its Host picked, then Publishes it if they asked to. */
@@ -56,9 +63,11 @@ export function EventEditorScreen() {
   const [cover, setCover] = useState<PickedCover>()
   const [isPickingCover, setIsPickingCover] = useState(false)
 
-  async function submit(request: CreateEventRequest, { shouldPublish }: { shouldPublish: boolean }) {
+  async function submit(request: CreateEventRequest, datePoll: DatePollRequest | null, { shouldPublish }: { shouldPublish: boolean }) {
     const created = await createEvent(API_URL, request, authorizedFetch)
     if (!created.isOk) return created.message
+    const polled = datePoll === null ? undefined : await saveDatePoll(API_URL, created.event.id, datePoll, authorizedFetch)
+    if (polled?.isOk === false) Alert.alert('Your Date Poll wasn\'t saved', polled.message)
     const { covered, published } = await coverAndPublish(created.event.id, cover, shouldPublish, authorizedFetch)
 
     // The Draft exists now, even if publishing it failed: open its Event page, where its Host can
@@ -87,8 +96,8 @@ export function EventEditorScreen() {
       )}
       hostName={stage.status === 'signed-in' ? hostDisplayName(stage.session.user.email) : ''}
       actions={[
-        { label: 'Publish', testID: 'event-publish', isPrimary: true, submit: (request) => submit(request, { shouldPublish: true }) },
-        { label: 'Save Draft', testID: 'event-save-draft', isPrimary: false, submit: (request) => submit(request, { shouldPublish: false }) },
+        { label: 'Publish', testID: 'event-publish', isPrimary: true, submit: (request, datePoll) => submit(request, datePoll, { shouldPublish: true }) },
+        { label: 'Save Draft', testID: 'event-save-draft', isPrimary: false, submit: (request, datePoll) => submit(request, datePoll, { shouldPublish: false }) },
       ]}
     />
   )
@@ -116,7 +125,18 @@ export function EventEditScreen() {
     )
   }
 
-  async function save(request: CreateEventRequest) {
+  const isDatePollOpen = event.datePoll !== null && event.datePoll.winningOptionId === null
+
+  async function save(request: CreateEventRequest, datePoll: DatePollRequest | null) {
+    // The Date Poll first: the Event's date then already is its soonest Date Poll Option's, so the edit changes no date.
+    if (datePoll !== null && !isSameDatePoll(event!.datePoll, datePoll)) {
+      const polled = await saveDatePoll(API_URL, id, datePoll, authorizedFetch)
+      if (!polled.isOk) return polled.message
+    }
+    if (datePoll === null && isDatePollOpen) {
+      const removed = await removeDatePoll(API_URL, id, authorizedFetch)
+      if (!removed.isOk) return removed.message
+    }
     const updated = await updateEvent(API_URL, id, request, authorizedFetch)
     if (!updated.isOk) return updated.message
     router.back()
@@ -127,6 +147,9 @@ export function EventEditScreen() {
     <EventEditorForm
       key={event.id}
       initialInput={toEventEditorInput(event)}
+      initialDatePollOptions={isDatePollOpen ? toDatePollOptionInputs(event.datePoll!, event.timezone) : null}
+      // Once a winner is picked the Date Poll is closed: the Event has a fixed date for good.
+      canPollGuests={event.datePoll === null || isDatePollOpen}
       hostName={event.host.displayName}
       actions={[{ label: 'Save', testID: 'event-save', isPrimary: true, submit: save }]}
     />
@@ -135,15 +158,20 @@ export function EventEditScreen() {
 
 /**
  * The editor's fields under a live preview of the Event as its Guests will see it, Hosted by `hostName`,
- * and under an optional `header` such as the new Event's cover picker.
+ * and under an optional `header` such as the new Event's cover picker. Unless `canPollGuests` is off, the Host can
+ * poll the Guests on Date Poll Options instead of setting a date.
  */
-function EventEditorForm({ initialInput, hostName, header, actions }: {
+function EventEditorForm({ initialInput, initialDatePollOptions = null, canPollGuests = true, hostName, header, actions }: {
   initialInput: EventEditorInput
+  /** `null` for a fixed date. */
+  initialDatePollOptions?: DatePollOptionInput[] | null
+  canPollGuests?: boolean
   hostName: string
   header?: ReactNode
   actions: EditorAction[]
 }) {
   const [input, setInput] = useState(initialInput)
+  const [datePollOptions, setDatePollOptions] = useState(initialDatePollOptions)
   const [message, setMessage] = useState<string>()
   const [isSubmitting, setIsSubmitting] = useState(false)
 
@@ -156,11 +184,15 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
   })
 
   async function submit(action: EditorAction) {
-    const reading = readEventEditorInput(input)
+    const reading = datePollOptions === null
+      ? readEventEditorInput(input)
+      : readPolledEventEditorInput(input, datePollOptions)
     if (!reading.isValid) return setMessage(reading.message)
 
     setIsSubmitting(true)
-    const failure = await action.submit(reading.request)
+    const failure = 'datePoll' in reading.request
+      ? await action.submit(reading.request.event, reading.request.datePoll)
+      : await action.submit(reading.request, null)
     setIsSubmitting(false)
     setMessage(failure)
   }
@@ -169,7 +201,7 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
     <ScrollView contentContainerStyle={eventStyles.scroll} keyboardShouldPersistTaps="handled">
       {header}
 
-      <EventEditorPreview input={input} hostName={hostName} />
+      <EventEditorPreview input={input} isDateTbd={datePollOptions !== null} hostName={hostName} />
 
       <TextInput
         testID="event-title" style={[eventStyles.input, eventStyles.titleInput, { fontFamily: titleFontFamily(input.titleFont) }]}
@@ -209,16 +241,34 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
         ))}
       </View>
 
-      <Text style={eventStyles.label}>Starts</Text>
-      <View style={eventStyles.row}>
-        <TextInput testID="event-start-date" style={[eventStyles.input, eventStyles.rowItem]} placeholder="YYYY-MM-DD" {...field('startDate')} />
-        <TextInput testID="event-start-time" style={[eventStyles.input, eventStyles.rowItem]} placeholder="HH:MM" {...field('startTime')} />
-      </View>
-      <Text style={eventStyles.label}>Ends (optional)</Text>
-      <View style={eventStyles.row}>
-        <TextInput testID="event-end-date" style={[eventStyles.input, eventStyles.rowItem]} placeholder="Same day" {...field('endDate')} />
-        <TextInput testID="event-end-time" style={[eventStyles.input, eventStyles.rowItem]} placeholder="HH:MM" {...field('endTime')} />
-      </View>
+      {canPollGuests && (
+        <View style={eventStyles.row}>
+          <View style={eventStyles.rowItem}>
+            <Text style={eventStyles.label}>Poll your guests</Text>
+            <Text style={eventStyles.hint}>Offer a few dates, let Guests vote, then pick one</Text>
+          </View>
+          <Switch
+            testID="event-poll-guests" accessibilityLabel="Poll your guests" value={datePollOptions !== null}
+            onValueChange={(isPolling) => setDatePollOptions(isPolling ? [blankDatePollOption(), blankDatePollOption()] : null)}
+          />
+        </View>
+      )}
+      {datePollOptions === null
+        ? (
+            <>
+              <Text style={eventStyles.label}>Starts</Text>
+              <View style={eventStyles.row}>
+                <TextInput testID="event-start-date" style={[eventStyles.input, eventStyles.rowItem]} placeholder="YYYY-MM-DD" {...field('startDate')} />
+                <TextInput testID="event-start-time" style={[eventStyles.input, eventStyles.rowItem]} placeholder="HH:MM" {...field('startTime')} />
+              </View>
+              <Text style={eventStyles.label}>Ends (optional)</Text>
+              <View style={eventStyles.row}>
+                <TextInput testID="event-end-date" style={[eventStyles.input, eventStyles.rowItem]} placeholder="Same day" {...field('endDate')} />
+                <TextInput testID="event-end-time" style={[eventStyles.input, eventStyles.rowItem]} placeholder="HH:MM" {...field('endTime')} />
+              </View>
+            </>
+          )
+        : <DatePollOptionsEditor options={datePollOptions} onChange={setDatePollOptions} />}
       <Text testID="event-timezone" style={eventStyles.hint}>Times are in {input.timezone}</Text>
 
       <LocationField input={input} setInput={setInput} />
@@ -252,6 +302,47 @@ function EventEditorForm({ initialInput, hostName, header, actions }: {
         </Pressable>
       ))}
     </ScrollView>
+  )
+}
+
+/** The Date Poll Options a Host polls the Guests on: a date, a start and an optional end each, at least two of them. */
+function DatePollOptionsEditor({ options, onChange }: { options: DatePollOptionInput[], onChange: (options: DatePollOptionInput[]) => void }) {
+  const change = (index: number, changed: Partial<DatePollOptionInput>) =>
+    onChange(options.map((option, at) => at === index ? { ...option, ...changed } : option))
+  return (
+    <>
+      {options.map((option, index) => (
+        <View key={index} testID={`date-poll-option-input-${index}`} style={eventStyles.builderRow}>
+          <View style={eventStyles.headerRow}>
+            <Text style={eventStyles.label}>Date {index + 1}</Text>
+            {options.length > 2 && (
+              <Pressable testID={`date-poll-option-remove-${index}`} accessibilityRole="button" onPress={() => onChange(options.filter((_, at) => at !== index))}>
+                <Text style={[eventStyles.textButton, eventStyles.destructiveText]}>Remove</Text>
+              </Pressable>
+            )}
+          </View>
+          <TextInput
+            testID={`date-poll-option-date-${index}`} style={eventStyles.input} placeholder="YYYY-MM-DD" value={option.date}
+            onChangeText={(date) => change(index, { date })}
+          />
+          <View style={eventStyles.row}>
+            <TextInput
+              testID={`date-poll-option-start-${index}`} style={[eventStyles.input, eventStyles.rowItem]} placeholder="Starts HH:MM" value={option.startTime}
+              onChangeText={(startTime) => change(index, { startTime })}
+            />
+            <TextInput
+              testID={`date-poll-option-end-${index}`} style={[eventStyles.input, eventStyles.rowItem]} placeholder="Ends (optional)" value={option.endTime}
+              onChangeText={(endTime) => change(index, { endTime })}
+            />
+          </View>
+        </View>
+      ))}
+      {options.length < MAX_DATE_POLL_OPTIONS && (
+        <Pressable testID="date-poll-option-add" accessibilityRole="button" style={eventStyles.secondaryButton} onPress={() => onChange([...options, blankDatePollOption()])}>
+          <Text style={eventStyles.secondaryButtonText}>+ Add a date</Text>
+        </Pressable>
+      )}
+    </>
   )
 }
 
@@ -316,14 +407,14 @@ function CapacityFields({ input, setInput }: {
   )
 }
 
-/** The Event as its Guests will see it, Hosted by `hostName`, with placeholders for the fields not filled in yet. */
-function EventEditorPreview({ input, hostName }: { input: EventEditorInput, hostName: string }) {
+/** The Event as its Guests will see it, Hosted by `hostName`, with placeholders for the fields not filled in yet; "Date TBD" while it polls the Guests. */
+function EventEditorPreview({ input, isDateTbd, hostName }: { input: EventEditorInput, isDateTbd: boolean, hostName: string }) {
   const previewTime = readEventEditorTime(input)
   return (
     <ThemeBackground testID="event-preview" theme={input.theme} style={eventStyles.preview}>
       <EventHeader
         title={input.title.trim() === '' ? 'Untitled Event' : input.title} titleFont={input.titleFont} theme={input.theme}
-        time={previewTime.isValid ? formatEventTime(previewTime.request) : 'Date and time'}
+        time={isDateTbd ? 'Date TBD' : previewTime.isValid ? formatEventTime(previewTime.request) : 'Date and time'}
         locationText={input.locationText.trim() === '' ? null : input.locationText} hostLine={`Hosted by ${hostName}`}
         description={input.description.trim() === '' ? null : input.description}
         customFields={input.customFields

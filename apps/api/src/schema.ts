@@ -2,7 +2,7 @@
 // run `pnpm db:generate` after a change to write the migration into ./drizzle.
 import {
   DEFAULT_EFFECT, DEFAULT_RSVP_BUTTON_STYLE, DEFAULT_THEME, DEFAULT_TITLE_FONT, EVENT_STATUSES, GUEST_STATUSES, NOTIFICATION_KINDS,
-  type Answer, type ChipInCurrency, type ChipInHandle, type ChipInRequirement, type CustomFieldIcon, type Effect, type EventChange, type EventChangePost, type GuestListDisplay, type PhotoPost, type QuestionKind, type Visibility,
+  type Answer, type ChipInCurrency, type ChipInHandle, type ChipInRequirement, type CustomFieldIcon, type Effect, type EventChange, type DatePollResultPost, type EventChangePost, type GuestListDisplay, type PhotoPost, type QuestionKind, type Visibility,
   type RsvpButtonStyle, type TicketCurrency, type Theme, type TitleFont,
 } from '@partiful-clone/shared'
 import { type AnyPgColumn, boolean, date, doublePrecision, index, integer, jsonb, numeric, pgEnum, pgTable, primaryKey, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core'
@@ -220,19 +220,21 @@ export const photos = pgTable('photos', {
 }, (table) => [index('photos_event_id_idx').on(table.eventId)])
 
 /**
- * A post on an Event's Activity Feed: a Comment, a Photo Post or an Event Change Post. A Comment has its `text`, and a
- * reply's `parent_id` is the Comment it replies to (replies are one level deep); a Photo Post has its `photo_id` and goes
- * with its photo; an Event Change Post has its `event_changes`.
+ * A post on an Event's Activity Feed: a Comment, a Photo Post, an Event Change Post or a Date Poll Result Post. A Comment
+ * has its `text`, and a reply's `parent_id` is the Comment it replies to (replies are one level deep); a Photo Post has its
+ * `photo_id` and goes with its photo; an Event Change Post has its `event_changes`; a Date Poll Result Post has the
+ * `date_poll_option_id` of the date picked.
  */
 export const feedPosts = pgTable('feed_posts', {
   id: uuid('id').primaryKey().defaultRandom(),
   eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
-  kind: text('kind').$type<'Comment' | PhotoPost['kind'] | EventChangePost['kind']>().notNull().default('Comment'),
+  kind: text('kind').$type<'Comment' | PhotoPost['kind'] | EventChangePost['kind'] | DatePollResultPost['kind']>().notNull().default('Comment'),
   authorId: uuid('author_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   parentId: uuid('parent_id').references((): AnyPgColumn => feedPosts.id, { onDelete: 'cascade' }),
   text: text('text'),
   photoId: uuid('photo_id').references(() => photos.id, { onDelete: 'cascade' }),
   eventChanges: jsonb('event_changes').$type<EventChange[]>(),
+  datePollOptionId: uuid('date_poll_option_id').references((): AnyPgColumn => datePollOptions.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index('feed_posts_event_id_created_at_idx').on(table.eventId, table.createdAt)])
 
@@ -242,3 +244,18 @@ export const eventMutes = pgTable('event_mutes', {
   userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [primaryKey({ columns: [table.eventId, table.userId] })])
+
+/** A Date Poll Option: a date the Host polls the Guests on instead of setting a fixed one. `picked_at` is set on the one the Host picks. */
+export const datePollOptions = pgTable('date_poll_options', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  eventId: uuid('event_id').notNull().references(() => events.id, { onDelete: 'cascade' }),
+  startsAt: timestamp('starts_at', { withTimezone: true }).notNull(),
+  endsAt: timestamp('ends_at', { withTimezone: true }),
+  pickedAt: timestamp('picked_at', { withTimezone: true }),
+}, (table) => [index('date_poll_options_event_id_idx').on(table.eventId)])
+
+/** A Date Poll Vote: a User's mark on a Date Poll Option that works for them. */
+export const datePollVotes = pgTable('date_poll_votes', {
+  optionId: uuid('option_id').notNull().references(() => datePollOptions.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+}, (table) => [primaryKey({ columns: [table.optionId, table.userId] })])

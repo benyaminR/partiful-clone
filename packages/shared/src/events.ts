@@ -202,6 +202,8 @@ export const eventSchema = z.object({
   plusOneLimit: plusOneLimitSchema,
   /** Whether an RSVP of Going or Maybe makes the Guest Pending until a Host approves or declines it. */
   requiresGuestApproval: z.boolean(),
+  /** Whether the Event shows "Date TBD": its Date Poll has no winner yet. `startsAt` and `endsAt` then hold its soonest Date Poll Option. */
+  isDateTbd: z.boolean(),
 }).extend(displayAndPrivacySchema.shape)
 
 export type Event = z.infer<typeof eventSchema>

@@ -1,10 +1,10 @@
 import { and, asc, eq, ne } from 'drizzle-orm'
-import { describeEventChanges, type ActivityFeed, type Comment, type Event, type EventChange, type EventChangePost, type GuestStatus, type PhotoPost } from '@partiful-clone/shared'
+import { describeEventChanges, type ActivityFeed, type Comment, type DatePollResultPost, type Event, type EventChange, type EventChangePost, type GuestStatus, type PhotoPost } from '@partiful-clone/shared'
 import type { Database } from './database.ts'
 import { displayNameOf, readGuest } from './guests.ts'
 import { notify, type Transaction } from './notifications.ts'
 import { photoUrl } from './photo-album.ts'
-import { events, feedPosts, guests, photos, users } from './schema.ts'
+import { datePollOptions, events, feedPosts, guests, photos, users } from './schema.ts'
 
 /** The Guest Statuses whose Guests may comment; every other Guest and viewer reads only (SPEC 2.3). */
 const COMMENTING_GUEST_STATUSES: readonly GuestStatus[] = ['Going', 'Maybe']
@@ -118,5 +118,24 @@ export async function readEventChangePosts(db: Database, eventId: string): Promi
     author: { id: post.authorId, displayName: displayNameOf(authorEmail) },
     postedAt: post.createdAt.toISOString(),
     changes: post.eventChanges!,
+  }))
+}
+
+/** The Event's Date Poll Result Posts, oldest first. */
+export async function readDatePollResultPosts(db: Database, eventId: string): Promise<DatePollResultPost[]> {
+  const rows = await db.select({ post: feedPosts, authorEmail: users.email, option: datePollOptions, timezone: events.timezone }).from(feedPosts)
+    .innerJoin(users, eq(users.id, feedPosts.authorId))
+    .innerJoin(datePollOptions, eq(datePollOptions.id, feedPosts.datePollOptionId))
+    .innerJoin(events, eq(events.id, feedPosts.eventId))
+    .where(and(eq(feedPosts.eventId, eventId), eq(feedPosts.kind, 'Date Poll result')))
+    .orderBy(asc(feedPosts.createdAt), asc(feedPosts.id))
+  return rows.map(({ post, authorEmail, option, timezone }) => ({
+    id: post.id,
+    kind: 'Date Poll result',
+    author: { id: post.authorId, displayName: displayNameOf(authorEmail) },
+    postedAt: post.createdAt.toISOString(),
+    startsAt: option.startsAt.toISOString(),
+    endsAt: option.endsAt?.toISOString() ?? null,
+    timezone,
   }))
 }

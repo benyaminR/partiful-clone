@@ -65,6 +65,20 @@ export const eventChangePostSchema = z.object({
 
 export type EventChangePost = z.infer<typeof eventChangePostSchema>
 
+/** A Date Poll Result Post: the Activity Feed post announcing the date a Host or Cohost picked from the Date Poll; its author is who picked it. */
+export const datePollResultPostSchema = z.object({
+  id: z.uuid(),
+  kind: z.literal('Date Poll result'),
+  author: guestSchema,
+  postedAt: z.iso.datetime({ offset: true }),
+  startsAt: z.iso.datetime(),
+  endsAt: z.iso.datetime().nullable(),
+  /** The zone the Event shows the date in. */
+  timezone: z.string(),
+})
+
+export type DatePollResultPost = z.infer<typeof datePollResultPostSchema>
+
 /** The changes in words, e.g. `the date, time and location`. */
 export function describeEventChanges(changes: readonly EventChange[]): string {
   const words = changes.map((change) => change.toLowerCase())
@@ -74,14 +88,15 @@ export function describeEventChanges(changes: readonly EventChange[]): string {
 
 /**
  * `GET /events/:id/activity-feed`: the Event's Comments in chronological order, each with its replies, whether the
- * viewer may comment (SPEC 2.3: Hosts, Cohosts and Going or Maybe Guests; everyone else reads only), its Photo Posts and
- * its Event Change Posts, oldest first.
+ * viewer may comment (SPEC 2.3: Hosts, Cohosts and Going or Maybe Guests; everyone else reads only), its Photo Posts,
+ * Event Change Posts and Date Poll Result Posts, oldest first.
  */
 export const activityFeedSchema = z.object({
   comments: z.array(commentWithRepliesSchema),
   viewerCanComment: z.boolean(),
   photoPosts: z.array(photoPostSchema),
   eventChangePosts: z.array(eventChangePostSchema),
+  datePollResultPosts: z.array(datePollResultPostSchema),
 })
 
 export type ActivityFeed = z.infer<typeof activityFeedSchema>

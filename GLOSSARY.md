@@ -174,8 +174,19 @@ The maximum number of Going spots on an Event, Plus Ones included. Unlimited by 
 _Avoid_: Limit, max guests
 
 **Date Poll**:
-A set of candidate dates Guests vote on before the Host picks one; the Event shows "Date TBD" until then.
-_Avoid_: Vote, survey
+A set of candidate dates Guests vote on before the Host picks one; the Event shows "Date TBD" until then. A Host or Cohost chooses "Poll your guests" instead of a fixed date and adds 2 to 10 Date Poll Options; picking the winner sets the Event's date, posts a Date Poll Result Post and closes the Date Poll for good.
+_Avoid_: Vote (as a name for the Date Poll itself), survey
+
+**Date Poll Option**:
+One candidate date of a Date Poll: a start and an optional end. Until the winner is picked the Event takes its soonest Date Poll Option's date, so it sorts and turns Past by it.
+_Avoid_: Choice, candidate, slot
+
+**Date Poll Vote**:
+A User's mark on a Date Poll Option that works for them. Anyone who can see a Published Event votes on any of its Date Poll Options, and can change their votes until the winner is picked.
+_Avoid_: Ballot, response
+
+**Date TBD**:
+What an Event shows in place of its date and time while its Date Poll has no winner.
 
 ## RSVPs
 
@@ -279,7 +290,7 @@ A message a Host sends to all or a subset of an Event's Guests.
 _Avoid_: Broadcast, announcement
 
 **Activity Feed**:
-The chronological stream of Comments, Photo Posts and Event Change Posts on an Event.
+The chronological stream of Comments, Photo Posts, Event Change Posts and Date Poll Result Posts on an Event.
 _Avoid_: Wall, timeline
 
 **Comment**:
@@ -296,6 +307,10 @@ The Activity Feed post a photo uploaded to the Photo Album makes; its author is 
 **Event Change Post**:
 The Activity Feed post an edit makes when it changes a Published Event's date, time or location; its author is the Host or Cohost who made the edit, and it names what changed. Every other Guest gets one Notification per such edit. Other edits, edits of a Draft, and RSVPs post nothing.
 _Avoid_: Auto-post, update post
+
+**Date Poll Result Post**:
+The Activity Feed post picking a Date Poll's winner makes on a Published Event; its author is the Host or Cohost who picked it, and it names the date. Every other Guest gets a Notification of the date.
+_Avoid_: Auto-post, poll result
 
 **Album Link**:
 An Event's Photo Album's custom-scheme link, `partiful-clone://album/{id}`, sent by Share album link. Any signed-in User who opens it views the Photo Album (after sign up or log in if needed); it creates no Guest.

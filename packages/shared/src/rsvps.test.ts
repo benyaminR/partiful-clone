@@ -55,6 +55,7 @@ describe('eventPageSchema', () => {
     visibility: 'Public',
     guestListDisplay: 'Going only',
     isAddressHiddenUntilGoing: true,
+    isDateTbd: false,
     link: 'partiful-clone://e/6f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
     acceptsRsvps: true,
     rsvpOptions: { isMaybeEnabled: true, rsvpButtonStyle: 'Classic', rsvpDeadline: null },
@@ -74,6 +75,7 @@ describe('eventPageSchema', () => {
     ticketTiers: [],
     viewerTicketCount: 0,
     viewerHasMuted: false,
+    datePoll: null,
   }
 
   it('accepts an Event with its link, the viewer\'s Guest Status and a Guest List Preview', () => {
@@ -89,6 +91,17 @@ describe('eventPageSchema', () => {
   it('accepts an Event page with a Chip In the viewer says they paid', () => {
     const chipIn = { requirement: 'Optional', amount: '12.50', currency: 'EUR', handles: [{ app: 'Revolut', handle: 'ada' }] }
     expect(eventPageSchema.parse({ ...page, chipIn, viewerHasPaid: true })).toMatchObject({ chipIn, viewerHasPaid: true })
+  })
+
+  it('accepts an Event page showing Date TBD while its Date Poll has no winner', () => {
+    const datePoll = {
+      options: [
+        { id: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b11', startsAt: '2027-01-23T00:00:00.000Z', endsAt: null, voteCount: 1, viewerHasVoted: true },
+        { id: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b12', startsAt: '2027-01-24T00:00:00.000Z', endsAt: null, voteCount: 0, viewerHasVoted: false },
+      ],
+      winningOptionId: null,
+    }
+    expect(eventPageSchema.parse({ ...page, isDateTbd: true, datePoll })).toMatchObject({ isDateTbd: true, datePoll })
   })
 
   it('accepts a viewer who is not a Guest', () => {

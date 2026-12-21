@@ -1,4 +1,4 @@
-import { formatEventTime, type Cover, type EventPage, type GuestListPreview, type RsvpRequest, type TicketCheckoutRequest } from '@partiful-clone/shared'
+import { type Cover, type EventPage, type GuestListPreview, type RsvpRequest, type TicketCheckoutRequest } from '@partiful-clone/shared'
 import { router, Stack, useLocalSearchParams } from 'expo-router'
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native'
@@ -9,6 +9,8 @@ import { CoverImage } from '@/features/covers/cover-image'
 import { CoverPicker } from '@/features/covers/cover-picker'
 import { API_URL } from '@/features/health/api-url'
 import { ChipInCard } from './chip-in-card'
+import { DatePollCard } from './date-poll-card'
+import { eventTimeLabel } from './date-poll-input'
 import { hiddenAddressHint } from './display-and-privacy'
 import { EffectOverlay } from './effect-overlay'
 import { checkOutTickets, publishEvent, rsvp, setPaidFlag } from './event-api'
@@ -32,7 +34,7 @@ import { useEvent } from './use-event'
  * The Event page: title, date/time with timezone, location, description, Custom Fields, Event Sections, Host, Guest List Preview
  * and the Event's link with Copy link and Share, drawn in the Event's Title Font and Theme under its
  * Effect, the same for every viewer. Its Host and Cohosts get the Host Action Bar; the Host can
- * publish a Draft here; anyone can RSVP to a Published Event. An Event with a Chip In shows its Chip In card, and every Event its live Activity Feed. A Cancelled Event shows a Cancelled banner.
+ * publish a Draft here; anyone can RSVP to a Published Event. An Event polling its Guests shows "Date TBD" and its Date Poll. An Event with a Chip In shows its Chip In card, and every Event its live Activity Feed. A Cancelled Event shows a Cancelled banner.
  */
 export function EventPageScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
@@ -95,6 +97,7 @@ export function EventPageScreen() {
         {event.status === 'Cancelled' && <CancelledBanner />}
         <EventPageCover cover={event.cover} canChangeCover={event.viewerRole !== null} onPick={changeCover} />
         <EventDetails event={event} />
+        <DatePollCard event={event} onChange={setEvent} />
         <GuestListPreviewCard preview={event.guestListPreview} onOpen={() => router.push(`/e/${event.id}/guests`)} />
         <Pressable testID="event-page-photo-album" accessibilityRole="button" style={eventStyles.card} onPress={() => router.push(`/album/${event.id}`)}>
           <Text style={eventStyles.cardTitle}>Photo Album</Text>
@@ -105,8 +108,8 @@ export function EventPageScreen() {
         {event.viewerRole !== null && event.status === 'Draft' && (
           <PublishButton isPublishing={isPublishing} onPress={publish} />
         )}
-        {/* Keyed on the viewer's Guest Status, which decides whether they may comment, so an RSVP reads the feed again. */}
-        <ActivityFeedSection key={event.viewerGuestStatus ?? 'none'} eventId={event.id} />
+        {/* Keyed on the viewer's Guest Status, which decides whether they may comment, so an RSVP reads the feed again; and on the Date Poll's winner, whose pick posts to it. */}
+        <ActivityFeedSection key={`${event.viewerGuestStatus ?? 'none'}-${event.datePoll?.winningOptionId ?? 'none'}`} eventId={event.id} />
         {event.viewerRole === null && <GuestMoreButton event={event} onChange={setEvent} />}
         {event.status === 'Published' && (
           <View style={eventStyles.linkBox}>
@@ -156,7 +159,7 @@ function EventDetails({ event }: { event: EventPage }) {
           <View testID="event-status" style={eventStyles.badge}><Text style={eventStyles.badgeText}>{event.status}</Text></View>
         )}
         <EventHeader
-          title={event.title} titleFont={event.titleFont} theme={event.theme} time={formatEventTime(event)}
+          title={event.title} titleFont={event.titleFont} theme={event.theme} time={eventTimeLabel(event)}
           locationText={event.locationText} hostLine={`Hosted by ${event.host.displayName}`} description={event.description}
           customFields={event.customFields} sections={event.sections}
         />

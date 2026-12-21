@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { chipInSchema } from './chip-in.ts'
 import { customFieldResponseSchema, eventSectionSchema } from './custom-fields.ts'
+import { datePollSchema } from './date-poll.ts'
 import { eventSchema, instantSchema } from './events.ts'
 import { answerSchema, questionnaireSchema } from './questionnaire.ts'
 import { ticketTierSchema } from './tickets.ts'
@@ -130,6 +131,8 @@ export const eventPageSchema = eventSchema.extend({
   viewerTicketCount: z.number().int().nonnegative(),
   /** Whether the viewer muted the Event: it sends them no Notifications while they have. */
   viewerHasMuted: z.boolean(),
+  /** `null` when the Host set a fixed date instead of polling the Guests. */
+  datePoll: datePollSchema.nullable(),
 })
 
 export type EventPage = z.infer<typeof eventPageSchema>

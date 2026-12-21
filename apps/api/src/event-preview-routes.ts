@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm'
 import { calendarFilePath, eventLink, formatEventTime } from '@partiful-clone/shared'
 import { renderCalendarFile } from './calendar-file.ts'
 import type { Database } from './database.ts'
+import { isDateTbd } from './date-poll.ts'
 import { events } from './schema.ts'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -20,7 +21,7 @@ export function registerEventPreviewRoutes(app: FastifyInstance, db: Database): 
     const event = await findPreviewedEvent(db, request.params.id)
     reply.type('text/html; charset=utf-8')
     if (event === undefined) return reply.code(404).send(EVENT_NOT_FOUND_PAGE)
-    return renderPreviewPage(event, originOf(request))
+    return renderPreviewPage(event, await isDateTbd(db, event.id), originOf(request))
   })
 
   app.get<{ Params: { id: string } }>('/e/:id/cover.svg', async (request, reply) => {
@@ -48,12 +49,14 @@ async function findPreviewedEvent(db: Database, id: string): Promise<PreviewedEv
 /** The origin the request reached the API at, so the page's absolute URLs point back to it. */
 const originOf = (request: FastifyRequest): string => `${request.protocol}://${request.host}`
 
-function renderPreviewPage(event: PreviewedEvent, origin: string): string {
+/** The Event Preview Page; "Date TBD" in place of the date while the Event's Date Poll has no winner. */
+function renderPreviewPage(event: PreviewedEvent, isDateTbd: boolean, origin: string): string {
   const title = escapeHtml(event.title)
-  const time = escapeHtml(formatEventTime(event))
+  const when = isDateTbd ? 'Date TBD' : formatEventTime(event)
+  const time = escapeHtml(when)
   // Anyone holding the link may open the page, so an address hidden until Going shows only its city.
   const location = event.isAddressHiddenUntilGoing ? event.locationCity : event.locationText
-  const description = escapeHtml([formatEventTime(event), location].filter((part) => part !== null).join(' · '))
+  const description = escapeHtml([when, location].filter((part) => part !== null).join(' · '))
   const pageUrl = escapeHtml(`${origin}/e/${event.id}`)
   const coverUrl = escapeHtml(`${origin}/e/${event.id}/cover.svg`)
   const link = escapeHtml(eventLink(event.id))

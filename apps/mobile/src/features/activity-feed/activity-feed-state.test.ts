@@ -1,4 +1,4 @@
-import type { ActivityFeed, Comment, EventChangePost } from '@partiful-clone/shared'
+import type { ActivityFeed, Comment, DatePollResultPost, EventChangePost } from '@partiful-clone/shared'
 import { addPostedComment, chronologicalFeed, liveActivityFeedUrl } from './activity-feed-state'
 
 const comment: Comment = {
@@ -12,7 +12,7 @@ const comment: Comment = {
 const later: Comment = { ...comment, id: '9f1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', text: 'Bring snacks?', createdAt: '2027-01-16T01:00:00.000Z' }
 const reply: Comment = { ...comment, id: 'af1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10', parentId: comment.id, text: 'Perfect', createdAt: '2027-01-16T02:00:00.000Z' }
 
-const feed: ActivityFeed = { comments: [{ ...comment, replies: [] }], viewerCanComment: true, photoPosts: [], eventChangePosts: [] }
+const feed: ActivityFeed = { comments: [{ ...comment, replies: [] }], viewerCanComment: true, photoPosts: [], eventChangePosts: [], datePollResultPosts: [] }
 
 describe('addPostedComment', () => {
   it('adds a new Comment after the earlier ones, with no replies yet', () => {
@@ -43,11 +43,33 @@ describe('chronologicalFeed', () => {
   }
 
   it('puts Comments and Event Change Posts in one list, oldest first', () => {
-    const both = { ...feed, comments: [{ ...comment, replies: [reply] }, { ...later, replies: [] }], eventChangePosts: [eventChangePost] }
+    const both = { ...feed, comments: [{ ...comment, replies: [reply] }, { ...later, replies: [] }], eventChangePosts: [eventChangePost], datePollResultPosts: [] }
 
     expect(chronologicalFeed(both)).toEqual([
       { kind: 'Comment', comment: { ...comment, replies: [reply] } },
       { kind: 'Event change', post: eventChangePost },
+      { kind: 'Comment', comment: { ...later, replies: [] } },
+    ])
+  })
+})
+
+describe('chronologicalFeed with a Date Poll Result Post', () => {
+  const datePollResultPost: DatePollResultPost = {
+    id: 'cf1c1f9e-3c1a-4a51-9f40-0d3e4a3f6b10',
+    kind: 'Date Poll result',
+    author: comment.author,
+    postedAt: '2027-01-16T00:45:00.000Z',
+    startsAt: '2027-01-24T01:00:00.000Z',
+    endsAt: null,
+    timezone: 'America/New_York',
+  }
+
+  it('puts the Date Poll Result Post among the Comments, oldest first', () => {
+    const withResult = { ...feed, comments: [{ ...comment, replies: [] }, { ...later, replies: [] }], datePollResultPosts: [datePollResultPost] }
+
+    expect(chronologicalFeed(withResult)).toEqual([
+      { kind: 'Comment', comment: { ...comment, replies: [] } },
+      { kind: 'Date Poll result', post: datePollResultPost },
       { kind: 'Comment', comment: { ...later, replies: [] } },
     ])
   })

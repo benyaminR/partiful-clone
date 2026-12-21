@@ -1,4 +1,4 @@
-import { formatEventTime, type Event } from '@partiful-clone/shared'
+import type { Event } from '@partiful-clone/shared'
 import { router, useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { FlatList, Pressable, Text, View } from 'react-native'
@@ -8,6 +8,7 @@ import { ApiHealthBadge } from '@/features/health/api-health-badge'
 import { API_URL } from '@/features/health/api-url'
 import { formatUnreadBadge } from '@/features/notifications/unread-badge'
 import { useNotificationInbox } from '@/features/notifications/use-notification-inbox'
+import { eventTimeLabel } from './date-poll-input'
 import { fetchHomeEvents, type HomeTab } from './event-api'
 import { eventStyles } from './event-styles'
 
@@ -89,7 +90,7 @@ export function HomeScreen() {
               <View style={eventStyles.badge}><Text style={eventStyles.badgeText}>{event.status}</Text></View>
             )}
             <Text style={eventStyles.cardTitle}>{event.title}</Text>
-            <Text style={eventStyles.hint}>{formatEventTime(event)}</Text>
+            <Text style={eventStyles.hint}>{eventTimeLabel(event)}</Text>
           </View>
         </Pressable>
       )}

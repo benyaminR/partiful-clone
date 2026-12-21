@@ -1,4 +1,4 @@
-import { describeEventChanges, type Comment, type CommentWithReplies, type EventChangePost } from '@partiful-clone/shared'
+import { describeEventChanges, formatEventTime, type Comment, type CommentWithReplies, type DatePollResultPost, type EventChangePost } from '@partiful-clone/shared'
 import { useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { eventStyles } from '@/features/events/event-styles'
@@ -6,7 +6,7 @@ import { chronologicalFeed } from './activity-feed-state'
 import { useActivityFeed } from './use-activity-feed'
 
 /**
- * The Event's Activity Feed: its Comments, each with its replies, and its Event Change Posts in chronological order,
+ * The Event's Activity Feed: its Comments, each with its replies, its Event Change Posts and Date Poll Result Posts in chronological order,
  * live while the page is open.
  * Hosts, Cohosts and Going or Maybe Guests get the composer and can reply to a Comment; everyone else reads only.
  */
@@ -22,13 +22,17 @@ export function ActivityFeedSection({ eventId }: { eventId: string }) {
     <View testID="activity-feed" style={eventStyles.card}>
       <Text style={eventStyles.cardTitle}>Activity Feed</Text>
       {feed.comments.length === 0 && <Text style={eventStyles.hint}>No Comments yet.</Text>}
-      {chronologicalFeed(feed).map((entry) => entry.kind === 'Event change'
-        ? <EventChangePostView key={entry.post.id} post={entry.post} />
-        : (
+      {chronologicalFeed(feed).map((entry) => {
+        switch (entry.kind) {
+          case 'Event change': return <EventChangePostView key={entry.post.id} post={entry.post} />
+          case 'Date Poll result': return <DatePollResultPostView key={entry.post.id} post={entry.post} />
+          case 'Comment': return (
             <CommentWithRepliesView
               key={entry.comment.id} comment={entry.comment} canReply={feed.viewerCanComment} onReply={() => setReplyingTo(entry.comment)}
             />
-          ))}
+          )
+        }
+      })}
       {feed.viewerCanComment
         ? (
             <CommentComposer
@@ -69,6 +73,15 @@ function EventChangePostView({ post }: { post: EventChangePost }) {
   return (
     <Text testID={`event-change-post-${post.id}`} style={[eventStyles.hint, { marginTop: 8 }]}>
       {post.author.displayName} changed {describeEventChanges(post.changes)}
+    </Text>
+  )
+}
+
+/** A Date Poll Result Post, e.g. "ada picked the date: Sat, Jan 23, 2027 · 8:00 PM EST". */
+function DatePollResultPostView({ post }: { post: DatePollResultPost }) {
+  return (
+    <Text testID={`date-poll-result-post-${post.id}`} style={[eventStyles.hint, { marginTop: 8 }]}>
+      {post.author.displayName} picked the date: {formatEventTime(post)}
     </Text>
   )
 }
