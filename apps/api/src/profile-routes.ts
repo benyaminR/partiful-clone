@@ -74,17 +74,9 @@ export function registerProfileRoutes(app: FastifyInstance, db: Database, access
     return reply.type(photo.contentType).header('cache-control', 'public, max-age=31536000, immutable').send(Buffer.from(photo.body))
   })
 
-  /** The User `id`, or `undefined` after answering 404. */
-  const findUser = async (id: string, reply: FastifyReply): Promise<UserRow | undefined> => {
-    const parsed = z.uuid().safeParse(id)
-    const [user] = parsed.success ? await db.select().from(users).where(eq(users.id, parsed.data)) : []
-    if (user === undefined) await reply.code(404).send(USER_NOT_FOUND)
-    return user
-  }
-
   /** The User `id` as the viewer may see them, or `undefined` after answering 404: a User who Blocks the viewer does not exist for them. */
   const requireUser = async (id: string, viewerId: string, reply: FastifyReply): Promise<UserRow | undefined> => {
-    const user = await findUser(id, reply)
+    const user = await findUser(db, id, reply)
     if (user === undefined) return undefined
     if (await isBlocked(db, user.id, viewerId)) {
       await reply.code(404).send(USER_NOT_FOUND)
@@ -125,12 +117,21 @@ export function registerProfileRoutes(app: FastifyInstance, db: Database, access
     return toUserProfile(user, await readFollowCounts(db, user.id, signedIn.id), await isBlocked(db, signedIn.id, user.id))
   })
 
+  registerBlockAndOptOutRoutes(app, db, requireSignedInUser)
+}
+
+/** Block and unblock a User, Opt-Out of and back into a Host's invites, and the signed-in User's Block List and Opt-Out List. */
+function registerBlockAndOptOutRoutes(
+  app: FastifyInstance,
+  db: Database,
+  requireSignedInUser: (request: FastifyRequest, reply: FastifyReply) => Promise<SessionUser | undefined>,
+): void {
   // A blocked User may still Block the blocker back, though the blocker's profile is hidden from them.
   app.put<{ Params: { id: string } }>('/users/:id/block', async (request, reply) => {
     const signedIn = await requireSignedInUser(request, reply)
     if (signedIn === undefined) return reply
 
-    const user = await findUser(request.params.id, reply)
+    const user = await findUser(db, request.params.id, reply)
     if (user === undefined) return reply
     if (user.id === signedIn.id) {
       return reply.code(400).send({ error: 'cannot_block_yourself', message: 'You can\'t Block yourself' } satisfies ApiError)
@@ -143,7 +144,7 @@ export function registerProfileRoutes(app: FastifyInstance, db: Database, access
     const signedIn = await requireSignedInUser(request, reply)
     if (signedIn === undefined) return reply
 
-    const user = await findUser(request.params.id, reply)
+    const user = await findUser(db, request.params.id, reply)
     if (user === undefined) return reply
     await unblock(db, signedIn.id, user.id)
     return reply.code(204).send()
@@ -159,7 +160,7 @@ export function registerProfileRoutes(app: FastifyInstance, db: Database, access
     const signedIn = await requireSignedInUser(request, reply)
     if (signedIn === undefined) return reply
 
-    const host = await findUser(request.params.id, reply)
+    const host = await findUser(db, request.params.id, reply)
     if (host === undefined) return reply
     if (host.id === signedIn.id) {
       return reply.code(400).send({ error: 'cannot_opt_out_of_yourself', message: 'You can\'t Opt-Out of your own invites' } satisfies ApiError)
@@ -172,7 +173,7 @@ export function registerProfileRoutes(app: FastifyInstance, db: Database, access
     const signedIn = await requireSignedInUser(request, reply)
     if (signedIn === undefined) return reply
 
-    const host = await findUser(request.params.id, reply)
+    const host = await findUser(db, request.params.id, reply)
     if (host === undefined) return reply
     await removeOptOut(db, signedIn.id, host.id)
     return reply.code(204).send()
@@ -183,6 +184,14 @@ export function registerProfileRoutes(app: FastifyInstance, db: Database, access
     if (signedIn === undefined) return reply
     return readOptOutList(db, signedIn.id)
   })
+}
+
+/** The User `id`, or `undefined` after answering 404. */
+async function findUser(db: Database, id: string, reply: FastifyReply): Promise<UserRow | undefined> {
+  const parsed = z.uuid().safeParse(id)
+  const [user] = parsed.success ? await db.select().from(users).where(eq(users.id, parsed.data)) : []
+  if (user === undefined) await reply.code(404).send(USER_NOT_FOUND)
+  return user
 }
 
 const USER_NOT_FOUND: ApiError = { error: 'user_not_found', message: 'This User does not exist' }
