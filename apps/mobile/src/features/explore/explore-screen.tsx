@@ -1,9 +1,7 @@
 import type { City, SearchEventResult } from '@partiful-clone/shared'
-import { router } from 'expo-router'
 import { FlatList, Pressable, ScrollView, Text, View } from 'react-native'
-import { CoverImage } from '@/features/covers/cover-image'
-import { eventTimeLabel } from '@/features/events/date-poll-input'
 import { eventStyles } from '@/features/events/event-styles'
+import { ExploreEventCard } from './explore-event-card'
 import type { ExploreLocation } from './explore-location'
 import { ExploreMap } from './explore-map'
 import { useExplore } from './use-explore'
@@ -68,16 +66,7 @@ function Carousel({ testID, title, results }: { testID: string, title: string, r
       {results.length === 0 ? <Text style={eventStyles.hint}>Nothing here yet.</Text> : (
         <FlatList
           horizontal data={results} keyExtractor={({ event }) => event.id} contentContainerStyle={{ gap: 12 }}
-          renderItem={({ item: { event } }) => (
-            <Pressable
-              testID={`${testID}-event-${event.id}`} accessibilityRole="button" style={[eventStyles.card, { width: 180 }]}
-              onPress={() => router.push(`/e/${event.id}`)}
-            >
-              <CoverImage cover={event.cover} style={eventStyles.cardCover} />
-              <Text style={eventStyles.cardTitle} numberOfLines={2}>{event.title}</Text>
-              <Text style={eventStyles.hint}>{eventTimeLabel(event)}</Text>
-            </Pressable>
-          )}
+          renderItem={({ item: { event } }) => <ExploreEventCard testID={`${testID}-event-${event.id}`} event={event} style={{ width: 180 }} />}
         />
       )}
     </View>
