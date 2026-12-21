@@ -38,8 +38,8 @@ export async function readCommunityRole(db: Database, communityId: string, userI
   return member?.role
 }
 
-/** Whether the role manages members: Owners and Admins do. */
-export const managesMembers = (role: CommunityRole | undefined): boolean => role === 'Owner' || role === 'Admin'
+/** Whether the role manages Community Members: Owners and Admins do. */
+export const managesCommunityMembers = (role: CommunityRole | undefined): boolean => role === 'Owner' || role === 'Admin'
 
 /** The token of the Community's Community Invite Link. */
 export async function readInviteToken(db: Database, communityId: string): Promise<string | undefined> {
@@ -51,7 +51,7 @@ export async function readInviteToken(db: Database, communityId: string): Promis
 export async function readCommunityPage(db: Database, community: CommunityRow, viewerId: string): Promise<CommunityPage> {
   const [members] = await db.select({ memberCount: count() }).from(communityMembers).where(eq(communityMembers.communityId, community.id))
   const viewerRole = await readCommunityRole(db, community.id, viewerId)
-  const inviteToken = managesMembers(viewerRole) ? await readInviteToken(db, community.id) : undefined
+  const inviteToken = managesCommunityMembers(viewerRole) ? await readInviteToken(db, community.id) : undefined
   return {
     id: community.id,
     name: community.name,
@@ -117,6 +117,17 @@ export async function addToCommunity(db: Database, community: CommunityRow, user
   })
 }
 
+/** Whether the two Users are Mutuals: both were Going to at least one of the same Events. */
+export async function areMutuals(db: Database, userId: string, otherId: string): Promise<boolean> {
+  const mine = alias(guests, 'mine')
+  const theirs = alias(guests, 'theirs')
+  const [shared] = await db.select({ eventId: mine.eventId }).from(mine)
+    .innerJoin(theirs, and(eq(theirs.eventId, mine.eventId), eq(theirs.userId, otherId), eq(theirs.status, 'Going')))
+    .where(and(eq(mine.userId, userId), ne(mine.userId, otherId), eq(mine.status, 'Going')))
+    .limit(1)
+  return shared !== undefined
+}
+
 /** The User's Mutuals (Users Going to at least one Event they were Going to) who are not Members of the Community, by display name. */
 export async function readAddableMutuals(db: Database, communityId: string, userId: string): Promise<AddableMutuals> {
   const mine = alias(guests, 'mine')
@@ -150,10 +161,10 @@ export async function readMyCommunities(db: Database, userId: string): Promise<M
     .innerJoin(memberCounts, eq(memberCounts.communityId, communities.id))
     .where(eq(communityMembers.userId, userId))
     .orderBy(asc(communityMembers.createdAt), asc(communities.id))
-  const cards = rows.map(({ community, role, memberCount }) => ({
+  const summaries = rows.map(({ community, role, memberCount }) => ({
     id: community.id, name: community.name, avatarUrl: communityAvatarUrl(community), memberCount, role,
   }))
-  return { owned: cards.filter(({ role }) => role === 'Owner'), joined: cards.filter(({ role }) => role !== 'Owner') }
+  return { owned: summaries.filter(({ role }) => role === 'Owner'), joined: summaries.filter(({ role }) => role !== 'Owner') }
 }
 
 const communityAvatarUrl = (community: CommunityRow) => community.avatarKey === null ? null : `/avatars/${community.avatarKey}`

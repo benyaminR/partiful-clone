@@ -3,7 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { addCommunityMemberRequestSchema, communityRoleRequestSchema, createCommunityRequestSchema, joinCommunityRequestSchema, type ApiError, type SessionUser } from '@partiful-clone/shared'
-import { addCommunityMember, addToCommunity, createCommunity, findCommunity, findVisibleCommunity, managesMembers, readAddableMutuals, readCommunityMembers, readCommunityPage, readCommunityRole, readMyCommunities, removeCommunityMember, setCommunityAvatar, setCommunityRole } from './communities.ts'
+import { addCommunityMember, addToCommunity, areMutuals, createCommunity, findCommunity, findVisibleCommunity, managesCommunityMembers, readAddableMutuals, readCommunityMembers, readCommunityPage, readCommunityRole, readMyCommunities, removeCommunityMember, setCommunityAvatar, setCommunityRole } from './communities.ts'
 import type { Database } from './database.ts'
 import { IMAGE_CONTENT_TYPES } from './images.ts'
 import type { ObjectStorage } from './object-storage.ts'
@@ -76,7 +76,7 @@ export function registerCommunityRoutes(app: FastifyInstance, db: Database, acce
 
     const community = await findCommunityFor(request.params.id, user)
     if (community === undefined) return reply.code(404).send(COMMUNITY_NOT_FOUND)
-    if (!managesMembers(await readCommunityRole(db, community.id, user.id))) return reply.code(403).send(NOT_A_COMMUNITY_ADMIN)
+    if (!managesCommunityMembers(await readCommunityRole(db, community.id, user.id))) return reply.code(403).send(NOT_A_COMMUNITY_ADMIN)
     const contentType = request.headers['content-type']?.split(';')[0]?.trim() ?? ''
     if (!IMAGE_CONTENT_TYPES.includes(contentType) || !Buffer.isBuffer(request.body)) {
       return reply.code(415).send({ error: 'unsupported_photo', message: 'Choose a JPEG, PNG, HEIC or WebP photo' } satisfies ApiError)
@@ -104,7 +104,7 @@ export function registerCommunityRoutes(app: FastifyInstance, db: Database, acce
 
     const community = await findCommunityFor(request.params.id, user)
     if (community === undefined) return reply.code(404).send(COMMUNITY_NOT_FOUND)
-    if (!managesMembers(await readCommunityRole(db, community.id, user.id))) return reply.code(403).send(NOT_A_COMMUNITY_ADMIN)
+    if (!managesCommunityMembers(await readCommunityRole(db, community.id, user.id))) return reply.code(403).send(NOT_A_COMMUNITY_ADMIN)
     const parsed = communityRoleRequestSchema.safeParse(request.body)
     if (!parsed.success) return reply.code(400).send(invalidRequest(parsed.error.issues[0]?.message))
     const memberRole = await readMemberRole(community.id, request.params.userId)
@@ -121,7 +121,7 @@ export function registerCommunityRoutes(app: FastifyInstance, db: Database, acce
 
     const community = await findCommunityFor(request.params.id, user)
     if (community === undefined) return reply.code(404).send(COMMUNITY_NOT_FOUND)
-    if (!managesMembers(await readCommunityRole(db, community.id, user.id))) return reply.code(403).send(NOT_A_COMMUNITY_ADMIN)
+    if (!managesCommunityMembers(await readCommunityRole(db, community.id, user.id))) return reply.code(403).send(NOT_A_COMMUNITY_ADMIN)
     return readAddableMutuals(db, community.id, user.id)
   })
 
@@ -131,11 +131,13 @@ export function registerCommunityRoutes(app: FastifyInstance, db: Database, acce
 
     const community = await findCommunityFor(request.params.id, user)
     if (community === undefined) return reply.code(404).send(COMMUNITY_NOT_FOUND)
-    if (!managesMembers(await readCommunityRole(db, community.id, user.id))) return reply.code(403).send(NOT_A_COMMUNITY_ADMIN)
+    if (!managesCommunityMembers(await readCommunityRole(db, community.id, user.id))) return reply.code(403).send(NOT_A_COMMUNITY_ADMIN)
     const parsed = addCommunityMemberRequestSchema.safeParse(request.body)
     if (!parsed.success) return reply.code(400).send(invalidRequest(parsed.error.issues[0]?.message))
     const [added] = await db.select({ id: users.id }).from(users).where(eq(users.id, parsed.data.userId))
     if (added === undefined) return reply.code(404).send(USER_NOT_FOUND)
+    const isCommunityMember = await readCommunityRole(db, community.id, added.id) !== undefined
+    if (!isCommunityMember && !await areMutuals(db, user.id, added.id)) return reply.code(403).send(NOT_A_MUTUAL)
 
     await addToCommunity(db, community, added.id, user)
     return readCommunityMembers(db, community.id)
@@ -149,7 +151,7 @@ export function registerCommunityRoutes(app: FastifyInstance, db: Database, acce
     const community = await findCommunityFor(request.params.id, user)
     if (community === undefined) return reply.code(404).send(COMMUNITY_NOT_FOUND)
     const isLeaving = request.params.userId === user.id
-    if (!isLeaving && !managesMembers(await readCommunityRole(db, community.id, user.id))) return reply.code(403).send(NOT_A_COMMUNITY_ADMIN)
+    if (!isLeaving && !managesCommunityMembers(await readCommunityRole(db, community.id, user.id))) return reply.code(403).send(NOT_A_COMMUNITY_ADMIN)
     const memberRole = await readMemberRole(community.id, request.params.userId)
     if (memberRole === undefined) return reply.code(404).send(NOT_A_COMMUNITY_MEMBER)
     if (memberRole === 'Owner') return reply.code(409).send(COMMUNITY_OWNER)
@@ -170,5 +172,7 @@ const NOT_A_COMMUNITY_ADMIN: ApiError = { error: 'not_a_community_admin', messag
 const NOT_A_COMMUNITY_MEMBER: ApiError = { error: 'not_a_community_member', message: 'This User is not a Community Member' }
 
 const COMMUNITY_OWNER: ApiError = { error: 'community_owner', message: 'The Owner stays the Owner' }
+
+const NOT_A_MUTUAL: ApiError = { error: 'not_a_mutual', message: 'Add your Mutuals, or share the Community Invite Link' }
 
 const USER_NOT_FOUND: ApiError = { error: 'user_not_found', message: 'This User does not exist' }

@@ -1,5 +1,5 @@
 // A link opened while signed out leads to Get Started first (ADR-0002). The Event Link, Cohost Link, Album Link or
-// Community link (with the token of a Community Invite Link) is kept here and opened once the User has signed up or logged in.
+// Community Link (with the token of a Community Invite Link) is kept here and opened once the User has signed up or logged in.
 
 /** The app path `/{segment}/{id}` a link opens, from a custom-scheme link, an Expo Go link or an app path. */
 function appPathOfLink(link: string, segment: 'e' | 'cohost' | 'album' | 'c'): string | undefined {
@@ -19,7 +19,7 @@ export const eventPathOfLink = (link: string): string | undefined => appPathOfLi
 
 let deferredPath: string | undefined
 
-/** Keeps the app path an Event Link, Cohost Link, Album Link or Community link opens, or forgets the kept one if `link` is none of them. */
+/** Keeps the app path an Event Link, Cohost Link, Album Link or Community Link opens, or forgets the kept one if `link` is none of them. */
 export function rememberDeferredLink(link: string): void {
   deferredPath = eventPathOfLink(link) ?? appPathOfLink(link, 'cohost') ?? appPathOfLink(link, 'album') ?? communityPathOfLink(link)
 }

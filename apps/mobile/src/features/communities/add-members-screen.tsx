@@ -54,7 +54,7 @@ export function AddMembersScreen() {
   const inviteLink = community?.inviteLink ?? null
   return (
     <ScrollView contentContainerStyle={eventStyles.scroll}>
-      <Text style={eventStyles.label}>Invite link</Text>
+      <Text style={eventStyles.label}>Community Invite Link</Text>
       {inviteLink !== null && community !== undefined && (
         <View style={eventStyles.linkBox}>
           <Text style={eventStyles.hint}>Anyone who opens this link can join.</Text>
@@ -78,7 +78,7 @@ export function AddMembersScreen() {
 
       <Text style={eventStyles.label}>Mutuals</Text>
       {mutuals === undefined && message === undefined && <ActivityIndicator />}
-      {mutuals?.length === 0 && <Text style={eventStyles.hint}>People you went to Events with show up here.</Text>}
+      {mutuals?.length === 0 && <Text style={eventStyles.hint}>Users you were Going with at an Event show up here.</Text>}
       {mutuals?.map((mutual) => (
         <View key={mutual.id} style={[eventStyles.cardRow, eventStyles.menuRow]}>
           <Text style={[eventStyles.menuRowText, eventStyles.rowItem]}>{mutual.displayName}</Text>

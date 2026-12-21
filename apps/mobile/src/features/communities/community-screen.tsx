@@ -44,7 +44,7 @@ export function CommunityScreen() {
     }
   }
 
-  const managesMembers = community.viewerRole === 'Owner' || community.viewerRole === 'Admin'
+  const managesCommunityMembers = community.viewerRole === 'Owner' || community.viewerRole === 'Admin'
   return (
     <ScrollView contentContainerStyle={eventStyles.scroll}>
       <View style={{ alignItems: 'center', gap: 8 }}>
@@ -68,7 +68,7 @@ export function CommunityScreen() {
           <Text style={eventStyles.primaryButtonText}>Join</Text>
         </Pressable>
       )}
-      {managesMembers && (
+      {managesCommunityMembers && (
         <Pressable
           testID="community-add-members" accessibilityRole="button" style={eventStyles.secondaryButton}
           onPress={() => router.push(`/c/${id}/add-members`)}

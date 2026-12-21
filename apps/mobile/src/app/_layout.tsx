@@ -16,7 +16,7 @@ export default function RootLayout() {
 /**
  * Signed-out Users only reach Get Started, Sign up and Log in. Signed-in Users without a name only
  * reach profile setup and its prompts; everyone else reaches the tabs and Events.
- * An Event link, Cohost Link, Album Link or Community link opened while signed out opens once the User has signed up or logged in.
+ * An Event link, Cohost Link, Album Link or Community Link opened while signed out opens once the User has signed up or logged in.
  */
 function RootNavigator() {
   const { stage } = useSession()
@@ -53,7 +53,7 @@ function RootNavigator() {
         <Stack.Screen name="e/[id]/flyer" options={{ headerShown: true, title: 'Flyer', headerBackTitle: 'Back' }} />
         <Stack.Screen name="create-community" options={{ headerShown: true, title: 'Create Community', headerBackTitle: 'Back' }} />
         <Stack.Screen name="c/[id]/index" options={{ headerShown: true, title: 'Community', headerBackTitle: 'Back' }} />
-        <Stack.Screen name="c/[id]/members" options={{ headerShown: true, title: 'Members', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="c/[id]/members" options={{ headerShown: true, title: 'Community Members', headerBackTitle: 'Back' }} />
         <Stack.Screen name="c/[id]/add-members" options={{ headerShown: true, title: 'Add members', headerBackTitle: 'Back' }} />
         <Stack.Screen name="edit-profile" options={{ headerShown: true, title: 'Edit profile' }} />
         <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications', headerBackTitle: 'Back' }} />

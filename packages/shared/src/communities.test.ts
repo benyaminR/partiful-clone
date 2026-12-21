@@ -98,8 +98,8 @@ describe('joinCommunityRequestSchema', () => {
 
 describe('myCommunitiesSchema', () => {
   it('accepts the Communities the User owns and the ones they joined', () => {
-    const card = { id: communityId, name: 'Brooklyn Runners', avatarUrl: null, memberCount: 2, role: 'Owner' }
-    const mine = { owned: [card], joined: [{ ...card, role: 'Member' }] }
+    const summary = { id: communityId, name: 'Brooklyn Runners', avatarUrl: null, memberCount: 2, role: 'Owner' }
+    const mine = { owned: [summary], joined: [{ ...summary, role: 'Member' }] }
 
     expect(myCommunitiesSchema.parse(mine)).toEqual(mine)
   })

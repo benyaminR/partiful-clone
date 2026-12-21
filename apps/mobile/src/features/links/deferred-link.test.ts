@@ -42,7 +42,7 @@ describe('rememberDeferredLink', () => {
     expect(takeDeferredLink()).toBe(`/album/${id}`)
   })
 
-  it('keeps the Community a Community link opens', () => {
+  it('keeps the Community a Community Link opens', () => {
     rememberDeferredLink(`partiful-clone://c/${id}`)
 
     expect(takeDeferredLink()).toBe(`/c/${id}`)

@@ -267,8 +267,12 @@ _Avoid_: Group, club, hub
 A User who belongs to a Community, with a role of Owner, Admin, or Member. The Owner is the User who created the Community: exactly one per Community, who can't be removed, leave, or lose the role. The Owner and Admins add and remove Community Members and make them Admins or Members; anyone but the Owner can leave.
 _Avoid_: Follower, subscriber
 
+**Community Link**:
+A Community's custom-scheme deep link, `partiful-clone://c/{id}`. Opening it shows the Community, after sign up or log in if needed, when the User may see it; it makes no Community Member.
+_Avoid_: Invite link, share link
+
 **Community Invite Link**:
-A Community's custom-scheme link carrying its invite token, `partiful-clone://c/{id}?invite={token}`, shown only to its Owner and Admins. Whoever opens it can see and join the Community, even a Private one.
+A Community's Community Link carrying its invite token, `partiful-clone://c/{id}?invite={token}`, shown only to its Owner and Admins. Whoever opens it can see and join the Community, even a Private one.
 _Avoid_: Cohost Link, share link
 
 **Add members**:

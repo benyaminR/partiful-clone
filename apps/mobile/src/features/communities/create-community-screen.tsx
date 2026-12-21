@@ -13,7 +13,7 @@ import { readCreateCommunityInput, type CreateCommunityInput } from './create-co
 
 /** What each Visibility means for a Community, as the screen explains it. */
 const VISIBILITY_HINTS = {
-  Private: 'People join through your invite link, or when you add them',
+  Private: 'Users join through its Community Invite Link, or when you add them',
   Public: 'Anyone can find and join it',
 } as const
 
@@ -69,7 +69,7 @@ export function CreateCommunityScreen() {
       <Text style={eventStyles.label}>Welcome description</Text>
       <TextInput
         testID="create-community-welcome-description" style={[eventStyles.input, eventStyles.multiline]} multiline
-        placeholder="Say hi to new members" value={input.welcomeDescription} onChangeText={(welcomeDescription) => change({ welcomeDescription })}
+        placeholder="Say hi to new Community Members" value={input.welcomeDescription} onChangeText={(welcomeDescription) => change({ welcomeDescription })}
       />
 
       <Text style={eventStyles.label}>Visibility</Text>

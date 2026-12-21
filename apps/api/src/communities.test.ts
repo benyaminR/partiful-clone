@@ -356,10 +356,29 @@ const addMember = (headers: AuthorizationHeaders, communityId: string, userId: s
 const readInbox = async (headers: AuthorizationHeaders) =>
   notificationInboxSchema.parse((await app.inject({ method: 'GET', url: '/notifications', headers })).json())
 
+const rooftop = { title: 'Rooftop drinks', startsAt: '2027-01-15T19:00:00-05:00', timezone: 'America/New_York' }
+
+async function createPublishedEvent(headers: AuthorizationHeaders) {
+  const event = eventSchema.parse((await app.inject({ method: 'POST', url: '/events', headers, payload: rooftop })).json())
+  await app.inject({ method: 'POST', url: `/events/${event.id}/publish`, headers })
+  return event
+}
+
+const rsvp = (headers: AuthorizationHeaders, eventId: string, guestStatus: string) =>
+  app.inject({ method: 'POST', url: `/events/${eventId}/rsvp`, headers, payload: { guestStatus } })
+
+/** Makes the two Users Mutuals: both Going to the same Event. */
+async function makeMutuals(host: { headers: AuthorizationHeaders }, other: { headers: AuthorizationHeaders }) {
+  const event = await createPublishedEvent(host.headers)
+  await rsvp(host.headers, event.id, 'Going')
+  await rsvp(other.headers, event.id, 'Going')
+}
+
 describe('POST /communities/:id/members', () => {
-  it('lets the Owner add a User to a Private Community as a Member, who is notified', async () => {
+  it('lets the Owner add a Mutual to a Private Community as a Member, who is notified', async () => {
     const owner = await signUpUser()
     const friend = await signUpUser()
+    await makeMutuals(owner, friend)
     const community = await createCommunityOf(owner.headers, { name: 'Book club' })
 
     const answer = await addMember(owner.headers, community.id, friend.user.id)
@@ -372,24 +391,45 @@ describe('POST /communities/:id/members', () => {
     ])
   })
 
-  it('lets an Admin add a User', async () => {
+  it('lets an Admin add a Mutual', async () => {
     const { owner, first, community } = await createCommunityWithMembers()
     const friend = await signUpUser()
+    await makeMutuals(first, friend)
     await setRole(owner.headers, community.id, first.user.id, 'Admin')
 
     expect((await addMember(first.headers, community.id, friend.user.id)).statusCode).toBe(200)
     expect(await rolesOf(owner.headers, community.id)).toContainEqual({ id: friend.user.id, role: 'Member' })
   })
 
-  it('refuses a Member who adds a User', async () => {
+  it('refuses a Member who adds a Mutual', async () => {
     const { owner, first, community } = await createCommunityWithMembers()
     const friend = await signUpUser()
+    await makeMutuals(first, friend)
 
     const answer = await addMember(first.headers, community.id, friend.user.id)
 
     expect(answer.statusCode).toBe(403)
     expect(answer.json()).toEqual(NOT_A_MANAGER)
     expect(await rolesOf(owner.headers, community.id)).toHaveLength(3)
+  })
+
+  it('refuses a User who is not the adder\'s Mutual, without notifying them', async () => {
+    const owner = await signUpUser()
+    const stranger = await signUpUser()
+    const maybe = await signUpUser()
+    const community = await createCommunityOf(owner.headers, { name: 'Book club' })
+    const event = await createPublishedEvent(owner.headers)
+    await rsvp(owner.headers, event.id, 'Going')
+    await rsvp(maybe.headers, event.id, 'Maybe')
+
+    const byStranger = await addMember(owner.headers, community.id, stranger.user.id)
+    const byMaybe = await addMember(owner.headers, community.id, maybe.user.id)
+
+    expect(byStranger.statusCode).toBe(403)
+    expect(byStranger.json()).toEqual({ error: 'not_a_mutual', message: 'Add your Mutuals, or share the Community Invite Link' })
+    expect(byMaybe.statusCode).toBe(403)
+    expect(await rolesOf(owner.headers, community.id)).toHaveLength(1)
+    expect((await readInbox(stranger.headers)).notifications).toEqual([])
   })
 
   it('keeps the role of a Community Member added again, without notifying them', async () => {
@@ -411,17 +451,6 @@ describe('POST /communities/:id/members', () => {
     expect(answer.json()).toEqual({ error: 'user_not_found', message: 'This User does not exist' })
   })
 })
-
-const rooftop = { title: 'Rooftop drinks', startsAt: '2027-01-15T19:00:00-05:00', timezone: 'America/New_York' }
-
-async function createPublishedEvent(headers: AuthorizationHeaders) {
-  const event = eventSchema.parse((await app.inject({ method: 'POST', url: '/events', headers, payload: rooftop })).json())
-  await app.inject({ method: 'POST', url: `/events/${event.id}/publish`, headers })
-  return event
-}
-
-const rsvp = (headers: AuthorizationHeaders, eventId: string, guestStatus: string) =>
-  app.inject({ method: 'POST', url: `/events/${eventId}/rsvp`, headers, payload: { guestStatus } })
 
 const listAddableMutuals = (headers: AuthorizationHeaders, communityId: string) =>
   app.inject({ method: 'GET', url: `/communities/${communityId}/mutuals`, headers })

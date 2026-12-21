@@ -81,7 +81,7 @@ export const joinCommunityRequestSchema = z.object({
 export type JoinCommunityRequest = z.infer<typeof joinCommunityRequestSchema>
 
 /** A Community as the Profile lists it. */
-export const communityCardSchema = z.object({
+export const communitySummarySchema = z.object({
   id: z.uuid(),
   name: z.string(),
   avatarUrl: z.string().nullable(),
@@ -89,17 +89,17 @@ export const communityCardSchema = z.object({
   role: communityRoleSchema,
 })
 
-export type CommunityCard = z.infer<typeof communityCardSchema>
+export type CommunitySummary = z.infer<typeof communitySummarySchema>
 
 /** `GET /me/communities`: the Communities the signed-in User owns, and the ones they joined as Admin or Member. Earliest joined first. */
 export const myCommunitiesSchema = z.object({
-  owned: z.array(communityCardSchema),
-  joined: z.array(communityCardSchema),
+  owned: z.array(communitySummarySchema),
+  joined: z.array(communitySummarySchema),
 })
 
 export type MyCommunities = z.infer<typeof myCommunitiesSchema>
 
-/** The Community's link, e.g. `partiful-clone://c/{id}` (ADR-0005). */
+/** The Community Link, `partiful-clone://c/{id}` (ADR-0005). */
 export const communityLink = (communityId: string): string => `${LINK_SCHEME}://c/${communityId}`
 
 /** The Community Invite Link: the Community's link carrying the token that lets whoever opens it join. */

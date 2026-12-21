@@ -172,10 +172,10 @@ describe('fetchAddableMutuals', () => {
 
 describe('fetchMyCommunities', () => {
   it('gives the Communities the User owns and joined', async () => {
-    const card = { id: communityId, name: 'Brooklyn Runners', avatarUrl: null, memberCount: 1, role: 'Owner' }
-    const api = respondWith(200, { owned: [card], joined: [] })
+    const summary = { id: communityId, name: 'Brooklyn Runners', avatarUrl: null, memberCount: 1, role: 'Owner' }
+    const api = respondWith(200, { owned: [summary], joined: [] })
 
-    await expect(fetchMyCommunities('http://api', api.fetcher)).resolves.toEqual({ isOk: true, communities: { owned: [card], joined: [] } })
+    await expect(fetchMyCommunities('http://api', api.fetcher)).resolves.toEqual({ isOk: true, communities: { owned: [summary], joined: [] } })
     expect(api.requests[0]).toMatchObject({ url: 'http://api/me/communities', method: 'GET' })
   })
 
