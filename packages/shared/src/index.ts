@@ -205,10 +205,10 @@ export {
   activityFeedUpdateSchema,
   commentRequestSchema,
   commentSchema,
-  commentThreadSchema,
+  commentWithRepliesSchema,
   type ActivityFeed,
   type ActivityFeedUpdate,
   type Comment,
   type CommentRequest,
-  type CommentThread,
+  type CommentWithReplies,
 } from './activity-feed.ts'

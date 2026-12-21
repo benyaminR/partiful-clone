@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, describe, expect, inject, it } from 'vitest'
-import { activityFeedSchema, activityFeedUpdateSchema, commentSchema, eventSchema, notificationInboxSchema, sessionSchema } from '@partiful-clone/shared'
+import { activityFeedSchema, activityFeedUpdateSchema, commentSchema, eventSchema, notificationInboxSchema, sessionSchema, type GuestStatus } from '@partiful-clone/shared'
 import { buildApp } from './app.ts'
 import { createDatabase } from './database.ts'
 
@@ -33,7 +33,7 @@ async function createPublishedEvent(headers: AuthorizationHeaders, settings: obj
   return event
 }
 
-const rsvp = (headers: AuthorizationHeaders, eventId: string, guestStatus: string) =>
+const rsvp = (headers: AuthorizationHeaders, eventId: string, guestStatus: GuestStatus) =>
   app.inject({ method: 'POST', url: `/events/${eventId}/rsvp`, headers, payload: { guestStatus } })
 
 const postComment = (headers: AuthorizationHeaders, eventId: string, payload: object) =>
@@ -56,11 +56,11 @@ async function addCohost(host: AuthorizationHeaders, eventId: string) {
 const openLiveActivityFeed = (headers: AuthorizationHeaders, eventId: string) =>
   app.injectWS(`/events/${eventId}/activity-feed/live`, { headers })
 
-/** The next message the socket receives, parsed as an Activity Feed update. */
+/** What the socket receives next, parsed as an Activity Feed update. */
 const nextUpdate = (socket: Awaited<ReturnType<typeof openLiveActivityFeed>>) =>
   new Promise((resolve) => socket.once('message', (data) => resolve(activityFeedUpdateSchema.parse(JSON.parse(String(data))))))
 
-async function signUpGuest(eventId: string, guestStatus: string) {
+async function signUpGuest(eventId: string, guestStatus: GuestStatus) {
   const guest = await signUpUser()
   await rsvp(guest.headers, eventId, guestStatus)
   return guest
@@ -198,6 +198,18 @@ describe('Comment permissions (SPEC 2.3)', () => {
     const pending = await signUpGuest(event.id, 'Going')
 
     expect((await postComment(pending.headers, event.id, { text: 'Let me in!' })).statusCode).toBe(403)
+  })
+
+  it('keeps a Cancelled Event\'s Activity Feed open to the same Users', async () => {
+    const host = await signUpUser()
+    const event = await createPublishedEvent(host.headers)
+    const going = await signUpGuest(event.id, 'Going')
+    const cantGo = await signUpGuest(event.id, 'Can\'t Go')
+    await app.inject({ method: 'POST', url: `/events/${event.id}/cancel`, headers: host.headers })
+
+    expect((await postComment(host.headers, event.id, { text: 'Sorry, all' })).statusCode).toBe(201)
+    expect((await postComment(going.headers, event.id, { text: 'Next time!' })).statusCode).toBe(201)
+    expect((await postComment(cantGo.headers, event.id, { text: 'Oh no' })).statusCode).toBe(403)
   })
 
   it('hides a Draft\'s Activity Feed from everyone but its Hosts', async () => {

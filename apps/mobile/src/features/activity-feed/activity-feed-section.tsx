@@ -1,4 +1,4 @@
-import type { Comment, CommentThread } from '@partiful-clone/shared'
+import type { Comment, CommentWithReplies } from '@partiful-clone/shared'
 import { useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { eventStyles } from '@/features/events/event-styles'
@@ -18,11 +18,11 @@ export function ActivityFeedSection({ eventId }: { eventId: string }) {
 
   return (
     <View testID="activity-feed" style={eventStyles.card}>
-      <Text style={eventStyles.cardTitle}>Activity</Text>
+      <Text style={eventStyles.cardTitle}>Activity Feed</Text>
       {feed.comments.length === 0 && <Text style={eventStyles.hint}>No Comments yet.</Text>}
       {feed.comments.map((comment) => (
-        <CommentThreadView
-          key={comment.id} thread={comment} canReply={feed.viewerCanComment} onReply={() => setReplyingTo(comment)}
+        <CommentWithRepliesView
+          key={comment.id} comment={comment} canReply={feed.viewerCanComment} onReply={() => setReplyingTo(comment)}
         />
       ))}
       {feed.viewerCanComment
@@ -42,17 +42,17 @@ export function ActivityFeedSection({ eventId }: { eventId: string }) {
 }
 
 /** A Comment and its replies, indented under it. */
-function CommentThreadView({ thread, canReply, onReply }: { thread: CommentThread, canReply: boolean, onReply: () => void }) {
+function CommentWithRepliesView({ comment, canReply, onReply }: { comment: CommentWithReplies, canReply: boolean, onReply: () => void }) {
   return (
-    <View testID={`comment-${thread.id}`} style={{ gap: 6, marginTop: 8 }}>
-      <CommentView comment={thread} />
-      {thread.replies.map((reply) => (
+    <View testID={`comment-${comment.id}`} style={{ gap: 6, marginTop: 8 }}>
+      <CommentView comment={comment} />
+      {comment.replies.map((reply) => (
         <View key={reply.id} testID={`comment-${reply.id}`} style={{ marginLeft: 20 }}>
           <CommentView comment={reply} />
         </View>
       ))}
       {canReply && (
-        <Pressable testID={`comment-reply-${thread.id}`} accessibilityRole="button" onPress={onReply}>
+        <Pressable testID={`comment-reply-${comment.id}`} accessibilityRole="button" onPress={onReply}>
           <Text style={eventStyles.textButton}>Reply</Text>
         </Pressable>
       )}

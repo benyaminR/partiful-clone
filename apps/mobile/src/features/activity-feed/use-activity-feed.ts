@@ -1,6 +1,6 @@
-import { activityFeedUpdateSchema, type ActivityFeed, type CommentRequest } from '@partiful-clone/shared'
+import { activityFeedUpdateSchema, type ActivityFeed, type Comment, type CommentRequest } from '@partiful-clone/shared'
 import { useFocusEffect } from 'expo-router'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { useSession } from '@/features/auth/session-provider'
 import { API_URL } from '@/features/health/api-url'
 import { fetchActivityFeed, postComment } from './activity-feed-api'
@@ -16,26 +16,41 @@ export function useActivityFeed(eventId: string) {
   const [feed, setFeed] = useState<ActivityFeed>()
   const [message, setMessage] = useState<string>()
 
+  // Comments the open socket has sent: a load may answer with a feed read before they were posted, so each load adds them.
+  const received = useRef<Comment[]>([])
+
+  const load = useCallback(async (isCurrent: () => boolean) => {
+    const result = await fetchActivityFeed(API_URL, eventId, authorizedFetch)
+    if (!isCurrent()) return
+    if (result.isOk) setFeed(received.current.reduce(addPostedComment, result.feed))
+    else setMessage(result.message)
+  }, [eventId, authorizedFetch])
+
   useFocusEffect(useCallback(() => {
     let isFocused = true
-    fetchActivityFeed(API_URL, eventId, authorizedFetch).then((result) => {
-      if (!isFocused) return
-      if (result.isOk) setFeed(result.feed)
-      else setMessage(result.message)
-    })
+    void load(() => isFocused)
     return () => { isFocused = false }
-  }, [eventId, authorizedFetch]))
+  }, [load]))
 
-  // A renewed session reopens the socket with the new access token.
+  // A renewed session reopens the socket with the new access token. Once it is open, the feed is read again, so a
+  // Comment posted between the first read and the socket opening still shows.
   useFocusEffect(useCallback(() => {
     if (accessToken === undefined) return undefined
+    let isOpen = true
+    received.current = []
     const socket = new ReactNativeWebSocket(liveActivityFeedUrl(API_URL, eventId), undefined, { headers: { authorization: `Bearer ${accessToken}` } })
+    socket.onopen = () => { void load(() => isOpen) }
     socket.onmessage = ({ data }) => {
       const update = activityFeedUpdateSchema.safeParse(parseJson(data))
-      if (update.success) setFeed((current) => current === undefined ? current : addPostedComment(current, update.data.comment))
+      if (!update.success) return
+      received.current = [...received.current, update.data.comment]
+      setFeed((current) => current === undefined ? current : addPostedComment(current, update.data.comment))
     }
-    return () => socket.close()
-  }, [eventId, accessToken]))
+    return () => {
+      isOpen = false
+      socket.close()
+    }
+  }, [eventId, accessToken, load]))
 
   /** Posts the viewer's Comment or reply; gives the message to show if the API refused it. */
   const post = useCallback(async (request: CommentRequest): Promise<string | undefined> => {

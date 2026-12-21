@@ -7,8 +7,8 @@ import { readSignedInUser } from './sessions.ts'
 
 /** The sockets listening to each topic. */
 export interface LiveUpdates {
-  /** Sends `message`, as JSON, to every socket listening to `topic`. */
-  publish(topic: string, message: unknown): void
+  /** Sends `update`, as JSON, to every socket listening to `topic`. */
+  publish(topic: string, update: unknown): void
   /** Makes `socket` listen to `topic` until it closes. */
   listen(topic: string, socket: WebSocket): void
 }
@@ -16,8 +16,8 @@ export interface LiveUpdates {
 export function createLiveUpdates(): LiveUpdates {
   const listeners = new Map<string, Set<WebSocket>>()
   return {
-    publish(topic, message) {
-      const data = JSON.stringify(message)
+    publish(topic, update) {
+      const data = JSON.stringify(update)
       for (const socket of listeners.get(topic) ?? []) {
         if (socket.readyState === socket.OPEN) socket.send(data)
       }

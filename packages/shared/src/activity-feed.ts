@@ -28,18 +28,18 @@ export const commentSchema = z.object({
 export type Comment = z.infer<typeof commentSchema>
 
 /** A Comment with its replies, earliest first. */
-export const commentThreadSchema = commentSchema.extend({
+export const commentWithRepliesSchema = commentSchema.extend({
   replies: z.array(commentSchema),
 })
 
-export type CommentThread = z.infer<typeof commentThreadSchema>
+export type CommentWithReplies = z.infer<typeof commentWithRepliesSchema>
 
 /**
  * `GET /events/:id/activity-feed`: the Event's Comments in chronological order, each with its replies, and whether the
  * viewer may comment (SPEC 2.3: Hosts, Cohosts and Going or Maybe Guests; everyone else reads only).
  */
 export const activityFeedSchema = z.object({
-  comments: z.array(commentThreadSchema),
+  comments: z.array(commentWithRepliesSchema),
   viewerCanComment: z.boolean(),
 })
 
