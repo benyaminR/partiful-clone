@@ -95,7 +95,7 @@ export const visibilitySchema = z.enum(VISIBILITIES, { error: 'Choose Private or
 
 export type Visibility = z.infer<typeof visibilitySchema>
 
-/** Who may see an Event's guest list besides its Hosts: every Guest, Going Guests only, or no one. */
+/** Who may see an Event's Guest List besides its Hosts: every Guest, Going Guests only, or no one. */
 export const GUEST_LIST_DISPLAYS = ['All Guests', 'Going only', 'Hosts only'] as const
 
 export const guestListDisplaySchema = z.enum(GUEST_LIST_DISPLAYS, { error: 'Choose All Guests, Going only or Hosts only' })

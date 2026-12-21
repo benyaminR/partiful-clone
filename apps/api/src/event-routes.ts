@@ -231,7 +231,8 @@ function registerRsvpRoutes(
       return reply.code(400).send({ error: 'too_many_plus_ones', message: tooManyPlusOnesMessage(outcome.plusOneLimit) } satisfies ApiError)
     }
     if (outcome.kind === 'Event is full') return reply.code(409).send({ error: 'event_full', message: 'Event is full' } satisfies ApiError)
-    return toEventPage(db, event, user, now)
+    // Read the Event again: the Guest Status just set decides whether its address is hidden.
+    return toEventPage(db, (await findEvent(db, event.id, user))!, user, now)
   })
 }
 

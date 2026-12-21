@@ -10,7 +10,7 @@ import { eventStyles } from './event-styles'
 import { initialsOf } from './guest-list-preview'
 import { useEvent } from './use-event'
 
-/** The Event's full guest list: the Guests the viewer may see per its Guest List Display, with their Guest Status. */
+/** The Event's full Guest List: the Guests the viewer may see per its Guest List Display, with their Guest Status. */
 export function GuestListScreen() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const { authorizedFetch } = useSession()

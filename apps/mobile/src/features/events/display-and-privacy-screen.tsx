@@ -60,7 +60,7 @@ function DisplayAndPrivacyForm({ event }: { event: EventPage }) {
       </View>
       <Text style={eventStyles.hint}>{VISIBILITY_HINTS[input.visibility]}</Text>
 
-      <Text style={eventStyles.label}>Who sees the guest list</Text>
+      <Text style={eventStyles.label}>Who sees the Guest List</Text>
       <View style={eventStyles.chips}>
         {GUEST_LIST_DISPLAYS.map((guestListDisplay) => (
           <Choice

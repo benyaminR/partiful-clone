@@ -108,7 +108,7 @@ describe('updateEvent', () => {
 })
 
 describe('fetchEvent', () => {
-  it('gets the Event page: the Event, its link, the viewer\'s Guest Status and the guest list preview', async () => {
+  it('gets the Event page: the Event, its link, the viewer\'s Guest Status and the Guest List Preview', async () => {
     const api = respondWith(200, eventPage)
 
     await expect(fetchEvent('http://api', event.id, api.fetcher)).resolves.toEqual({ isOk: true, event: eventPage })

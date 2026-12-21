@@ -50,7 +50,7 @@ export const rsvpOptionsRequestSchema = z.object({
 
 export type RsvpOptionsRequest = z.input<typeof rsvpOptionsRequestSchema>
 
-/** A Guest as the guest list preview shows them. */
+/** A Guest as the Guest List Preview shows them. */
 export const guestSchema = z.object({
   id: z.uuid(),
   displayName: z.string(),

@@ -22,7 +22,7 @@ import { ThemeBackground } from './theme-background'
 import { useEvent } from './use-event'
 
 /**
- * The Event page: title, date/time with timezone, location, description, Custom Fields, Event Sections, Host, guest list preview
+ * The Event page: title, date/time with timezone, location, description, Custom Fields, Event Sections, Host, Guest List Preview
  * and the Event's link with Copy link and Share, drawn in the Event's Title Font and Theme under its
  * Effect, the same for every viewer. Its Host and Cohosts get the Host Action Bar; the Host can
  * publish a Draft here; anyone can RSVP to a Published Event. A Cancelled Event shows a Cancelled banner.
@@ -189,7 +189,7 @@ function HiddenAddressHint({ event }: { event: EventPage }) {
   return hint === null ? null : <Text testID="event-page-hidden-address" style={eventStyles.hint}>{hint}</Text>
 }
 
-/** Guest counts per Guest Status and a stack of Going and Maybe Guests' avatars; tapping it opens the full guest list. */
+/** Guest counts per Guest Status and a stack of Going and Maybe Guests' avatars; tapping it opens the full Guest List. */
 function GuestListPreviewCard({ preview, onOpen }: { preview: GuestListPreview, onOpen: () => void }) {
   return (
     <Pressable testID="guest-list-preview" accessibilityRole="button" style={eventStyles.card} onPress={onOpen}>

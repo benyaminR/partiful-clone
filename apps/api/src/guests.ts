@@ -4,7 +4,7 @@ import type { Database } from './database.ts'
 import { notify, type Transaction } from './notifications.ts'
 import { events, guests, users } from './schema.ts'
 
-/** The most avatars the guest list preview stacks. */
+/** The most avatars the Guest List Preview stacks. */
 const AVATAR_STACK_SIZE = 5
 
 /**
@@ -99,7 +99,7 @@ export async function readGuest(db: Database | Transaction, eventId: string, use
   return guest ?? null
 }
 
-/** The Guest Statuses whose Guests the viewer may see on the Event's guest list: every one for its Hosts, else per its Guest List Display. */
+/** The Guest Statuses whose Guests the viewer may see on the Event's Guest List: every one for its Hosts, else per its Guest List Display. */
 export function guestStatusesShownTo({ viewerRole, guestListDisplay }: Pick<Event, 'viewerRole' | 'guestListDisplay'>): readonly GuestStatus[] {
   if (viewerRole !== null) return GUEST_STATUSES
   return GUEST_STATUSES_SHOWN[guestListDisplay]

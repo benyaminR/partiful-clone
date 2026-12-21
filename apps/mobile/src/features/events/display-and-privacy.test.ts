@@ -9,13 +9,13 @@ describe('guestListNotice', () => {
     expect(guestListNotice({ viewerRole: null, guestListDisplay: 'Going only' })).toBe('Only Going Guests are shown')
   })
 
-  it('tells a Guest that only the Hosts can see the guest list', () => {
-    expect(guestListNotice({ viewerRole: null, guestListDisplay: 'Hosts only' })).toBe('Only the Hosts can see the guest list')
+  it('tells a Guest that only the Hosts can see the Guest List', () => {
+    expect(guestListNotice({ viewerRole: null, guestListDisplay: 'Hosts only' })).toBe('Only the Hosts can see the Guest List')
   })
 
-  it('tells a Host who else sees the guest list', () => {
+  it('tells a Host who else sees the Guest List', () => {
     expect(guestListNotice({ viewerRole: 'Host', guestListDisplay: 'Going only' })).toBe('Guests see only the Going Guests')
-    expect(guestListNotice({ viewerRole: 'Cohost', guestListDisplay: 'Hosts only' })).toBe('Only you and your Cohosts see the guest list')
+    expect(guestListNotice({ viewerRole: 'Cohost', guestListDisplay: 'Hosts only' })).toBe('Only you and your Cohosts see the Guest List')
     expect(guestListNotice({ viewerRole: 'Host', guestListDisplay: 'All Guests' })).toBeNull()
   })
 })

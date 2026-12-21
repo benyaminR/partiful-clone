@@ -50,7 +50,7 @@ const viewGuestList = async (headers: AuthorizationHeaders, eventId: string) => 
   return guestListSchema.parse(answer.json()).guests
 }
 
-/** A Published Event with one Going, one Maybe and one Can't Go Guest, its guest list shown as `guestListDisplay`. */
+/** A Published Event with one Going, one Maybe and one Can't Go Guest, its Guest List shown as `guestListDisplay`. */
 async function eventWithGuests(guestListDisplay: string) {
   const host = await signUpUser()
   const event = await createPublishedEvent(host.headers)
@@ -68,7 +68,7 @@ const viewEventPage = async (headers: AuthorizationHeaders, eventId: string) =>
   eventPageSchema.parse((await app.inject({ method: 'GET', url: `/events/${eventId}`, headers })).json())
 
 describe('Visibility and Guest List Display settings', () => {
-  it('makes a new Event Private, shows its guest list to all Guests and its address to everyone', async () => {
+  it('makes a new Event Private, shows its Guest List to All Guests and its address to everyone', async () => {
     const host = await signUpUser()
 
     expect(await createEvent(host.headers)).toMatchObject({
@@ -117,7 +117,7 @@ describe('Visibility and Guest List Display settings', () => {
 })
 
 describe('Guest List Display', () => {
-  it('shows every Guest to the Guests when the guest list is shown to all Guests', async () => {
+  it('shows every Guest to the Guests when the Guest List is shown to All Guests', async () => {
     const { event, going, maybe, cantGo } = await eventWithGuests('All Guests')
 
     expect(await viewGuestList(maybe.headers, event.id)).toEqual(expect.arrayContaining([
@@ -128,13 +128,13 @@ describe('Guest List Display', () => {
     expect(await viewGuestList(maybe.headers, event.id)).toHaveLength(3)
   })
 
-  it('shows only the Going Guests to the Guests when the guest list is Going only', async () => {
+  it('shows only the Going Guests to the Guests when the Guest List is Going only', async () => {
     const { event, going, maybe } = await eventWithGuests('Going only')
 
     expect(await viewGuestList(maybe.headers, event.id)).toEqual([expect.objectContaining({ id: going.user.id, guestStatus: 'Going' })])
   })
 
-  it('shows no Guest to the Guests when the guest list is Hosts only', async () => {
+  it('shows no Guest to the Guests when the Guest List is Hosts only', async () => {
     const { event, going } = await eventWithGuests('Hosts only')
 
     expect(await viewGuestList(going.headers, event.id)).toEqual([])
@@ -148,7 +148,7 @@ describe('Guest List Display', () => {
     }
   })
 
-  it('stacks only the avatars of the Guests the viewer may see in the guest list preview', async () => {
+  it('stacks only the avatars of the Guests the viewer may see in the Guest List Preview', async () => {
     const goingOnly = await eventWithGuests('Going only')
     const hostsOnly = await eventWithGuests('Hosts only')
 
@@ -194,6 +194,17 @@ describe('Hide address until Going', () => {
         locationText: 'Holloway Rooftop, 225 Bedford Ave, Brooklyn', locationCoordinates: { latitude: 40.7172, longitude: -73.9566 },
       })
     }
+  })
+
+  it('answers an RSVP with the address the Guest Status it sets allows', async () => {
+    const { event } = await eventWithHiddenAddress()
+    const guest = await signUpUser()
+
+    const going = eventPageSchema.parse((await rsvp(guest.headers, event.id, 'Going')).json())
+    expect(going).toMatchObject({ locationText: 'Holloway Rooftop, 225 Bedford Ave, Brooklyn', locationCoordinates: { latitude: 40.7172, longitude: -73.9566 } })
+
+    const cantGo = eventPageSchema.parse((await rsvp(guest.headers, event.id, 'Can\'t Go')).json())
+    expect(cantGo).toMatchObject({ locationText: 'Brooklyn', locationCoordinates: null })
   })
 
   it('shows no location to a viewer who is not Going when the Host typed it as free text', async () => {

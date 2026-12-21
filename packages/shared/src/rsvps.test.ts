@@ -63,7 +63,7 @@ describe('eventPageSchema', () => {
     sections: [],
   }
 
-  it('accepts an Event with its link, the viewer\'s Guest Status and a guest list preview', () => {
+  it('accepts an Event with its link, the viewer\'s Guest Status and a Guest List Preview', () => {
     expect(eventPageSchema.parse(page)).toEqual(page)
   })
 

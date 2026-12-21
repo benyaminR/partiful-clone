@@ -8,7 +8,7 @@ describe('VISIBILITIES and GUEST_LIST_DISPLAYS', () => {
     expect(VISIBILITIES).toEqual(['Private', 'Public'])
   })
 
-  it('offers all Guests, Going only and Hosts only', () => {
+  it('offers All Guests, Going only and Hosts only', () => {
     expect(GUEST_LIST_DISPLAYS).toEqual(['All Guests', 'Going only', 'Hosts only'])
   })
 })

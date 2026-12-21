@@ -65,7 +65,7 @@ export async function uploadCover(
   })
 }
 
-/** The Event page: the Event, its link, the signed-in User's Guest Status and the guest list preview. */
+/** The Event page: the Event, its link, the signed-in User's Guest Status and the Guest List Preview. */
 export const fetchEvent = (apiUrl: string, eventId: string, fetcher: typeof fetch): Promise<EventApiResult<{ event: EventPage }>> =>
   requestEventPage(fetcher, `${apiUrl}/events/${eventId}`, { method: 'GET' })
 
