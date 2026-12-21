@@ -25,11 +25,11 @@ The gates depend on this layout. Keep it, and if your issue creates the workspac
   (zod schemas and shared types).
 - Each of the three packages has `lint`, `typecheck` and `test` scripts. Commit `pnpm-lock.yaml`.
 - One flat `eslint.config.js` at the root covers every package.
-- `docker-compose.yml` at the root runs Postgres and MinIO on their default ports.
+- `docker-compose.yml` at the root runs Postgres and RustFS (S3-compatible object storage) on their default ports.
 - The API's tests need only that compose stack. **Each test run creates its own uniquely named
   Postgres database, migrates it, and drops it afterwards**: several worktrees run the suite at
   the same time against the same server, so tests never share a database. Defaults (connection
-  URL, MinIO credentials) work with no `.env`.
+  URL, object-storage credentials) work with no `.env`.
 
 ## How to build it — test first
 

@@ -4,11 +4,52 @@
 
 A React Native (Expo) event-planning app with a local TypeScript backend, modelled on the features of Partiful: events with rich customization, RSVPs with capacity/waitlist/approvals, activity feeds and photo albums, communities with realtime rooms, a calendar, and discovery.
 
-**Status:** spec only — no code yet.
-
 - [Product & technical spec](docs/SPEC.md)
 - [Glossary (domain language)](GLOSSARY.md)
 - [Architecture decision records](docs/adr/)
+- [Build pipeline (project-flow)](.project-flow/README.md)
+
+## Layout
+
+| Path | What |
+|---|---|
+| `apps/api` | Fastify API, Drizzle (Postgres), Vitest integration tests |
+| `apps/mobile` | Expo app (Expo Router), Jest (jest-expo) |
+| `packages/shared` | zod schemas and types shared by the API and the app |
+| `docker-compose.yml` | Postgres and RustFS (S3-compatible object storage) |
+
+## Local setup
+
+You need Node 22+, pnpm (`corepack enable pnpm`), Docker Desktop, and Xcode with the iOS Simulator.
+
+```bash
+pnpm install
+```
+
+Start Postgres and object storage, apply migrations and run the API on http://localhost:4000:
+
+```bash
+pnpm dev
+```
+
+In a second terminal, start the app and press `i` to open it in the iOS Simulator:
+
+```bash
+pnpm mobile
+```
+
+The Home tab shows "API connected · database ok" when the app reaches the API. Every setting has a working default; see [.env.example](.env.example) to override one.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `pnpm services` / `pnpm services:down` | Start / stop Postgres and object storage |
+| `pnpm db:migrate` | Apply database migrations |
+| `pnpm --filter ./apps/api run db:generate` | Write a migration after changing `apps/api/src/schema.ts` |
+| `pnpm lint` / `pnpm typecheck` / `pnpm test` | Run a check across every package |
+
+The API's tests need `pnpm services` running. Each test run creates its own database and drops it afterwards.
 
 ## Scope notes
 

@@ -43,10 +43,10 @@ Domain vocabulary is defined in [`GLOSSARY.md`](../GLOSSARY.md) and capitalised 
 | API | Node + Fastify, `@fastify/websocket` |
 | Data | Postgres via Drizzle ORM + migrations |
 | Contracts | zod schemas in a shared package, used by API and app |
-| Files | MinIO (S3-compatible) for covers, avatars, photos |
+| Files | RustFS (S3-compatible; MinIO no longer publishes images) for covers, avatars, photos |
 | Auth | Email + password (bcrypt), JWT access + refresh tokens stored in `expo-secure-store` |
 | Jobs | In-process scheduler in the API (Auto-Reminders, RSVP deadline closing, Past transitions) |
-| Local infra | `docker compose` (Postgres, MinIO) |
+| Local infra | `docker compose` (Postgres, RustFS) |
 | Tests | Vitest integration tests against real Postgres; Maestro smoke flows for the app |
 
 ### Repository layout

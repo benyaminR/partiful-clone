@@ -12,7 +12,7 @@
 #
 # The gates rely on the workspace contract in .project-flow/README.md (Unit #1 builds it): a pnpm
 # workspace with apps/api, apps/mobile and packages/shared, each with `lint`, `typecheck` and
-# `test` scripts, a root eslint.config.js, and a root docker-compose.yml for Postgres and MinIO.
+# `test` scripts, a root eslint.config.js, and a root docker-compose.yml for Postgres and RustFS (S3-compatible object storage).
 
 inputs:
   spec:     { type: number,  description: "Spec issue number" }
@@ -116,7 +116,7 @@ handlers:
 # Top-level nodes run in list order, in the run worktree.
 
 nodes:
-  - id: tools                                # the gates need Docker (Postgres, MinIO), pnpm and gh
+  - id: tools                                # the gates need Docker (Postgres, RustFS), pnpm and gh
     shell: "docker info >/dev/null && command -v pnpm && command -v gh"
 
   - id: discover                             # Units: open ready-for-agent issues whose parent is the spec

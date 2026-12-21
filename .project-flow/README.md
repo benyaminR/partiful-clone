@@ -98,7 +98,7 @@ every Unit to it:
   `typecheck` and `test` scripts.
 - A committed `pnpm-lock.yaml`.
 - One flat `eslint.config.js` at the root.
-- A root `docker-compose.yml` with Postgres and MinIO.
+- A root `docker-compose.yml` with Postgres and RustFS (S3-compatible object storage).
 - Each API test run creates and drops its own database, so parallel worktrees can share the one
   compose Postgres.
 

@@ -1,0 +1,10 @@
+import { buildApp } from './app.ts'
+import { readConfig } from './config.ts'
+import { createDatabase } from './database.ts'
+
+const config = readConfig()
+const { sql } = createDatabase(config.databaseUrl)
+const app = buildApp({ sql }, { logger: true })
+
+app.addHook('onClose', async () => { await sql.end() })
+await app.listen({ port: config.port, host: '0.0.0.0' })

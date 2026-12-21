@@ -1,0 +1,41 @@
+# Local infrastructure for development and tests. Run with a fixed project name so every git
+# worktree shares one stack:  docker compose -p partiful-clone up -d --wait
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: partiful
+      POSTGRES_PASSWORD: partiful
+      POSTGRES_DB: partiful
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U partiful -d partiful"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # S3-compatible object storage for covers, avatars and photos. MinIO stopped publishing
+  # images, so RustFS stands in: any S3 client talks to it the same way.
+  object-storage:
+    image: rustfs/rustfs:latest
+    environment:
+      RUSTFS_ACCESS_KEY: partiful
+      RUSTFS_SECRET_KEY: partiful-secret
+      RUSTFS_CONSOLE_ENABLE: "true"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - object-storage-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z localhost 9000"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  postgres-data:
+  object-storage-data:
