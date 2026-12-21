@@ -54,9 +54,31 @@ The Home tab shows "API connected · database ok" when the app reaches the API. 
 | `pnpm db:migrate` | Apply database migrations |
 | `pnpm seed` | Create demo data, including the test Users below (safe to run again) |
 | `pnpm --filter ./apps/api run db:generate` | Write a migration after changing `apps/api/src/schema.ts` |
+| `pnpm smoke` | Run the Maestro smoke flows in the iOS Simulator (see [Smoke tests](#smoke-tests)) |
 | `pnpm lint` / `pnpm typecheck` / `pnpm test` | Run a check across every package |
 
 The API's tests need `pnpm services` running. Each test run creates its own database and object-storage bucket and drops both afterwards.
+
+## Smoke tests
+
+[Maestro](https://maestro.dev) flows in `apps/mobile/.maestro` cover the main journeys end to end:
+
+- `event-journey.yaml`: sign up → create and publish an Event → a second User (seeded `grace`) RSVPs via the Event Link → Comment → Host Blast.
+- `community-journey.yaml`: create a Community → post a Room Message in a Room (as seeded `ada`).
+
+The flows drive the app by its bundle identifier and `partiful-clone://` links, which Expo Go has neither of, so they need a development build. With Maestro installed (`brew install maestro`) and the stack running and seeded (`pnpm dev`, `pnpm seed`), build and open the app in the iOS Simulator, and keep its Metro running:
+
+```bash
+pnpm --filter ./apps/mobile exec expo run:ios
+```
+
+Then, in another terminal, run:
+
+```bash
+pnpm smoke
+```
+
+Each run signs up a fresh User, so it can repeat against the same database. Run one flow with `maestro test apps/mobile/.maestro/community-journey.yaml`. The flows need the Simulator, so they are not part of `pnpm test`.
 
 ## Test Users
 

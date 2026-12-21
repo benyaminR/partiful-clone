@@ -1,0 +1,42 @@
+# Create a Community → post a Room Message in a Room. Needs the seeded local stack (`pnpm seed`): logs in as ada.
+appId: dev.partifulclone.app
+---
+- runScript: scripts/run-values.js
+# The Session lives in the Keychain, which clearState keeps.
+- clearKeychain
+- launchApp:
+    clearState: true
+- runFlow:
+    file: log-in.yaml
+    env:
+      EMAIL: ada@partiful-clone.test
+- tapOn: Profile
+# Each run adds a Community to ada's list, which pushes the button down.
+- scrollUntilVisible:
+    element:
+      id: profile-create-community
+- tapOn:
+    id: profile-create-community
+- tapOn:
+    id: create-community-name
+- inputText: ${output.communityName}
+- hideKeyboard
+- tapOn:
+    id: create-community-submit
+- assertVisible:
+    id: community-name
+- tapOn:
+    id: community-room-create
+- tapOn:
+    id: community-room-name
+- inputText: planning
+- tapOn:
+    id: community-room-save
+- tapOn:
+    id: community-room-planning
+- tapOn:
+    id: room-message-input
+- inputText: Hello from Maestro
+- tapOn:
+    id: room-message-send
+- assertVisible: Hello from Maestro
