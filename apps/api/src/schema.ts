@@ -359,3 +359,49 @@ export const communityInvites = pgTable('community_invites', {
   communityId: uuid('community_id').primaryKey().references(() => communities.id, { onDelete: 'cascade' }),
   token: text('token').notNull().unique(),
 })
+
+/** A Follow: `follower_id` follows `followee_id`'s upcoming Public Events. One per pair; nobody follows themselves. */
+export const follows = pgTable('follows', {
+  followerId: uuid('follower_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  followeeId: uuid('followee_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  primaryKey({ columns: [table.followerId, table.followeeId] }),
+  index('follows_followee_id_idx').on(table.followeeId),
+])
+
+/** A Room of a Community, on one topic. Only the Owner and Admins post in one where `only_admins_post` is set, as in Announcements. */
+export const rooms = pgTable('rooms', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  communityId: uuid('community_id').notNull().references(() => communities.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  onlyAdminsPost: boolean('only_admins_post').notNull().default(false),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [unique('rooms_community_id_name_unique').on(table.communityId, table.name)])
+
+/** A Room Photo uploaded to a Room by `uploaderId`; its image is in object storage under `room-photos/{id}`. */
+export const roomPhotos = pgTable('room_photos', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
+  uploaderId: uuid('uploader_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+})
+
+/** A Room Message: text, a GIF, a Room Photo, or any of them, posted in a Room by a Community Member. */
+export const roomMessages = pgTable('room_messages', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  roomId: uuid('room_id').notNull().references(() => rooms.id, { onDelete: 'cascade' }),
+  authorId: uuid('author_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  /** Empty for a Room Message of only a GIF or a Room Photo. */
+  text: text('text').notNull(),
+  /** Giphy's id of the Room Message's GIF. */
+  gifId: text('gif_id'),
+  roomPhotoId: uuid('room_photo_id').references(() => roomPhotos.id, { onDelete: 'set null' }),
+  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [index('room_messages_room_id_created_at_idx').on(table.roomId, table.createdAt, table.id)])
+
+/** A Community Member a Room Message @mentions. */
+export const roomMessageMentions = pgTable('room_message_mentions', {
+  roomMessageId: uuid('room_message_id').notNull().references(() => roomMessages.id, { onDelete: 'cascade' }),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+}, (table) => [primaryKey({ columns: [table.roomMessageId, table.userId] })])

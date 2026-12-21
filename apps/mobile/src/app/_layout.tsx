@@ -46,6 +46,7 @@ function RootNavigator() {
         <Stack.Screen name="e/[id]/manage-hosts" options={{ headerShown: true, title: 'Manage Hosts', headerBackTitle: 'Back' }} />
         <Stack.Screen name="e/[id]/auto-reminders" options={{ headerShown: true, title: 'Auto-Reminders', headerBackTitle: 'Back' }} />
         <Stack.Screen name="album/[id]" options={{ headerShown: true, title: 'Photo Album', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="u/[id]" options={{ headerShown: true, title: 'Profile', headerBackTitle: 'Back' }} />
         <Stack.Screen name="card/[id]" options={{ headerShown: true, title: 'Card', headerBackTitle: 'Back' }} />
         <Stack.Screen name="new-card" options={{ headerShown: true, title: 'New Card', headerBackTitle: 'Back' }} />
         <Stack.Screen name="cohost/[token]" options={{ headerShown: true, title: 'Cohost', headerBackTitle: 'Back' }} />
@@ -59,6 +60,7 @@ function RootNavigator() {
         <Stack.Screen name="c/[id]/index" options={{ headerShown: true, title: 'Community', headerBackTitle: 'Back' }} />
         <Stack.Screen name="c/[id]/members" options={{ headerShown: true, title: 'Community Members', headerBackTitle: 'Back' }} />
         <Stack.Screen name="c/[id]/add-members" options={{ headerShown: true, title: 'Add members', headerBackTitle: 'Back' }} />
+        <Stack.Screen name="c/[id]/rooms/[roomId]" options={{ headerShown: true, title: 'Room', headerBackTitle: 'Back' }} />
         <Stack.Screen name="edit-profile" options={{ headerShown: true, title: 'Edit profile' }} />
         <Stack.Screen name="settings/calendar-sync" options={{ headerShown: true, title: 'Calendar Sync', headerBackTitle: 'Back' }} />
         <Stack.Screen name="notifications" options={{ headerShown: true, title: 'Notifications', headerBackTitle: 'Back' }} />

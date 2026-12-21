@@ -50,6 +50,14 @@ _Avoid_: Attendee, invitee
 A User's subscription to another User's upcoming Public Events, shown in the Following tab. There are no Organizations; every followable account is a User.
 _Avoid_: Subscribe, friend, Org, Organization
 
+**Follower**:
+A User who Follows another User; in code, the User they Follow is the followee. A User's profile counts their Followers and the Users they Follow (the Following count). Never a Community Member.
+_Avoid_: Subscriber, fan
+
+**Profile Link**:
+A User's custom-scheme deep link, `partiful-clone://u/{id}`, sent by Share profile. Any signed-in User who opens it sees that User's profile (after sign up or log in if needed), with a Follow button unless it is their own.
+_Avoid_: Share link, user link
+
 **Mutual**:
 Another User who was Going to at least one of the same Events as you.
 _Avoid_: Friend, connection
@@ -139,6 +147,10 @@ _Avoid_: Upcoming (as the tab's name), my plans
 **Invites**:
 The Home tab listing the upcoming Published Events where the viewer's Guest Status is Invited.
 _Avoid_: Inbox, requests
+
+**Following**:
+The Home tab listing the upcoming Published Public Events hosted by the Users the viewer Follows, soonest first. Never a Private Event, even one the viewer is a Guest of.
+_Avoid_: Subscriptions
 
 **Past**:
 The Home tab listing the Events that have ended (end time, or start + 6h if there is none) where the viewer was Going or is the Host, most recent first. Derived from the time, never stored as an Event Status.
@@ -280,7 +292,7 @@ _Avoid_: Group, club, hub
 
 **Community Member**:
 A User who belongs to a Community, with a role of Owner, Admin, or Member. The Owner is the User who created the Community: exactly one per Community, who can't be removed, leave, or lose the role. The Owner and Admins add and remove Community Members and make them Admins or Members; anyone but the Owner can leave.
-_Avoid_: Follower, subscriber
+_Avoid_: Follower (for a Community Member), subscriber
 
 **Community Link**:
 A Community's custom-scheme deep link, `partiful-clone://c/{id}`. Opening it shows the Community, after sign up or log in if needed, when the User may see it; it makes no Community Member.
@@ -295,8 +307,16 @@ The Owner's and Admins' way to grow a Community: share its Community Invite Link
 _Avoid_: Invite (unqualified)
 
 **Room**:
-A topic-based chat channel inside a Community, e.g. Announcements (Admins post only) or General.
+A topic-based chat channel inside a Community, e.g. Announcements (Admins post only) or General. Every Community starts with those two; its Owner and Admins make more, each with its own name, where every Community Member posts. Anyone who can see the Community sees its Rooms; only Community Members read and post in them, and in Announcements only the Owner and Admins post.
 _Avoid_: Channel, thread, chat
+
+**Room Message**:
+A message a Community Member posts in a Room: text, a GIF, a Room Photo, or any of them, with Mentions of other Community Members in its text. It appears live to everyone with the Room open; older ones are read a page at a time, newest first.
+_Avoid_: Comment, chat message
+
+**Room Photo**:
+A photo from the author's library attached to a Room Message, kept in object storage. Uploaded to the Room before the Room Message is posted; only its uploader can attach it.
+_Avoid_: Attachment, Comment Photo
 
 **Linked Event**:
 An Event attached to exactly one Community, visible to its Community Members who may RSVP without a separate invite. A Host or Cohost who is also the Community's Owner or an Admin links it in the Community section of the Event Settings menu (linking it to another Community moves it there), and any Host or Cohost unlinks it. Linking does not change its Visibility. The Community's Events tab lists its Linked Events, never a Draft (only the Public ones to a User who is not a Community Member), and its Photos tab gathers those Events' Photo Album photos. The Event page names a Private Community only to its Community Members and the Event's Hosts and Cohosts.
@@ -353,11 +373,11 @@ A photo from the author's library attached to a Comment, kept in object storage.
 _Avoid_: Attachment, image post
 
 **Mention**:
-An @name in a Comment's text naming one of the Event's Hosts or a Guest its Guest List shows the author, picked from the composer's suggestions as they type @. Each mentioned User gets a Notification, except the author of the Comment replied to, whom the reply's Notification already tells.
+An @name in a Comment's text naming one of the Event's Hosts or a Guest its Guest List shows the author, picked from the composer's suggestions as they type @. Each mentioned User gets a Notification, except the author of the Comment replied to, whom the reply's Notification already tells. In a Room Message, an @name names another Community Member of the Room's Community, who gets a Notification.
 _Avoid_: Tag, ping
 
 **GIF**:
-An animated image from Giphy, picked in the GIF picker for a Comment or a Cover. With no search the GIF picker shows popular GIFs (never "trending", which is Trending of Public Events). The GIF picker is hidden when the API has no Giphy key (`GIPHY_API_KEY`).
+An animated image from Giphy, picked in the GIF picker for a Comment, a Room Message or a Cover. With no search the GIF picker shows popular GIFs (never "trending", which is Trending of Public Events). The GIF picker is hidden when the API has no Giphy key (`GIPHY_API_KEY`).
 _Avoid_: Sticker, animation
 
 **Notification**:

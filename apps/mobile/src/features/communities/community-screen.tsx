@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { useSession } from '@/features/auth/session-provider'
 import { eventStyles } from '@/features/events/event-styles'
 import { API_URL } from '@/features/health/api-url'
+import { RoomsList } from '@/features/rooms/rooms-list'
 import { joinCommunity } from './community-api'
 import { CommunityAvatar } from './community-avatar'
 import { LinkedEventsTab, CommunityPhotosTab } from './community-tabs'
@@ -101,9 +102,12 @@ function CommunityTabContent({ tab, community }: { tab: CommunityTab, community:
   return (
     <>
       {tab === 'Home' && (
-        <Text testID="community-welcome-description" style={eventStyles.description}>
-          {community.welcomeDescription ?? `Welcome to ${community.name}!`}
-        </Text>
+        <>
+          <Text testID="community-welcome-description" style={eventStyles.description}>
+            {community.welcomeDescription ?? `Welcome to ${community.name}!`}
+          </Text>
+          <RoomsList communityId={id} managesRooms={managesCommunityMembers} />
+        </>
       )}
       {tab === 'Events' && <LinkedEventsTab communityId={community.id} />}
       {tab === 'Photos' && <CommunityPhotosTab communityId={community.id} />}

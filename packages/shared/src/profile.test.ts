@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ownProfileSchema, profileUpdateRequestSchema, userProfileSchema } from './profile.ts'
+import { ownProfileSchema, profileLink, profileUpdateRequestSchema, userProfileSchema } from './profile.ts'
 
 describe('profileUpdateRequestSchema', () => {
   it('normalises a phone number written with spaces, dashes and brackets to E.164', () => {
@@ -77,10 +77,28 @@ describe('ownProfileSchema', () => {
 
 describe('userProfileSchema', () => {
   it('carries the birthday as month and day only, and no phone number or email', () => {
+    const follows = { link: `partiful-clone://u/${id}`, followerCount: 2, followingCount: 1, viewerFollows: true }
     const shown = userProfileSchema.parse({
       id, firstName: 'Ada', lastName: 'Lovelace', avatarUrl: null, birthday: { month: 3, day: 14 },
-      joinedAt: '2026-12-21T09:00:00.000Z', phone: '+12125550100', email: 'ada@example.com',
+      joinedAt: '2026-12-21T09:00:00.000Z', phone: '+12125550100', email: 'ada@example.com', ...follows,
     })
-    expect(shown).toEqual({ id, firstName: 'Ada', lastName: 'Lovelace', avatarUrl: null, birthday: { month: 3, day: 14 }, joinedAt: '2026-12-21T09:00:00.000Z' })
+    expect(shown).toEqual({
+      id, firstName: 'Ada', lastName: 'Lovelace', avatarUrl: null, birthday: { month: 3, day: 14 }, joinedAt: '2026-12-21T09:00:00.000Z', ...follows,
+    })
+  })
+
+  it('rejects a negative Follower count', () => {
+    const profile = {
+      id, firstName: 'Ada', lastName: 'Lovelace', avatarUrl: null, birthday: null, joinedAt: '2026-12-21T09:00:00.000Z',
+      link: `partiful-clone://u/${id}`, followerCount: -1, followingCount: 0, viewerFollows: false,
+    }
+
+    expect(userProfileSchema.safeParse(profile).success).toBe(false)
+  })
+})
+
+describe('profileLink', () => {
+  it('is the custom-scheme deep link to the User\'s profile', () => {
+    expect(profileLink(id)).toBe(`partiful-clone://u/${id}`)
   })
 })
